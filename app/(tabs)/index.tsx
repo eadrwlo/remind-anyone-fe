@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 
+import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
+import { Palette, getThemeColors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import api from '@/services/api';
@@ -22,6 +23,22 @@ interface Reminder {
   recipient_id: number;
 }
 
+const getSeverityBadgeStyle = (
+  severity: string,
+  theme: ReturnType<typeof getThemeColors>
+) => {
+  switch (severity) {
+    case 'High':
+      return { bg: Palette.colors.accent, text: Palette.colors.paper };
+    case 'Medium':
+      return { bg: theme.amberBg, text: theme.amberText };
+    case 'Low':
+      return { bg: theme.brandSoft, text: theme.brandDeep };
+    default:
+      return { bg: theme.surface, text: theme.text };
+  }
+};
+
 export default function RemindersScreen() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,6 +46,7 @@ export default function RemindersScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const colorScheme = useColorScheme();
+  const theme = getThemeColors(colorScheme);
   const { t } = useTranslation();
 
   const fetchReminders = async () => {
@@ -47,7 +65,7 @@ export default function RemindersScreen() {
     fetchReminders();
   }, []);
 
-  const filteredReminders = reminders.filter(r => {
+  const filteredReminders = reminders.filter((r) => {
     if (activeTab === 'received') return r.recipient_id === user?.id;
     return r.creator_id === user?.id;
   });
@@ -70,191 +88,297 @@ export default function RemindersScreen() {
     }
   };
 
-  const renderItem = ({ item }: { item: Reminder }) => (
-    <View style={styles.card}>
-      <View style={[styles.severityBar, { backgroundColor: getSeverityColor(item.severity) }]} />
-      <View style={styles.cardContent}>
-        <View style={styles.cardHeader}>
-          <ThemedText type="defaultSemiBold" style={styles.title}>{item.title}</ThemedText>
+  const renderItem = ({ item }: { item: Reminder }) => {
+    const severityColors = getSeverityBadgeStyle(item.severity, theme);
+    const severityLabel = t(`createReminder.severity${item.severity}`);
+
+    return (
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: theme.panel, borderColor: theme.border },
+        ]}
+      >
+        <View style={styles.cardTopRow}>
+          <View style={[styles.severityPill, { backgroundColor: severityColors.bg }]}>
+            <ThemedText style={[styles.severityPillText, { color: severityColors.text }]}>
+              {severityLabel}
+            </ThemedText>
+          </View>
           {item.status === 'Completed' && (
-            <IconSymbol name="checkmark.circle.fill" size={18} color="green" style={styles.completedCheckmark} />
+            <IconSymbol
+              name="checkmark.circle.fill"
+              size={20}
+              color={Palette.colors.success}
+            />
           )}
         </View>
 
-        {item.description && <ThemedText style={styles.desc}>{item.description}</ThemedText>}
+        <ThemedText type="subtitle" style={styles.title}>
+          {item.title}
+        </ThemedText>
 
-        <ThemedText style={styles.date}>{t('reminders.due')}{new Date(item.due_date).toLocaleString()}</ThemedText>
+        {item.description ? (
+          <ThemedText style={[styles.desc, { color: theme.textMuted }]}>
+            {item.description}
+          </ThemedText>
+        ) : null}
 
-        <View style={styles.actionsRow}>
-          <View style={styles.statusContainer}>
-            <IconSymbol name="bell.fill" size={18} color={Colors[colorScheme ?? 'light'].icon} />
+        <ThemedText style={[styles.date, { color: theme.textMuted }]}>
+          {t('reminders.due')}
+          {new Date(item.due_date).toLocaleString()}
+        </ThemedText>
+
+        <View style={[styles.actionsRow, { borderTopColor: theme.dottedBorder }]}>
+          <View style={[styles.statusBadge, { backgroundColor: theme.brandSoft }]}>
+            <IconSymbol name="bell.fill" size={16} color={theme.brand} />
           </View>
 
           <View style={styles.actionButtons}>
             {activeTab === 'received' && item.status !== 'Completed' && (
               <TouchableOpacity onPress={() => markCompleted(item.id)} style={styles.actionBtn}>
-                <IconSymbol name="checkmark.circle" size={24} color="green" />
+                <IconSymbol name="checkmark.circle" size={24} color={Palette.colors.success} />
               </TouchableOpacity>
             )}
 
             {activeTab === 'sent' && (
               <TouchableOpacity onPress={() => deleteReminder(item.id)} style={styles.actionBtn}>
-                <IconSymbol name="trash" size={24} color="red" />
+                <IconSymbol name="trash" size={24} color={Palette.colors.accent} />
               </TouchableOpacity>
             )}
           </View>
         </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <ThemedView style={styles.container}>
-      <View style={styles.tabs}>
+      <View style={styles.inner}>
+        <View style={styles.headerBlock}>
+          <View style={styles.headerTitleRow}>
+            <ThemedText type="title" style={styles.screenTitle}>
+              {t('tabs.reminders')}
+            </ThemedText>
+            <ThemeToggle compact />
+          </View>
+
+          <View style={styles.tabs}>
+            <TouchableOpacity
+              style={[
+                styles.tab,
+                activeTab === 'received'
+                  ? styles.activeTab
+                  : [styles.inactiveTab, { borderColor: theme.dottedBorder }],
+              ]}
+              onPress={() => setActiveTab('received')}
+              activeOpacity={0.8}
+            >
+              <ThemedText
+                style={[
+                  styles.tabText,
+                  activeTab === 'received' ? styles.activeTabText : undefined,
+                ]}
+              >
+                {t('reminders.incoming')}
+              </ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.tab,
+                activeTab === 'sent'
+                  ? styles.activeTab
+                  : [styles.inactiveTab, { borderColor: theme.dottedBorder }],
+              ]}
+              onPress={() => setActiveTab('sent')}
+              activeOpacity={0.8}
+            >
+              <ThemedText
+                style={[
+                  styles.tabText,
+                  activeTab === 'sent' ? styles.activeTabText : undefined,
+                ]}
+              >
+                {t('reminders.outgoing')}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <FlatList
+          data={filteredReminders}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.id.toString()}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchReminders} />}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: theme.panel, borderColor: theme.border },
+              ]}
+            >
+              <View style={[styles.emptyInner, { borderColor: theme.dottedBorder }]}>
+                <ThemedText style={[styles.empty, { color: theme.textMuted }]}>
+                  {t('reminders.empty')}
+                </ThemedText>
+              </View>
+            </View>
+          }
+          extraData={activeTab}
+        />
+
         <TouchableOpacity
-          style={[styles.tab, activeTab === 'received' && styles.activeTab]}
-          onPress={() => setActiveTab('received')}>
-          <ThemedText style={activeTab === 'received' ? styles.activeTabText : undefined}>{t('reminders.incoming')}</ThemedText>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'sent' && styles.activeTab]}
-          onPress={() => setActiveTab('sent')}>
-          <ThemedText style={activeTab === 'sent' ? styles.activeTabText : undefined}>{t('reminders.outgoing')}</ThemedText>
+          style={styles.fab}
+          onPress={() => router.push('/reminders/create')}
+          activeOpacity={0.85}
+        >
+          <IconSymbol name="plus" size={28} color={Palette.colors.paper} />
         </TouchableOpacity>
       </View>
-
-      <FlatList
-        data={filteredReminders}
-        renderItem={renderItem}
-        keyExtractor={item => item.id.toString()}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchReminders} />}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={<ThemedText style={styles.empty}>{t('reminders.empty')}</ThemedText>}
-        extraData={activeTab} // ensure re-render on tab switch
-      />
-
-      <TouchableOpacity
-        style={[styles.fab, { backgroundColor: Colors[colorScheme ?? 'light'].tint }]}
-        onPress={() => router.push('/reminders/create')}
-      >
-        <IconSymbol name="plus" size={30} color={colorScheme === 'dark' ? 'black' : 'white'} />
-      </TouchableOpacity>
     </ThemedView>
   );
 }
 
-const getSeverityColor = (severity: string) => {
-  switch (severity) {
-    case 'High': return '#F44336';
-    case 'Medium': return '#FFC107';
-    case 'Low': return '#4CAF50';
-    default: return '#9E9E9E';
-  }
-};
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 50,
+    paddingTop: 52,
+  },
+  inner: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 820,
+    alignSelf: 'center',
+  },
+  headerBlock: {
+    paddingHorizontal: 20,
+    marginBottom: 12,
+    gap: 14,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  screenTitle: {
+    fontSize: 40,
+    lineHeight: 42,
   },
   tabs: {
     flexDirection: 'row',
-    paddingHorizontal: 20,
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    paddingBottom: 10,
+    gap: 10,
   },
   tab: {
-    marginRight: 20,
-    paddingBottom: 5,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: Palette.radius.pill,
   },
   activeTab: {
-    borderBottomWidth: 2,
-    borderBottomColor: '#0a7ea4',
+    backgroundColor: Palette.colors.brand,
+  },
+  inactiveTab: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderStyle: 'dotted',
+  },
+  tabText: {
+    fontFamily: Palette.fonts.body,
+    fontSize: 15,
+    fontWeight: '500',
   },
   activeTabText: {
-    color: '#0a7ea4',
-    fontWeight: 'bold',
+    color: Palette.colors.paper,
   },
   list: {
     padding: 20,
-    paddingBottom: 80, // for FAB
+    paddingBottom: 96,
   },
   card: {
-    flexDirection: 'row', // To place severity bar next to content
-    borderRadius: 10,
-    backgroundColor: 'rgba(150, 150, 150, 0.1)',
-    marginBottom: 15,
-    overflow: 'hidden', // Ensures border radius applies to children
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 20,
+    marginBottom: 14,
   },
-  severityBar: {
-    width: 8,
-    height: '100%',
-  },
-  cardContent: {
-    flex: 1,
-    padding: 15,
-  },
-  cardHeader: {
+  cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 5,
+    marginBottom: 12,
+  },
+  severityPill: {
+    borderRadius: Palette.radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  severityPillText: {
+    fontFamily: Palette.fonts.body,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500',
   },
   title: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  completedCheckmark: {
-    marginLeft: 8,
+    fontSize: 26,
+    lineHeight: 28,
+    marginBottom: 6,
   },
   desc: {
-    marginBottom: 5,
-    fontSize: 14,
-    opacity: 0.8,
+    marginBottom: 8,
+    fontSize: 15,
+    lineHeight: 22,
   },
   date: {
-    fontSize: 12,
-    opacity: 0.6,
-    marginBottom: 10,
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 14,
   },
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 5,
+    paddingTop: 12,
+    borderTopWidth: 1.5,
+    borderStyle: 'dotted',
   },
-  statusContainer: {
-    flexDirection: 'row',
+  statusBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   actionButtons: {
     flexDirection: 'row',
   },
   actionBtn: {
-    padding: 5,
-    marginLeft: 10,
+    padding: 6,
+    marginLeft: 8,
   },
   fab: {
     position: 'absolute',
     right: 20,
-    bottom: 30,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    bottom: 24,
+    width: 58,
+    height: 58,
+    borderRadius: Palette.radius.pill,
+    backgroundColor: Palette.colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+  },
+  emptyCard: {
+    borderRadius: Palette.radius.card,
+    borderWidth: 1,
+    padding: 16,
+    marginTop: 12,
+  },
+  emptyInner: {
+    borderWidth: 1.5,
+    borderStyle: 'dotted',
+    borderRadius: Palette.radius.utility,
+    padding: 32,
+    alignItems: 'center',
   },
   empty: {
     textAlign: 'center',
-    marginTop: 50,
-    opacity: 0.5,
-  }
+  },
 });

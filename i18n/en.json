@@ -81,5 +81,10 @@
     "alertError": "Error",
     "alertFillFields": "Please fill all required fields",
     "alertFailed": "Failed to create reminder"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

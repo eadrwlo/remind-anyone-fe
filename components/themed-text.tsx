@@ -1,5 +1,7 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
+import { Palette } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export type ThemedTextProps = TextProps & {
@@ -16,6 +18,8 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
+  const colorScheme = useColorScheme();
+  const linkColor = colorScheme === 'dark' ? Palette.colors.brandBright : Palette.colors.brand;
 
   return (
     <Text
@@ -25,7 +29,7 @@ export function ThemedText({
         type === 'title' ? styles.title : undefined,
         type === 'defaultSemiBold' ? styles.defaultSemiBold : undefined,
         type === 'subtitle' ? styles.subtitle : undefined,
-        type === 'link' ? styles.link : undefined,
+        type === 'link' ? [styles.link, { color: linkColor }] : undefined,
         style,
       ]}
       {...rest}
@@ -35,26 +39,34 @@ export function ThemedText({
 
 const styles = StyleSheet.create({
   default: {
+    fontFamily: Palette.fonts.body,
     fontSize: 16,
+    fontWeight: '500',
     lineHeight: 24,
   },
   defaultSemiBold: {
+    fontFamily: Palette.fonts.bodyBold,
     fontSize: 16,
+    fontWeight: '700',
     lineHeight: 24,
-    fontWeight: '600',
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    lineHeight: 32,
+    fontFamily: Palette.fonts.display,
+    fontSize: 38,
+    fontWeight: '800',
+    lineHeight: 40,
   },
   subtitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontFamily: Palette.fonts.display,
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 26,
+    letterSpacing: 0.4,
   },
   link: {
-    lineHeight: 30,
+    fontFamily: Palette.fonts.body,
+    lineHeight: 28,
     fontSize: 16,
-    color: '#0a7ea4',
+    fontWeight: '500',
   },
 });

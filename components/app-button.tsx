@@ -1,72 +1,104 @@
 import { StyleSheet, Text, TouchableOpacity, TouchableOpacityProps, ViewStyle } from 'react-native';
 
+import { Palette, getThemeColors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
 interface AppButtonProps extends TouchableOpacityProps {
-    title: string;
-    /** Background color — defaults to app tint blue */
-    color?: string;
-    /** Makes the button fill the full width of its container */
-    fullWidth?: boolean;
-    /** Compact / small variant (e.g. inline "Add" button) */
-    compact?: boolean;
+  title: string;
+  /** Visual variant: primary (brand blue), accent (vivid coral), secondary (dotted outline), dark */
+  variant?: 'primary' | 'accent' | 'secondary' | 'dark';
+  /** Optional background override */
+  color?: string;
+  /** Makes the button fill the full width of its container */
+  fullWidth?: boolean;
+  /** Compact / small variant (e.g. inline "Add" button) */
+  compact?: boolean;
 }
 
 export function AppButton({
-    title,
-    color = '#0a7ea4',
-    fullWidth = true,
-    compact = false,
-    disabled,
-    style,
-    ...rest
+  title,
+  variant = 'primary',
+  color,
+  fullWidth = true,
+  compact = false,
+  disabled,
+  style,
+  ...rest
 }: AppButtonProps) {
-    return (
-        <TouchableOpacity
-            activeOpacity={0.8}
-            disabled={disabled}
-            style={[
-                styles.btn,
-                compact ? styles.btnCompact : styles.btnFull,
-                fullWidth && !compact && styles.fullWidth,
-                { backgroundColor: disabled ? '#aaa' : color },
-                style as ViewStyle,
-            ]}
-            {...rest}
-        >
-            <Text style={[styles.text, compact && styles.textCompact]}>{title}</Text>
-        </TouchableOpacity>
-    );
+  const colorScheme = useColorScheme();
+  const theme = getThemeColors(colorScheme);
+
+  const isSecondary = variant === 'secondary';
+  const bgColor = isSecondary
+    ? 'transparent'
+    : color ??
+      (variant === 'accent'
+        ? Palette.colors.accent
+        : variant === 'dark'
+          ? Palette.colors.ink
+          : Palette.colors.brand);
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.82}
+      disabled={disabled}
+      style={[
+        styles.btn,
+        compact ? styles.btnCompact : styles.btnFull,
+        fullWidth && !compact && styles.fullWidth,
+        isSecondary && [styles.btnSecondary, { borderColor: theme.dottedBorder }],
+        { backgroundColor: bgColor },
+        disabled && styles.btnDisabled,
+        style as ViewStyle,
+      ]}
+      {...rest}
+    >
+      <Text
+        style={[
+          styles.text,
+          compact && styles.textCompact,
+          isSecondary && { color: theme.text },
+        ]}
+      >
+        {title}
+      </Text>
+    </TouchableOpacity>
+  );
 }
 
 const styles = StyleSheet.create({
-    btn: {
-        borderRadius: 16,
-        justifyContent: 'center',
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    btnFull: {
-        height: 54,
-        paddingHorizontal: 24,
-    },
-    btnCompact: {
-        height: 42,
-        paddingHorizontal: 18,
-        borderRadius: 12,
-    },
-    fullWidth: {
-        width: '100%',
-    },
-    text: {
-        color: '#fff',
-        fontSize: 16,
-        fontWeight: '700',
-        letterSpacing: 0.3,
-    },
-    textCompact: {
-        fontSize: 14,
-    },
+  btn: {
+    borderRadius: Palette.radius.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  btnFull: {
+    height: 48,
+    paddingHorizontal: 24,
+  },
+  btnCompact: {
+    height: 42,
+    paddingHorizontal: 18,
+  },
+  btnSecondary: {
+    borderWidth: 1.5,
+    borderStyle: 'dotted',
+  },
+  btnDisabled: {
+    opacity: 0.45,
+  },
+  fullWidth: {
+    width: '100%',
+  },
+  text: {
+    color: Palette.colors.paper,
+    fontFamily: Palette.fonts.body,
+    fontSize: 16,
+    fontWeight: '500',
+    lineHeight: 20,
+  },
+  textCompact: {
+    fontSize: 14,
+    lineHeight: 18,
+  },
 });

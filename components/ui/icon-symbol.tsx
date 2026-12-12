@@ -21,11 +21,14 @@ const MAPPING = {
   'checkmark.circle.fill': 'check-circle',
   'trash': 'delete',
   'plus': 'add',
+  'chevron.left': 'chevron-left',
   'chevron.right': 'chevron-right',
   'list.bullet': 'format-list-bulleted',
   'person.2.fill': 'people',
   'person.circle.fill': 'account-circle',
   'bell.fill': 'notifications',
+  'sun.max.fill': 'light-mode',
+  'moon.fill': 'dark-mode',
 } as IconMapping;
 
 /**

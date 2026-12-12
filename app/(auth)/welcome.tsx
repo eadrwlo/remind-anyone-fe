@@ -1,405 +1,894 @@
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-    Animated,
-    FlatList,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-    ViewToken,
-    useWindowDimensions,
+  Animated,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
 } from 'react-native';
+
+import { ChromaticHalftone } from '@/components/halftone-pattern';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Palette, getThemeColors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const MOBILE_BREAKPOINT = 768;
 
 const SLIDES = [
-    {
-        id: '1',
-        icon: 'bell.fill' as const,
-        iconColor: '#4A90D9',
-        accentColor: '#EBF4FF',
-        titleKey: 'welcome.slide1.title',
-        subtitleKey: 'welcome.slide1.subtitle',
-        bullets: [
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide1.bullet1' },
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide1.bullet2' },
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide1.bullet3' },
-        ],
-    },
-    {
-        id: '2',
-        icon: 'person.2.fill' as const,
-        iconColor: '#43A047',
-        accentColor: '#F0FBF0',
-        titleKey: 'welcome.slide2.title',
-        subtitleKey: 'welcome.slide2.subtitle',
-        bullets: [
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide2.bullet1' },
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide2.bullet2' },
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide2.bullet3' },
-        ],
-    },
-    {
-        id: '3',
-        icon: 'paperplane.fill' as const,
-        iconColor: '#8B5CF6',
-        accentColor: '#F5F0FF',
-        titleKey: 'welcome.slide3.title',
-        subtitleKey: 'welcome.slide3.subtitle',
-        bullets: [
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide3.bullet1' },
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide3.bullet2' },
-            { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide3.bullet3' },
-        ],
-    },
+  {
+    id: '1',
+    num: '01',
+    icon: 'bell.fill' as const,
+    variant: 'brand' as const,
+    stageBg: '#1E6DAC',
+    stageDot: '#FF5C35',
+    stageDotOpacity: 0.85,
+    titleKey: 'welcome.slide1.title',
+    subtitleKey: 'welcome.slide1.subtitle',
+    bullets: [
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide1.bullet1' },
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide1.bullet2' },
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide1.bullet3' },
+    ],
+  },
+  {
+    id: '2',
+    num: '02',
+    icon: 'person.2.fill' as const,
+    variant: 'slate' as const,
+    stageBg: '#0F2942',
+    stageDot: '#3B93DB',
+    stageDotOpacity: 0.9,
+    titleKey: 'welcome.slide2.title',
+    subtitleKey: 'welcome.slide2.subtitle',
+    bullets: [
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide2.bullet1' },
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide2.bullet2' },
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide2.bullet3' },
+    ],
+  },
+  {
+    id: '3',
+    num: '03',
+    icon: 'paperplane.fill' as const,
+    variant: 'accent' as const,
+    stageBg: '#FF5C35',
+    stageDot: '#124E82',
+    stageDotOpacity: 0.85,
+    titleKey: 'welcome.slide3.title',
+    subtitleKey: 'welcome.slide3.subtitle',
+    bullets: [
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide3.bullet1' },
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide3.bullet2' },
+      { icon: 'checkmark.circle.fill' as const, textKey: 'welcome.slide3.bullet3' },
+    ],
+  },
 ];
 
-// ─── Shared slide card ────────────────────────────────────────────────────────
-function SlideCard({
-    item,
-    cardWidth,
-    compact = false,
-}: {
-    item: typeof SLIDES[0];
-    cardWidth: number;
-    compact?: boolean;
-}) {
-    const { t } = useTranslation();
-    return (
-        <View style={[styles.slide, { width: cardWidth }]}>
-            {/* Hero icon area */}
-            <View style={[styles.iconWrapper, { backgroundColor: item.accentColor, height: compact ? 180 : 220 }]}>
-                <View style={[styles.iconCircle, { backgroundColor: item.iconColor + '22' }]}>
-                    <View style={[styles.iconInner, { backgroundColor: item.iconColor + '33' }]}>
-                        <IconSymbol name={item.icon} size={compact ? 40 : 52} color={item.iconColor} />
-                    </View>
-                </View>
-            </View>
+type SlideItem = (typeof SLIDES)[number];
 
-            {/* Text content */}
-            <View style={styles.textContent}>
-                <Text style={[styles.title, compact && styles.titleCompact]}>{t(item.titleKey)}</Text>
-                <Text style={styles.subtitle}>{t(item.subtitleKey)}</Text>
-
-                {/* Bullets */}
-                <View style={styles.bullets}>
-                    {item.bullets.map((b: { icon: typeof SLIDES[0]['bullets'][0]['icon']; textKey: string }, i: number) => (
-                        <View key={i} style={styles.bulletRow}>
-                            <IconSymbol name={b.icon} size={18} color={item.iconColor} />
-                            <Text style={styles.bulletText}>{t(b.textKey)}</Text>
-                        </View>
-                    ))}
-                </View>
-            </View>
-        </View>
-    );
+function getSlideAccent(variant: SlideItem['variant'], theme: ReturnType<typeof getThemeColors>) {
+  if (variant === 'accent') {
+    return {
+      accentColor: Palette.colors.accent,
+      pillBg: Palette.colors.accent,
+      iconBg: theme.accentSoft,
+    };
+  }
+  if (variant === 'slate') {
+    return {
+      accentColor: theme.brandDeep,
+      pillBg: Palette.colors.brandDeep,
+      iconBg: theme.slateSoft,
+    };
+  }
+  return {
+    accentColor: theme.brand,
+    pillBg: Palette.colors.brand,
+    iconBg: theme.brandSoft,
+  };
 }
 
-// ─── Desktop layout ───────────────────────────────────────────────────────────
-function DesktopWelcome() {
-    const router = useRouter();
-    const { width } = useWindowDimensions();
-    const { t } = useTranslation();
-    const cardWidth = Math.min(320, (width - 120) / 3);
+// ─── Stacked 3-card deck with peeking upper-right corners ─────────────────────
+function CardDeck({
+  activeIndex,
+  onSelectIndex,
+  fadeAnim,
+  slideAnim,
+  theme,
+  isCompact = false,
+}: {
+  activeIndex: number;
+  onSelectIndex: (index: number) => void;
+  fadeAnim: Animated.Value;
+  slideAnim: Animated.Value;
+  theme: ReturnType<typeof getThemeColors>;
+  isCompact?: boolean;
+}) {
+  const { t } = useTranslation();
 
-    return (
-        <View style={styles.desktopContainer}>
-            {/* Header */}
-            <View style={styles.desktopHeader}>
-                <Text style={styles.desktopAppName}>{t('welcome.desktop.appName')}</Text>
-                <Text style={styles.desktopTagline}>{t('welcome.desktop.tagline')}</Text>
+  const back2Index = (activeIndex + 2) % SLIDES.length;
+  const back1Index = (activeIndex + 1) % SLIDES.length;
+  const frontIndex = activeIndex;
+
+  const back2Slide = SLIDES[back2Index];
+  const back1Slide = SLIDES[back1Index];
+  const frontSlide = SLIDES[frontIndex];
+
+  const back2Accent = getSlideAccent(back2Slide.variant, theme);
+  const back1Accent = getSlideAccent(back1Slide.variant, theme);
+  const frontAccent = getSlideAccent(frontSlide.variant, theme);
+
+  const offsetLarge = isCompact ? 28 : 40;
+  const offsetMid = isCompact ? 14 : 20;
+
+  return (
+    <View
+      style={[
+        styles.deckWrap,
+        {
+          marginTop: offsetLarge,
+          marginRight: offsetLarge,
+          maxWidth: isCompact ? undefined : 460,
+        },
+      ]}
+    >
+      {/* Furthest back card (peek corner upper-right) */}
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => onSelectIndex(back2Index)}
+        accessibilityRole="button"
+        accessibilityLabel={`Slide ${back2Slide.num}`}
+        style={[
+          styles.deckBackCard,
+          {
+            top: -offsetLarge,
+            bottom: offsetLarge,
+            left: offsetLarge,
+            right: -offsetLarge,
+            backgroundColor: theme.isDark ? '#1E3150' : '#E8EFF8',
+            borderColor: theme.isDark ? '#324B73' : '#CBD8E8',
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.peekNum,
+            { top: isCompact ? 4 : 8, color: back2Accent.accentColor },
+          ]}
+        >
+          {back2Slide.num}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Middle card (peek corner upper-right) */}
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => onSelectIndex(back1Index)}
+        accessibilityRole="button"
+        accessibilityLabel={`Slide ${back1Slide.num}`}
+        style={[
+          styles.deckBackCard,
+          {
+            top: -offsetMid,
+            bottom: offsetMid,
+            left: offsetMid,
+            right: -offsetMid,
+            backgroundColor: theme.isDark ? '#182640' : '#F4F7FC',
+            borderColor: theme.isDark ? '#2B4064' : '#D4DFEE',
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.peekNum,
+            { top: isCompact ? 4 : 8, color: back1Accent.accentColor },
+          ]}
+        >
+          {back1Slide.num}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Active front card */}
+      <Animated.View
+        style={[
+          styles.deckFrontCard,
+          {
+            backgroundColor: theme.panel,
+            borderColor: theme.border,
+            padding: isCompact ? 22 : 28,
+            opacity: fadeAnim,
+            transform: [{ translateX: slideAnim }],
+          },
+        ]}
+      >
+        <View style={styles.frontCardTopRow}>
+          <View style={[styles.frontIconBadge, { backgroundColor: frontAccent.iconBg }]}>
+            <IconSymbol name={frontSlide.icon} size={24} color={frontAccent.accentColor} />
+          </View>
+          <View style={[styles.numPill, { backgroundColor: frontAccent.pillBg }]}>
+            <Text style={styles.numPillText}>{frontSlide.num}</Text>
+          </View>
+        </View>
+
+        <Text
+          style={[
+            styles.frontCardTitle,
+            {
+              color: theme.text,
+              fontSize: isCompact ? 26 : 30,
+              lineHeight: isCompact ? 28 : 32,
+              minHeight: isCompact ? 56 : 64,
+            },
+          ]}
+        >
+          {t(frontSlide.titleKey)}
+        </Text>
+
+        <Text
+          style={[
+            styles.frontCardSubtitle,
+            {
+              color: theme.textMuted,
+              minHeight: isCompact ? 80 : 88,
+            },
+          ]}
+        >
+          {t(frontSlide.subtitleKey)}
+        </Text>
+
+        <View style={[styles.dottedRule, { borderBottomColor: theme.dottedBorder }]} />
+
+        <View style={styles.bullets}>
+          {frontSlide.bullets.map((b, idx) => (
+            <View key={idx} style={styles.bulletRow}>
+              <IconSymbol name={b.icon} size={18} color={frontAccent.accentColor} />
+              <Text style={[styles.bulletText, { color: theme.text }]}>{t(b.textKey)}</Text>
             </View>
+          ))}
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
 
-            {/* Cards row */}
-            <View style={styles.desktopCards}>
-                {SLIDES.map((slide) => (
-                    <View key={slide.id} style={[styles.desktopCard, { width: cardWidth }]}>
-                        <SlideCard item={slide} cardWidth={cardWidth} compact />
-                    </View>
-                ))}
-            </View>
+// ─── Caldera dotted prev/next capsule + step indicators ───────────────────────
+function DeckControls({
+  activeIndex,
+  onPrev,
+  onNext,
+  onSelectIndex,
+  theme,
+}: {
+  activeIndex: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onSelectIndex: (index: number) => void;
+  theme: ReturnType<typeof getThemeColors>;
+}) {
+  const activeSlide = SLIDES[activeIndex];
+  const activeAccent = getSlideAccent(activeSlide.variant, theme);
 
-            {/* CTA */}
+  return (
+    <View
+      style={[
+        styles.controlsBar,
+        { backgroundColor: theme.panel, borderColor: theme.border },
+      ]}
+    >
+      {/* Caldera dotted prev/next capsule */}
+      <View style={[styles.arrowCapsule, { borderColor: theme.dottedBorder }]}>
+        <TouchableOpacity
+          onPress={onPrev}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Previous card"
+          style={styles.arrowBtn}
+        >
+          <IconSymbol name="chevron.left" size={22} color={theme.text} />
+        </TouchableOpacity>
+        <View style={[styles.arrowSeam, { borderLeftColor: theme.dottedBorder }]} />
+        <TouchableOpacity
+          onPress={onNext}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Next card"
+          style={styles.arrowBtn}
+        >
+          <IconSymbol name="chevron.right" size={22} color={theme.text} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Clickable step dots */}
+      <View style={styles.stepIndicators}>
+        {SLIDES.map((s, idx) => {
+          const isCurrent = idx === activeIndex;
+          return (
             <TouchableOpacity
-                style={[styles.desktopBtn, { backgroundColor: '#4A90D9' }]}
+              key={s.id}
+              onPress={() => onSelectIndex(idx)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`Slide ${s.num}`}
+              style={styles.stepHitArea}
+            >
+              <View
+                style={[
+                  styles.stepDot,
+                  {
+                    width: isCurrent ? 24 : 8,
+                    backgroundColor: isCurrent ? activeAccent.accentColor : theme.textMuted,
+                    opacity: isCurrent ? 1 : 0.35,
+                  },
+                ]}
+              />
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// ─── Main Screen with shared cyclic deck state ────────────────────────────────
+export default function WelcomeScreen() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const { t } = useTranslation();
+  const colorScheme = useColorScheme();
+  const theme = getThemeColors(colorScheme);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+
+  const animateTransition = (direction: 1 | -1) => {
+    fadeAnim.setValue(0.88);
+    slideAnim.setValue(direction * 16);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 220,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const goNext = () => {
+    animateTransition(1);
+    setActiveIndex((prev) => (prev + 1) % SLIDES.length);
+  };
+
+  const goPrev = () => {
+    animateTransition(-1);
+    setActiveIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
+  };
+
+  const selectSlide = (targetIndex: number) => {
+    if (targetIndex === activeIndex) return;
+    const forwardDist = (targetIndex - activeIndex + SLIDES.length) % SLIDES.length;
+    animateTransition(forwardDist === 1 ? 1 : -1);
+    setActiveIndex(targetIndex);
+  };
+
+  const activeSlide = SLIDES[activeIndex];
+  const primaryCtaBg = activeIndex === 2 ? Palette.colors.brand : Palette.colors.accent;
+  const isDesktop = width >= MOBILE_BREAKPOINT;
+
+  if (isDesktop) {
+    return (
+      <ScrollView
+        style={[styles.desktopScroll, { backgroundColor: theme.canvas }]}
+        contentContainerStyle={styles.desktopScrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.desktopInner}>
+          {/* Floating Top Capsule Bar */}
+          <View
+            style={[
+              styles.floatingNav,
+              { backgroundColor: theme.panel, borderColor: theme.border },
+            ]}
+          >
+            <View style={styles.navBrand}>
+              <View style={[styles.navLogoCircle, { borderColor: theme.border }]}>
+                <Image source={require('@/assets/images/icon.png')} style={styles.navLogoImg} />
+              </View>
+              <Text style={[styles.navBrandText, { color: theme.text }]}>
+                {t('welcome.desktop.appName')}
+              </Text>
+            </View>
+
+            <View style={styles.navRight}>
+              <ThemeToggle compact />
+              <View style={[styles.navDottedDivider, { borderLeftColor: theme.dottedBorder }]} />
+              <TouchableOpacity
+                style={styles.navCta}
                 onPress={() => router.replace('/(auth)/login')}
                 activeOpacity={0.85}
-            >
-                <Text style={styles.btnText}>{t('welcome.getStarted')}</Text>
-                <IconSymbol name="chevron.right" size={18} color="#fff" />
-            </TouchableOpacity>
-        </View>
-    );
-}
+              >
+                <Text style={styles.navCtaText}>{t('welcome.getStarted')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-// ─── Mobile layout (swipeable) ────────────────────────────────────────────────
-function MobileWelcome() {
-    const router = useRouter();
-    const { width } = useWindowDimensions();
-    const { t } = useTranslation();
-    const [activeIndex, setActiveIndex] = useState(0);
-    const flatListRef = useRef<FlatList>(null);
-    const scrollX = useRef(new Animated.Value(0)).current;
+          {/* Shaped Chromatic Halftone Stage surrounding the Card Deck */}
+          <View style={styles.heroStage}>
+            <View style={styles.heroGraphicClip}>
+              <ChromaticHalftone
+                bgColor={activeSlide.stageBg}
+                dotColor={activeSlide.stageDot}
+                dotOpacity={activeSlide.stageDotOpacity}
+              />
+            </View>
 
-    const onViewableItemsChanged = useRef(
-        ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-            if (viewableItems.length > 0) {
-                setActiveIndex(viewableItems[0].index ?? 0);
-            }
-        }
-    ).current;
-
-    const goToNext = () => {
-        if (activeIndex < SLIDES.length - 1) {
-            flatListRef.current?.scrollToIndex({ index: activeIndex + 1, animated: true });
-        } else {
-            router.replace('/(auth)/login');
-        }
-    };
-
-    const isLast = activeIndex === SLIDES.length - 1;
-
-    return (
-        <View style={styles.container}>
-            <FlatList
-                ref={flatListRef}
-                data={SLIDES}
-                keyExtractor={(item) => item.id}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-                    useNativeDriver: false,
-                })}
-                scrollEventThrottle={16}
-                getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-                onViewableItemsChanged={onViewableItemsChanged}
-                viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
-                renderItem={({ item }) => <SlideCard item={item} cardWidth={width} />}
-            />
-
-            {/* Footer */}
-            <View style={styles.footer}>
-                {/* Dots */}
-                <View style={styles.dots}>
-                    {SLIDES.map((_, i) => {
-                        const inputRange = [(i - 1) * width, i * width, (i + 1) * width];
-                        const dotWidth = scrollX.interpolate({
-                            inputRange,
-                            outputRange: [8, 24, 8],
-                            extrapolate: 'clamp',
-                        });
-                        const opacity = scrollX.interpolate({
-                            inputRange,
-                            outputRange: [0.3, 1, 0.3],
-                            extrapolate: 'clamp',
-                        });
-                        return (
-                            <Animated.View
-                                key={i}
-                                style={[
-                                    styles.dot,
-                                    { width: dotWidth, opacity, backgroundColor: SLIDES[activeIndex].iconColor },
-                                ]}
-                            />
-                        );
-                    })}
+            {/* Left Column: Upper-left cutout pocket with enlarged logo, headline & CTA */}
+            <View style={styles.heroLeftCol}>
+              <View
+                style={[
+                  styles.heroCutoutPocket,
+                  { backgroundColor: theme.canvas },
+                ]}
+              >
+                <View style={[styles.heroLogoBadge, { borderColor: theme.border }]}>
+                  <Image source={require('@/assets/images/logo.png')} style={styles.heroLogoImg} />
                 </View>
 
-                {/* CTA button */}
+                <Text style={[styles.heroHeadline, { color: theme.text }]}>
+                  {t('welcome.desktop.appName')}
+                </Text>
+
+                <Text style={[styles.heroTagline, { color: theme.textMuted }]}>
+                  {t('welcome.desktop.tagline')}
+                </Text>
+
                 <TouchableOpacity
-                    style={[styles.btn, { backgroundColor: SLIDES[activeIndex].iconColor }]}
-                    onPress={goToNext}
-                    activeOpacity={0.85}
+                  style={[styles.heroPrimaryBtn, { backgroundColor: primaryCtaBg }]}
+                  onPress={() => router.replace('/(auth)/login')}
+                  activeOpacity={0.85}
                 >
-                    <Text style={styles.btnText}>{isLast ? t('welcome.getStarted') : t('welcome.next')}</Text>
-                    <IconSymbol name="chevron.right" size={18} color="#fff" />
+                  <Text style={styles.ctaText}>{t('welcome.getStarted')}</Text>
+                  <IconSymbol name="chevron.right" size={18} color={Palette.colors.paper} />
                 </TouchableOpacity>
-
-                {/* Skip */}
-                {!isLast && (
-                    <TouchableOpacity onPress={() => router.replace('/(auth)/login')} style={styles.skip}>
-                        <Text style={styles.skipText}>{t('welcome.skip')}</Text>
-                    </TouchableOpacity>
-                )}
+              </View>
             </View>
-        </View>
-    );
-}
 
-// ─── Root: choose layout by screen width ──────────────────────────────────────
-export default function WelcomeScreen() {
-    const { width } = useWindowDimensions();
-    return width >= MOBILE_BREAKPOINT ? <DesktopWelcome /> : <MobileWelcome />;
+            {/* Right Column: Surrounded 3-Card Deck + Caldera Controls */}
+            <View style={styles.heroRightCol}>
+              <CardDeck
+                activeIndex={activeIndex}
+                onSelectIndex={selectSlide}
+                fadeAnim={fadeAnim}
+                slideAnim={slideAnim}
+                theme={theme}
+              />
+              <DeckControls
+                activeIndex={activeIndex}
+                onPrev={goPrev}
+                onNext={goNext}
+                onSelectIndex={selectSlide}
+                theme={theme}
+              />
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // Mobile layout
+  return (
+    <ScrollView
+      style={[styles.mobileScroll, { backgroundColor: theme.canvas }]}
+      contentContainerStyle={styles.mobileScrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Top Header with enlarged logo + ThemeToggle */}
+      <View style={styles.mobileHeader}>
+        <View style={styles.mobileBrand}>
+          <View style={[styles.mobileLogoCircle, { borderColor: theme.border }]}>
+            <Image source={require('@/assets/images/icon.png')} style={styles.mobileLogoImg} />
+          </View>
+          <Text style={[styles.mobileBrandText, { color: theme.text }]}>
+            {t('welcome.desktop.appName')}
+          </Text>
+        </View>
+        <ThemeToggle compact />
+      </View>
+
+      {/* Dynamic Chromatic Halftone Stage wrapping the 3-card deck */}
+      <View style={styles.mobileStage}>
+        <ChromaticHalftone
+          bgColor={activeSlide.stageBg}
+          dotColor={activeSlide.stageDot}
+          dotOpacity={activeSlide.stageDotOpacity}
+        />
+
+        <CardDeck
+          activeIndex={activeIndex}
+          onSelectIndex={selectSlide}
+          fadeAnim={fadeAnim}
+          slideAnim={slideAnim}
+          theme={theme}
+          isCompact
+        />
+
+        <DeckControls
+          activeIndex={activeIndex}
+          onPrev={goPrev}
+          onNext={goNext}
+          onSelectIndex={selectSlide}
+          theme={theme}
+        />
+      </View>
+
+      {/* Bottom Primary CTA */}
+      <TouchableOpacity
+        style={[styles.mobileCta, { backgroundColor: primaryCtaBg }]}
+        onPress={() => router.replace('/(auth)/login')}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.ctaText}>{t('welcome.getStarted')}</Text>
+        <IconSymbol name="chevron.right" size={18} color={Palette.colors.paper} />
+      </TouchableOpacity>
+    </ScrollView>
+  );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-    // Shared
-    container: {
-        flex: 1,
-        backgroundColor: '#fff',
-    },
-    slide: {
-        flex: 1,
-    },
-    iconWrapper: {
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    iconCircle: {
-        width: 150,
-        height: 150,
-        borderRadius: 75,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    iconInner: {
-        width: 108,
-        height: 108,
-        borderRadius: 54,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    textContent: {
-        flex: 1,
-        paddingHorizontal: 24,
-        paddingTop: 24,
-    },
-    title: {
-        fontSize: 26,
-        fontWeight: '800',
-        color: '#111',
-        lineHeight: 34,
-        marginBottom: 10,
-    },
-    titleCompact: {
-        fontSize: 20,
-        lineHeight: 26,
-    },
-    subtitle: {
-        fontSize: 14,
-        color: '#555',
-        lineHeight: 21,
-        marginBottom: 20,
-    },
-    bullets: {
-        gap: 10,
-    },
-    bulletRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-    },
-    bulletText: {
-        fontSize: 13,
-        color: '#333',
-        fontWeight: '500',
-    },
-    btnText: {
-        color: '#fff',
-        fontSize: 17,
-        fontWeight: '700',
-        letterSpacing: 0.3,
-    },
+  // Desktop
+  desktopScroll: {
+    flex: 1,
+  },
+  desktopScrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 32,
+  },
+  desktopInner: {
+    width: '100%',
+    maxWidth: 1200,
+  },
+  floatingNav: {
+    height: 68,
+    borderRadius: Palette.radius.pill,
+    borderWidth: 1,
+    paddingLeft: 12,
+    paddingRight: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  navBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  navLogoCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    backgroundColor: Palette.colors.paper,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  navLogoImg: {
+    width: 40,
+    height: 40,
+    resizeMode: 'contain',
+  },
+  navBrandText: {
+    fontFamily: Palette.fonts.display,
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  navRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  navDottedDivider: {
+    width: 1,
+    height: 24,
+    borderLeftWidth: 1.5,
+    borderStyle: 'dotted',
+  },
+  navCta: {
+    height: 44,
+    paddingHorizontal: 22,
+    borderRadius: Palette.radius.pill,
+    backgroundColor: Palette.colors.brand,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  navCtaText: {
+    fontFamily: Palette.fonts.body,
+    fontSize: 15,
+    fontWeight: '500',
+    color: Palette.colors.paper,
+  },
 
-    // Mobile only
-    footer: {
-        paddingHorizontal: 30,
-        paddingBottom: 50,
-        paddingTop: 20,
-        alignItems: 'center',
-        gap: 16,
-        backgroundColor: '#fff',
-    },
-    dots: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-    },
-    dot: {
-        height: 8,
-        borderRadius: 4,
-    },
-    btn: {
-        width: '100%',
-        height: 54,
-        borderRadius: 16,
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 8,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
-        elevation: 4,
-    },
-    skip: {
-        paddingVertical: 4,
-    },
-    skipText: {
-        color: '#999',
-        fontSize: 14,
-    },
+  heroStage: {
+    position: 'relative',
+    minHeight: 570,
+    flexDirection: 'row',
+  },
+  heroGraphicClip: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 40,
+    overflow: 'hidden',
+  },
+  heroLeftCol: {
+    width: '42%',
+    justifyContent: 'flex-start',
+  },
+  heroCutoutPocket: {
+    marginTop: -1,
+    marginLeft: -1,
+    borderBottomRightRadius: 40,
+    paddingTop: 8,
+    paddingLeft: 4,
+    paddingRight: 32,
+    paddingBottom: 32,
+  },
+  heroLogoBadge: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    borderWidth: 2,
+    backgroundColor: Palette.colors.paper,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+    marginBottom: 18,
+  },
+  heroLogoImg: {
+    width: 90,
+    height: 90,
+    resizeMode: 'contain',
+  },
+  heroHeadline: {
+    fontFamily: Palette.fonts.display,
+    fontSize: 52,
+    lineHeight: 52,
+    fontWeight: '800',
+    marginBottom: 10,
+  },
+  heroTagline: {
+    fontFamily: Palette.fonts.body,
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '500',
+    marginBottom: 24,
+  },
+  heroPrimaryBtn: {
+    alignSelf: 'flex-start',
+    height: 52,
+    paddingHorizontal: 32,
+    borderRadius: Palette.radius.pill,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  ctaText: {
+    fontFamily: Palette.fonts.body,
+    fontSize: 16,
+    fontWeight: '500',
+    color: Palette.colors.paper,
+  },
+  heroRightCol: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 36,
+    paddingHorizontal: 36,
+    gap: 20,
+  },
 
-    // Desktop only
-    desktopContainer: {
-        flex: 1,
-        backgroundColor: '#f7f9fc',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 60,
-        paddingHorizontal: 40,
-    },
-    desktopHeader: {
-        alignItems: 'center',
-        marginBottom: 48,
-    },
-    desktopAppName: {
-        fontSize: 36,
-        fontWeight: '900',
-        color: '#111',
-        marginBottom: 10,
-        letterSpacing: -0.5,
-    },
-    desktopTagline: {
-        fontSize: 16,
-        color: '#666',
-        textAlign: 'center',
-        maxWidth: 480,
-        lineHeight: 24,
-    },
-    desktopCards: {
-        flexDirection: 'row',
-        gap: 24,
-        marginBottom: 48,
-    },
-    desktopCard: {
-        backgroundColor: '#fff',
-        borderRadius: 20,
-        overflow: 'hidden',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 16,
-        elevation: 4,
-    },
-    desktopBtn: {
-        height: 54,
-        paddingHorizontal: 48,
-        borderRadius: 16,
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 8,
-        shadowColor: '#4A90D9',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 4,
-    },
+  // Stacked Card Deck
+  deckWrap: {
+    position: 'relative',
+    width: '100%',
+  },
+  deckBackCard: {
+    position: 'absolute',
+    borderRadius: Palette.radius.card,
+    borderWidth: 1.5,
+  },
+  peekNum: {
+    position: 'absolute',
+    right: 14,
+    fontFamily: Palette.fonts.display,
+    fontSize: 16,
+    lineHeight: 18,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  deckFrontCard: {
+    borderRadius: Palette.radius.card,
+    borderWidth: 1.5,
+  },
+  frontCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+  frontIconBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  numPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: Palette.radius.pill,
+  },
+  numPillText: {
+    fontFamily: Palette.fonts.display,
+    fontSize: 17,
+    lineHeight: 19,
+    fontWeight: '800',
+    color: Palette.colors.paper,
+    letterSpacing: 0.4,
+  },
+  frontCardTitle: {
+    fontFamily: Palette.fonts.display,
+    fontWeight: '800',
+    marginBottom: 10,
+  },
+  frontCardSubtitle: {
+    fontFamily: Palette.fonts.body,
+    fontSize: 14.5,
+    lineHeight: 22,
+    fontWeight: '500',
+  },
+  dottedRule: {
+    borderBottomWidth: 1.5,
+    borderStyle: 'dotted',
+    marginVertical: 16,
+  },
+  bullets: {
+    gap: 10,
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  bulletText: {
+    flex: 1,
+    fontFamily: Palette.fonts.body,
+    fontSize: 13.5,
+    lineHeight: 19,
+    fontWeight: '500',
+  },
+
+  // Deck Controls Capsule
+  controlsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderRadius: Palette.radius.pill,
+    borderWidth: 1,
+    paddingVertical: 6,
+    paddingLeft: 6,
+    paddingRight: 16,
+  },
+  arrowCapsule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: Palette.radius.pill,
+    borderWidth: 1.5,
+    borderStyle: 'dotted',
+    height: 44,
+    paddingHorizontal: 4,
+  },
+  arrowBtn: {
+    width: 40,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  arrowSeam: {
+    width: 1,
+    height: 22,
+    borderLeftWidth: 1.5,
+    borderStyle: 'dotted',
+  },
+  stepIndicators: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  stepHitArea: {
+    paddingVertical: 6,
+    paddingHorizontal: 3,
+  },
+  stepDot: {
+    height: 8,
+    borderRadius: 4,
+  },
+
+  // Mobile
+  mobileScroll: {
+    flex: 1,
+  },
+  mobileScrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 28,
+    justifyContent: 'space-between',
+  },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mobileBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mobileLogoCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    backgroundColor: Palette.colors.paper,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  mobileLogoImg: {
+    width: 42,
+    height: 42,
+    resizeMode: 'contain',
+  },
+  mobileBrandText: {
+    fontFamily: Palette.fonts.display,
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  mobileStage: {
+    borderRadius: Palette.radius.panel,
+    overflow: 'hidden',
+    paddingTop: 22,
+    paddingRight: 18,
+    paddingBottom: 20,
+    paddingLeft: 18,
+    marginVertical: 16,
+    gap: 16,
+    alignItems: 'center',
+  },
+  mobileCta: {
+    width: '100%',
+    height: 52,
+    borderRadius: Palette.radius.pill,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
 });

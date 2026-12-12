@@ -81,5 +81,10 @@
     "alertError": "Błąd",
     "alertFillFields": "Proszę wypełnić wszystkie pola",
     "alertFailed": "Nie udało się utworzyć"
+  },
+  "theme": {
+    "label": "Motyw",
+    "light": "Jasny",
+    "dark": "Ciemny"
   }
 }
