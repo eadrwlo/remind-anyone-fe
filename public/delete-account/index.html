@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Delete Account &amp; Data — Remind Anyone</title>
+  <style>
+    :root {
+      --bg: #f5f5f4;
+      --surface: #ffffff;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --border: #e5e7eb;
+      --accent: #1E6DAC;
+      --accent-hover: #17578a;
+      --accent-soft: rgba(30, 109, 172, 0.1);
+      --notice-bg: #fffbeb;
+      --notice-border: #f59e0b;
+      --notice-text: #92400e;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111111;
+        --surface: #1c1c1e;
+        --text: #f5f5f4;
+        --text-muted: #a1a1aa;
+        --border: #2e2e32;
+        --accent: #4da3e8;
+        --accent-hover: #3b8fd4;
+        --accent-soft: rgba(77, 163, 232, 0.14);
+        --notice-bg: rgba(245, 158, 11, 0.12);
+        --notice-border: #d97706;
+        --notice-text: #fcd34d;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrapper {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: clamp(1.85rem, 4vw, 2.4rem);
+      line-height: 1.2;
+      margin: 0 0 8px;
+      font-weight: 700;
+    }
+
+    .meta {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 28px;
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 20px 18px;
+      }
+    }
+
+    h2 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 28px 0 10px;
+      color: var(--text);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2:first-child {
+      margin-top: 0;
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+
+    ul,
+    ol {
+      margin: 6px 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .cta-box {
+      margin: 20px 0;
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--accent-soft);
+    }
+
+    .cta-button {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+
+    .cta-button:hover {
+      background-color: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .cta-button {
+        color: #111111;
+      }
+    }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div data-lang="en">
+      <header>
+        <div class="brand-pill">Remind Anyone</div>
+        <h1>Delete Your Account &amp; Data</h1>
+        <p class="meta">
+          App ID: <code>com.wlodek14a.remindanyonefe</code> &middot; Developer: Adrian Włodarczyk
+        </p>
+      </header>
+
+      <main class="card">
+        <h2>1. How to Request Account Deletion</h2>
+        <p>
+          You can request permanent deletion of your <strong>Remind Anyone</strong> account and all associated
+          personal data at any time.
+        </p>
+        <ol>
+          <li>
+            Send an email to <a href="mailto:adrianwlodarczykco@gmail.com">adrianwlodarczykco@gmail.com</a> with the subject line
+            <strong>&ldquo;Account Deletion Request - Remind Anyone&rdquo;</strong>.
+          </li>
+          <li>
+            Please send the request <strong>from the Google account email address</strong> you used to sign in to
+            Remind Anyone (or clearly specify that Google account email address in your message so we can verify
+            ownership of the account).
+          </li>
+        </ol>
+
+        <div class="cta-box">
+          <p style="margin-bottom: 4px;"><strong>Submit a deletion request via email:</strong></p>
+          <a
+            class="cta-button"
+            href="mailto:adrianwlodarczykco@gmail.com?subject=Account%20Deletion%20Request%20-%20Remind%20Anyone"
+          >
+            Request Account Deletion
+          </a>
+        </div>
+
+        <h2>2. What Data Is Permanently Deleted</h2>
+        <p>When your account deletion request is verified and processed, the following data is permanently deleted:</p>
+        <ul>
+          <li>
+            <strong>Google-linked profile:</strong> Your email address, username, full name, and Google profile
+            picture URL stored in our database.
+          </li>
+          <li>
+            <strong>Reminders:</strong> Incoming and outgoing reminders associated with your account (including titles,
+            descriptions, due dates, and severity levels). Reminders you previously sent to other users are deleted or
+            disassociated from your account.
+          </li>
+          <li>
+            <strong>Friend connections:</strong> All friend relationships linked to your account.
+          </li>
+          <li>
+            <strong>Push notification tokens:</strong> Any Expo Push Tokens registered to your account for mobile
+            notifications.
+          </li>
+        </ul>
+
+        <h2>3. Processing &amp; Backup Retention Timeline</h2>
+        <p>
+          We process verified account deletion requests and permanently delete your data from our active systems
+          within <strong>30 days</strong>. Any residual copies in automated database backups or server logs are
+          purged or rotated out within that same <strong>30-day window</strong>.
+        </p>
+        <p>
+          Limited information may be retained only where strictly required by applicable law, to resolve disputes, or
+          to prevent fraud and security abuse.
+        </p>
+        <p>
+          You may also revoke Remind Anyone&rsquo;s access to your Google Account at any time in your Google Account
+          permissions settings.
+        </p>
+
+        <h2>4. More Information</h2>
+        <p>
+          For full details on how we handle your data and your privacy rights, please read our
+          <a href="/privacy">Privacy Policy</a>.
+        </p>
+      </main>
+
+      <footer>
+        &copy; 2026 Adrian Włodarczyk &middot; Remind Anyone &middot;
+        <a href="/privacy">Privacy Policy</a>
+      </footer>
+    </div>
+
+    <div data-lang="pl" hidden>
+      <header>
+        <div class="brand-pill">Remind Anyone</div>
+        <h1>Usuń konto i dane</h1>
+        <p class="meta">
+          ID aplikacji: <code>com.wlodek14a.remindanyonefe</code> &middot; Deweloper: Adrian Włodarczyk
+        </p>
+      </header>
+
+      <main class="card">
+        <h2>1. Jak poprosić o usunięcie konta</h2>
+        <p>
+          W dowolnym momencie możesz poprosić o trwałe usunięcie swojego konta <strong>Remind Anyone</strong> oraz
+          wszystkich powiązanych z nim danych osobowych.
+        </p>
+        <ol>
+          <li>
+            Wyślij wiadomość e-mail na adres
+            <a href="mailto:adrianwlodarczykco@gmail.com">adrianwlodarczykco@gmail.com</a> z tematem
+            <strong>&bdquo;Prośba o usunięcie konta - Remind Anyone&rdquo;</strong>.
+          </li>
+          <li>
+            Prosimy o wysłanie prośby <strong>z adresu e-mail konta Google</strong>, którego używasz do logowania w
+            Remind Anyone (lub o wyraźne podanie tego adresu e-mail konta Google w treści wiadomości, abyśmy mogli
+            zweryfikować własność konta).
+          </li>
+        </ol>
+
+        <div class="cta-box">
+          <p style="margin-bottom: 4px;"><strong>Wyślij prośbę o usunięcie e-mailem:</strong></p>
+          <a
+            class="cta-button"
+            href="mailto:adrianwlodarczykco@gmail.com?subject=Pro%C5%9Bba%20o%20usuni%C4%99cie%20konta%20-%20Remind%20Anyone"
+          >
+            Poproś o usunięcie konta
+          </a>
+        </div>
+
+        <h2>2. Jakie dane są trwale usuwane</h2>
+        <p>Po zweryfikowaniu i zrealizowaniu prośby o usunięcie konta następujące dane są trwale usuwane:</p>
+        <ul>
+          <li>
+            <strong>Profil powiązany z Google:</strong> Twój adres e-mail, nazwa użytkownika, imię i nazwisko oraz
+            adres URL zdjęcia profilowego Google zapisane w naszej bazie danych.
+          </li>
+          <li>
+            <strong>Przypomnienia:</strong> Przychodzące i wychodzące przypomnienia powiązane z Twoim kontem (w tym
+            tytuły, opisy, terminy i poziomy ważności). Przypomnienia wysłane wcześniej do innych użytkowników są
+            usuwane lub odłączane od Twojego konta.
+          </li>
+          <li>
+            <strong>Znajomi:</strong> Wszystkie powiązania ze znajomymi przypisane do Twojego konta.
+          </li>
+          <li>
+            <strong>Tokeny powiadomień push:</strong> Wszystkie tokeny Expo Push Token zarejestrowane dla Twojego konta
+            w celu dostarczania powiadomień mobilnych.
+          </li>
+        </ul>
+
+        <h2>3. Czas realizacji i przechowywanie kopii zapasowych</h2>
+        <p>
+          Zweryfikowane prośby o usunięcie konta realizujemy i trwale usuwamy Twoje dane z naszych aktywnych
+          systemów w ciągu <strong>30 dni</strong>. Wszelkie pozostałe kopie w automatycznych kopiach zapasowych
+          bazy danych lub logach serwera są usuwane albo nadpisywane w tym samym <strong>30-dniowym oknie</strong>.
+        </p>
+        <p>
+          Ograniczone informacje mogą być przechowywane wyłącznie wtedy, gdy jest to ściśle wymagane przez
+          obowiązujące prawo, w celu rozstrzygania sporów albo zapobiegania oszustwom i nadużyciom bezpieczeństwa.
+        </p>
+        <p>
+          W każdej chwili możesz również cofnąć dostęp aplikacji Remind Anyone do swojego konta Google w ustawieniach
+          uprawnień konta Google.
+        </p>
+
+        <h2>4. Więcej informacji</h2>
+        <p>
+          Szczegółowe informacje na temat przetwarzania danych oraz Twoich praw dotyczących prywatności znajdziesz w
+          naszej <a href="/privacy?lang=pl">Polityce prywatności</a>.
+        </p>
+      </main>
+
+      <footer>
+        &copy; 2026 Adrian Włodarczyk &middot; Remind Anyone &middot;
+        <a href="/privacy?lang=pl">Polityka prywatności</a>
+      </footer>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var queryLang = params.get('lang');
+      var lang = null;
+
+      if (queryLang === 'pl' || queryLang === 'en') {
+        lang = queryLang;
+      } else {
+        var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+        for (var i = 0; i < langs.length; i++) {
+          if (langs[i] && langs[i].toLowerCase().indexOf('pl') === 0) {
+            lang = 'pl';
+            break;
+          }
+        }
+        if (!lang) {
+          lang = 'en';
+        }
+      }
+
+      if (lang === 'pl') {
+        document.documentElement.lang = 'pl';
+        document.title = 'Usuń konto — Remind Anyone';
+        var enBlock = document.querySelector('[data-lang="en"]');
+        var plBlock = document.querySelector('[data-lang="pl"]');
+        if (enBlock) enBlock.hidden = true;
+        if (plBlock) plBlock.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

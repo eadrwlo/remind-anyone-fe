@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>About — Remind Anyone</title>
+  <meta
+    name="description"
+    content="Learn about Remind Anyone — a cross-platform reminder app for sending scheduled, prioritized reminders to friends, family, roommates, and teammates."
+  />
+  <style>
+    :root {
+      --bg: #f5f5f4;
+      --surface: #ffffff;
+      --surface-subtle: #fafaf9;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --border: #e5e7eb;
+      --accent: #1E6DAC;
+      --accent-hover: #17578a;
+      --accent-soft: rgba(30, 109, 172, 0.1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111111;
+        --surface: #1c1c1e;
+        --surface-subtle: #242427;
+        --text: #f5f5f4;
+        --text-muted: #a1a1aa;
+        --border: #2e2e32;
+        --accent: #4da3e8;
+        --accent-hover: #3b8fd4;
+        --accent-soft: rgba(77, 163, 232, 0.14);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrapper {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: clamp(1.85rem, 4vw, 2.4rem);
+      line-height: 1.2;
+      margin: 0 0 8px;
+      font-weight: 700;
+    }
+
+    .meta {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin: 0;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 28px;
+    }
+
+    @media (max-width: 600px) {
+      .card {
+        padding: 20px 18px;
+      }
+    }
+
+    h2 {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 28px 0 12px;
+      color: var(--text);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h2:first-child {
+      margin-top: 0;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+
+    ul {
+      margin: 6px 0 14px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .mini-card {
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .mini-card p {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+    }
+
+    .feature-list {
+      list-style: none;
+      padding-left: 0;
+      margin: 12px 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .feature-item {
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .feature-item p {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+
+    .cta-box {
+      margin: 20px 0;
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--accent-soft);
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .cta-button {
+      display: inline-block;
+      padding: 11px 18px;
+      border-radius: 10px;
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+
+    .cta-button:hover {
+      background-color: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    .secondary-button {
+      display: inline-block;
+      padding: 11px 18px;
+      border-radius: 10px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+    }
+
+    .secondary-button:hover {
+      border-color: var(--accent);
+      text-decoration: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .cta-button {
+        color: #111111;
+      }
+    }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <div data-lang="en">
+      <header>
+        <div class="brand-pill">Remind Anyone</div>
+        <h1>About Remind Anyone</h1>
+        <p class="meta">
+          Cross-platform reminders for Web &amp; Android &middot; App ID: <code>com.wlodek14a.remindanyonefe</code>
+        </p>
+      </header>
+
+      <main class="card">
+        <h2>1. What Is Remind Anyone?</h2>
+        <p>
+          <strong>Remind Anyone</strong> is a lightweight, cross-platform reminder app built for sending scheduled,
+          prioritized reminders directly to people you know. Instead of burying important requests in chat threads or
+          hoping someone remembers a verbal favor, you can create a clear reminder with a title, optional notes, a due
+          date and time, and a priority level — and let Remind Anyone notify them at the right moment.
+        </p>
+        <p>
+          Your reminders stay synced across devices, whether you use the web app at
+          <a href="https://remindanyone.web.app/">remindanyone.web.app</a> or the Android mobile app (coming soon on Google Play).
+        </p>
+
+        <h2>2. Who Is It For?</h2>
+        <p>
+          Remind Anyone is designed for anyone who wants a simple, respectful way to nudge the people in their life
+          about things that matter — from everyday errands to time-sensitive tasks:
+        </p>
+        <div class="grid">
+          <div class="mini-card">
+            <h3>Friends</h3>
+            <p>Birthdays, concert ticket drops, returning borrowed items, or meeting up on time.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Couples</h3>
+            <p>Picking up groceries, anniversaries, vet appointments, or quick check-ins during a busy week.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Families &amp; Households</h3>
+            <p>Taking medication, school pickups, trash day, or shared household chores.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Roommates</h3>
+            <p>Rent and utility due dates, restocking shared supplies, or maintenance visits.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Small Teams &amp; Study Groups</h3>
+            <p>Assignment deadlines, exam prep sessions, or quick project handoffs without noisy group chats.</p>
+          </div>
+        </div>
+
+        <h2>3. Core Functionalities</h2>
+        <ul class="feature-list">
+          <li class="feature-item">
+            <h3>Send &amp; Receive Scheduled Reminders</h3>
+            <p>
+              Create a reminder in seconds by choosing a friend, entering a required title, adding an optional
+              description, picking a due date and time, and setting a severity level (<strong>Low</strong>,
+              <strong>Medium</strong>, or <strong>High</strong>).
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Track Incoming &amp; Outgoing Status</h3>
+            <p>
+              Switch between <strong>Incoming</strong> and <strong>Outgoing</strong> tabs to see what others have sent
+              you and what you have sent to them. Recipients can mark incoming reminders as <strong>Completed</strong>,
+              while senders can delete outgoing reminders they no longer need.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Privacy-First Friend Connections</h3>
+            <p>
+              Add people you know by their <strong>email address or username</strong>. Remind Anyone never accesses,
+              scans, or uploads your device&rsquo;s address book or contacts list.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Real-Time Mobile Push Notifications</h3>
+            <p>
+              On physical mobile devices, Remind Anyone uses Expo Push Notifications (routed via Firebase Cloud
+              Messaging (FCM) on Android) so recipients get timely alerts.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Passwordless Google Sign-In</h3>
+            <p>
+              Sign in quickly and securely with your Google account — no separate passwords to remember or reset.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Cross-Platform, Bilingual &amp; Customizable</h3>
+            <p>
+              Available on the web at <a href="https://remindanyone.web.app/">remindanyone.web.app</a> and
+              coming soon to Android on Google Play. Supports <strong>English (EN)</strong> and
+              <strong>Polish (PL)</strong> localization, <strong>Light</strong> and <strong>Dark</strong> themes, and
+              selectable visual styles (<strong>Cinema</strong> and <strong>Frontier</strong>).
+            </p>
+          </li>
+        </ul>
+
+        <h2>4. Get Started &amp; Useful Links</h2>
+        <div class="cta-box">
+          <p style="margin-bottom: 4px;"><strong>Ready to send your first reminder?</strong></p>
+          <p style="margin-bottom: 8px; color: var(--text-muted); font-size: 0.95rem;">
+            Open the web app to sign in with Google, or review our privacy and account management pages.
+          </p>
+          <div class="cta-actions">
+            <a class="cta-button" href="https://remindanyone.web.app/">Open Remind Anyone</a>
+            <a class="secondary-button" href="/privacy">Privacy Policy</a>
+            <a class="secondary-button" href="/delete-account">Delete Account &amp; Data</a>
+          </div>
+        </div>
+
+        <h2>5. Developer &amp; Contact</h2>
+        <p>
+          Remind Anyone is developed and maintained by <strong>Adrian Włodarczyk</strong>.
+        </p>
+        <p>
+          <strong>Email:</strong> <a href="mailto:adrianwlodarczykco@gmail.com">adrianwlodarczykco@gmail.com</a><br />
+          <strong>Web App:</strong> <a href="https://remindanyone.web.app/">https://remindanyone.web.app/</a>
+        </p>
+      </main>
+
+      <footer>
+        &copy; 2026 Adrian Włodarczyk &middot; Remind Anyone &middot;
+        <a href="https://remindanyone.web.app/">Home</a> &middot;
+        <a href="/privacy">Privacy Policy</a> &middot;
+        <a href="/delete-account">Delete Account</a>
+      </footer>
+    </div>
+
+    <div data-lang="pl" hidden>
+      <header>
+        <div class="brand-pill">Remind Anyone</div>
+        <h1>O aplikacji Remind Anyone</h1>
+        <p class="meta">
+          Wieloplatformowe przypomnienia dla Web i Androida &middot; ID aplikacji: <code>com.wlodek14a.remindanyonefe</code>
+        </p>
+      </header>
+
+      <main class="card">
+        <h2>1. Czym jest Remind Anyone?</h2>
+        <p>
+          <strong>Remind Anyone</strong> to lekka, wieloplatformowa aplikacja do przypomnień, stworzona z myślą o
+          wysyłaniu zaplanowanych, priorytetowych przypomnień bezpośrednio do osób, które znasz. Zamiast gubić ważne
+          prośby w wątkach czatu lub liczyć na to, że ktoś zapamięta ustną przysługę, możesz utworzyć przejrzyste
+          przypomnienie z tytułem, opcjonalnymi notatkami, datą i godziną oraz poziomem priorytetu — a Remind Anyone
+          powiadomi odbiorcę w odpowiednim momencie.
+        </p>
+        <p>
+          Twoje przypomnienia pozostają zsynchronizowane między urządzeniami, niezależnie od tego, czy korzystasz z
+          aplikacji webowej pod adresem <a href="https://remindanyone.web.app/">remindanyone.web.app</a>, czy z
+          aplikacji mobilnej na Androida (wkrótce w Google Play).
+        </p>
+
+        <h2>2. Dla kogo jest ta aplikacja?</h2>
+        <p>
+          Remind Anyone jest stworzone dla każdego, kto szuka prostego i uprzejmego sposobu na przypomnienie bliskim
+          osobom o ważnych sprawach — od codziennych obowiązków po zadania wymagające terminu:
+        </p>
+        <div class="grid">
+          <div class="mini-card">
+            <h3>Znajomi</h3>
+            <p>Urodziny, sprzedaż biletów na koncerty, zwrot pożyczonych rzeczy czy punktualne spotkania.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Pary</h3>
+            <p>Zakupy spożywcze, rocznice, wizyty u weterynarza czy szybkie przypomnienia w zabieganym tygodniu.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Rodziny i domownicy</h3>
+            <p>Przyjmowanie leków, odbiór dzieci ze szkoły, wywóz śmieci czy wspólne obowiązki domowe.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Współlokatorzy</h3>
+            <p>Terminy opłat za czynsz i media, uzupełnianie wspólnych zapasów czy wizyty serwisowe.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Małe zespoły i grupy studyjne</h3>
+            <p>Terminy oddania zadań, wspólna nauka do egzaminów czy szybkie przekazanie zadań bez hałaśliwych czatów grupowych.</p>
+          </div>
+        </div>
+
+        <h2>3. Główne funkcje</h2>
+        <ul class="feature-list">
+          <li class="feature-item">
+            <h3>Wysyłanie i odbieranie zaplanowanych przypomnień</h3>
+            <p>
+              Utwórz przypomnienie w kilka sekund, wybierając znajomego, wpisując wymagany tytuł, dodając opcjonalny
+              opis, wybierając datę i godzinę oraz ustawiając poziom ważności (<strong>Niski</strong>,
+              <strong>Średni</strong> lub <strong>Wysoki</strong>).
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Śledzenie statusu przychodzących i wychodzących</h3>
+            <p>
+              Przełączaj się między zakładkami <strong>Przychodzące</strong> i <strong>Wychodzące</strong>, aby
+              sprawdzić, co inni wysłali Tobie, a co Ty wysłałeś im. Odbiorcy mogą oznaczać przychodzące przypomnienia
+              jako <strong>Ukończone</strong>, natomiast nadawcy mogą usuwać wychodzące przypomnienia, których już nie
+              potrzebują.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Połączenia ze znajomymi z poszanowaniem prywatności</h3>
+            <p>
+              Dodawaj osoby, które znasz, po ich <strong>adresie e-mail lub nazwie użytkownika</strong>. Remind Anyone
+              nigdy nie uzyskuje dostępu do książki adresowej ani listy kontaktów na Twoim urządzeniu, nie skanuje ich i
+              nie przesyła na serwer.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Powiadomienia push w czasie rzeczywistym</h3>
+            <p>
+              Na fizycznych urządzeniach mobilnych Remind Anyone korzysta z Expo Push Notifications (kierowanych przez
+              Firebase Cloud Messaging (FCM) na Androidzie), dzięki czemu odbiorcy
+              otrzymują powiadomienia na czas.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Logowanie przez Google bez hasła</h3>
+            <p>
+              Loguj się szybko i bezpiecznie za pomocą konta Google — bez konieczności zapamiętywania lub resetowania
+              osobnych haseł.
+            </p>
+          </li>
+          <li class="feature-item">
+            <h3>Wieloplatformowa, dwujęzyczna i konfigurowalna</h3>
+            <p>
+              Dostępna w przeglądarce pod adresem <a href="https://remindanyone.web.app/">remindanyone.web.app</a> oraz
+              wkrótce na Androidzie w Google Play. Obsługuje języki <strong>angielski (EN)</strong> i
+              <strong>polski (PL)</strong>, motywy <strong>Jasny</strong> i <strong>Ciemny</strong> oraz wybierane style
+              wizualne (<strong>Cinema</strong> i <strong>Frontier</strong>).
+            </p>
+          </li>
+        </ul>
+
+        <h2>4. Zacznij i przydatne linki</h2>
+        <div class="cta-box">
+          <p style="margin-bottom: 4px;"><strong>Gotowy, aby wysłać swoje pierwsze przypomnienie?</strong></p>
+          <p style="margin-bottom: 8px; color: var(--text-muted); font-size: 0.95rem;">
+            Otwórz aplikację webową, aby zalogować się przez Google, lub zapoznaj się z naszą polityką prywatności i
+            stroną zarządzania kontem.
+          </p>
+          <div class="cta-actions">
+            <a class="cta-button" href="https://remindanyone.web.app/">Otwórz Remind Anyone</a>
+            <a class="secondary-button" href="/privacy?lang=pl">Polityka prywatności</a>
+            <a class="secondary-button" href="/delete-account?lang=pl">Usuwanie konta i danych</a>
+          </div>
+        </div>
+
+        <h2>5. Twórca i kontakt</h2>
+        <p>
+          Aplikację Remind Anyone tworzy i rozwija <strong>Adrian Włodarczyk</strong>.
+        </p>
+        <p>
+          <strong>E-mail:</strong> <a href="mailto:adrianwlodarczykco@gmail.com">adrianwlodarczykco@gmail.com</a><br />
+          <strong>Aplikacja webowa:</strong> <a href="https://remindanyone.web.app/">https://remindanyone.web.app/</a>
+        </p>
+      </main>
+
+      <footer>
+        &copy; 2026 Adrian Włodarczyk &middot; Remind Anyone &middot;
+        <a href="https://remindanyone.web.app/">Strona główna</a> &middot;
+        <a href="/privacy?lang=pl">Polityka prywatności</a> &middot;
+        <a href="/delete-account?lang=pl">Usuń konto</a>
+      </footer>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var paramLang = (params.get('lang') || '').toLowerCase();
+      var lang = 'en';
+
+      if (paramLang === 'pl' || paramLang === 'en') {
+        lang = paramLang;
+      } else {
+        var langs = navigator.languages && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || ''];
+        for (var i = 0; i < langs.length; i++) {
+          if (String(langs[i]).toLowerCase().indexOf('pl') === 0) {
+            lang = 'pl';
+            break;
+          }
+        }
+      }
+
+      if (lang === 'pl') {
+        document.documentElement.lang = 'pl';
+        document.title = 'O aplikacji \u2014 Remind Anyone';
+        var enEl = document.querySelector('[data-lang="en"]');
+        var plEl = document.querySelector('[data-lang="pl"]');
+        if (enEl) enEl.hidden = true;
+        if (plEl) plEl.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>
