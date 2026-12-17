@@ -86,5 +86,25 @@
     "label": "Motyw",
     "light": "Jasny",
     "dark": "Ciemny"
+  },
+  "style": {
+    "label": "Styl",
+    "sana": "Kinowy",
+    "sofi": "Nowoczesny"
+  },
+  "legal": {
+    "privacyPolicy": "Polityka prywatności",
+    "deleteAccount": "Usuń konto"
+  },
+  "footer": {
+    "brandName": "Remind Anyone",
+    "tagline": "Proste i niezawodne przypomnienia dla znajomych, rodziny i zespołów.",
+    "copyright": "© 2026 Adrian Włodarczyk",
+    "productTitle": "Aplikacja",
+    "aboutApp": "O aplikacji",
+    "androidApp": "Aplikacja Android (Google Play)",
+    "comingSoon": "Wkrótce",
+    "legalTitle": "Informacje i wsparcie",
+    "contact": "Kontakt"
   }
 }

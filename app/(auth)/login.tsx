@@ -2,21 +2,23 @@ import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
-import { GrayHalftoneAtmosphere } from '@/components/halftone-pattern';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Palette, getThemeColors } from '@/constants/theme';
+import { ExternalLink } from '@/components/external-link';
+import { PlayWorldClouds } from '@/components/play-world';
+import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { getWebPageUrl } from '@/utils/legalLinks';
 
 export default function LoginScreen() {
   const { signIn, user, isLoading } = useAuth();
   const router = useRouter();
-  const { t } = useTranslation();
-  const colorScheme = useColorScheme();
-  const theme = getThemeColors(colorScheme);
+  const { t, i18n } = useTranslation();
+  const { colors, radius, fonts, typography } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -64,32 +66,90 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.canvas }]}>
-      <GrayHalftoneAtmosphere
-        dotColor={theme.isDark ? 'rgba(248, 250, 252, 0.045)' : 'rgba(30, 109, 172, 0.055)'}
-      />
+    <View style={[styles.container, { backgroundColor: colors.heroStage }]}>
+      <PlayWorldClouds cloudColor={colors.art.cloud} />
 
-      <View style={styles.topRightToggle}>
+      <View style={[styles.topRightToggle, { top: insets.top + 12, right: 16 }]}>
+        <StyleToggle compact />
         <ThemeToggle compact />
       </View>
 
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: theme.panel, borderColor: theme.border },
-        ]}
+      <ScrollView
+        style={{ flex: 1, width: '100%' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          paddingTop: insets.top + 64,
+          paddingBottom: insets.bottom + 24,
+          paddingHorizontal: 20,
+        }}
+        showsVerticalScrollIndicator={false}
       >
         <View
           style={[
+            styles.card,
+            {
+              backgroundColor: colors.panel,
+              borderRadius: radius.card,
+              borderWidth: 1,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+        <View
+          style={[
             styles.logoContainer,
-            { borderColor: theme.border },
+            {
+              backgroundColor: colors.paper,
+              borderWidth: 1,
+              borderColor: colors.border,
+            },
           ]}
         >
           <Image source={require('@/assets/images/logo.png')} style={styles.logo} />
         </View>
 
-        <Text style={[styles.title, { color: theme.text }]}>{t('login.title')}</Text>
-        <Text style={[styles.subtitle, { color: theme.textMuted }]}>{t('login.subtitle')}</Text>
+        <View
+          style={[
+            styles.categoryTag,
+            {
+              backgroundColor: colors.accentSolid,
+              borderRadius: radius.tag,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.categoryTagText,
+              { color: colors.paper, fontFamily: fonts.bodyBold },
+            ]}
+          >
+            REMIND ANYONE
+          </Text>
+        </View>
+
+        <Text
+          style={[
+            styles.title,
+            {
+              color: colors.text,
+              fontFamily: fonts.display,
+              fontWeight: typography.displayWeight,
+              letterSpacing: typography.letterSpacingDisplay,
+            },
+          ]}
+        >
+          {t('login.title')}
+        </Text>
+        <Text
+          style={[
+            styles.subtitle,
+            { color: colors.textMuted, fontFamily: fonts.body },
+          ]}
+        >
+          {t('login.subtitle')}
+        </Text>
 
         <AppButton
           disabled={isLoading}
@@ -109,13 +169,30 @@ export default function LoginScreen() {
 
         <TouchableOpacity
           onPress={() => router.replace('/(auth)/welcome')}
-          style={[styles.learnMore, { borderTopColor: theme.dottedBorder }]}
+          style={styles.learnMore}
         >
-          <Text style={[styles.learnMoreText, { color: theme.brand }]}>
+          <Text
+            style={[
+              styles.learnMoreText,
+              { color: colors.accent, fontFamily: fonts.body },
+            ]}
+          >
             {t('login.learnMore')}
           </Text>
         </TouchableOpacity>
-      </View>
+
+        <ExternalLink href={getWebPageUrl('/privacy', i18n.language)} style={styles.privacyLink}>
+          <Text
+            style={[
+              styles.privacyLinkText,
+              { color: colors.textMuted, fontFamily: fonts.body },
+            ]}
+          >
+            {t('legal.privacyPolicy')}
+          </Text>
+        </ExternalLink>
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -123,67 +200,75 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
+    overflow: 'hidden',
   },
   topRightToggle: {
     position: 'absolute',
-    top: 20,
-    right: 20,
     zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   card: {
     width: '100%',
     maxWidth: 440,
-    borderRadius: Palette.radius.panel,
-    borderWidth: 1,
-    padding: 32,
+    padding: 36,
     alignItems: 'center',
   },
   logoContainer: {
-    width: 168,
-    height: 168,
-    borderRadius: 84,
-    borderWidth: 2,
-    backgroundColor: Palette.colors.paper,
+    width: 156,
+    height: 156,
+    borderRadius: 78,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   logo: {
-    width: 148,
-    height: 148,
+    width: 138,
+    height: 138,
     resizeMode: 'contain',
   },
+  categoryTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 12,
+  },
+  categoryTagText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '600',
+    letterSpacing: 0.9,
+    textTransform: 'uppercase',
+  },
   title: {
-    fontFamily: Palette.fonts.display,
-    fontSize: 36,
+    fontSize: 34,
     lineHeight: 38,
-    fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   subtitle: {
-    fontFamily: Palette.fonts.body,
     fontSize: 15,
     lineHeight: 22,
-    fontWeight: '500',
+    fontWeight: '400',
     textAlign: 'center',
     marginBottom: 28,
   },
   learnMore: {
-    width: '100%',
-    marginTop: 24,
-    paddingTop: 16,
-    borderTopWidth: 1.5,
-    borderStyle: 'dotted',
-    alignItems: 'center',
+    marginTop: 22,
+    paddingVertical: 6,
   },
   learnMoreText: {
-    fontFamily: Palette.fonts.body,
     fontSize: 14,
     fontWeight: '500',
+  },
+  privacyLink: {
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  privacyLinkText: {
+    fontSize: 13,
+    fontWeight: '400',
+    textDecorationLine: 'underline',
   },
 });
