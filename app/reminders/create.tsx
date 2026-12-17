@@ -3,12 +3,13 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Palette, getThemeColors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { type ThemeColors } from '@/constants/theme';
+import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
 
 interface Friend {
@@ -16,31 +17,31 @@ interface Friend {
   username: string;
 }
 
-const getSeverityTheme = (severity: string, theme: ReturnType<typeof getThemeColors>) => {
+const getSeverityTheme = (severity: string, colors: ThemeColors) => {
   switch (severity) {
     case 'High':
       return {
-        activeBg: Palette.colors.accent,
-        activeText: Palette.colors.paper,
-        dot: Palette.colors.accent,
+        activeBg: colors.danger,
+        activeText: colors.paper,
+        dot: colors.danger,
       };
     case 'Medium':
       return {
-        activeBg: theme.amberBg,
-        activeText: theme.amberText,
-        dot: '#D97706',
+        activeBg: colors.warning,
+        activeText: colors.warningText,
+        dot: colors.warning,
       };
     case 'Low':
       return {
-        activeBg: Palette.colors.brand,
-        activeText: Palette.colors.paper,
-        dot: theme.brand,
+        activeBg: colors.success,
+        activeText: colors.paper,
+        dot: colors.success,
       };
     default:
       return {
-        activeBg: Palette.colors.brand,
-        activeText: Palette.colors.paper,
-        dot: theme.brand,
+        activeBg: colors.accentSolid,
+        activeText: colors.paper,
+        dot: colors.accentSolid,
       };
   }
 };
@@ -59,9 +60,9 @@ export default function CreateReminderScreen() {
   const [loading, setLoading] = useState(false);
 
   const router = useRouter();
-  const colorScheme = useColorScheme();
-  const theme = getThemeColors(colorScheme);
+  const { colors, radius, fonts } = useAppTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const now = new Date();
@@ -137,42 +138,56 @@ export default function CreateReminderScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 28 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <View
           style={[
             styles.formCard,
-            { backgroundColor: theme.panel, borderColor: theme.border },
+            {
+              backgroundColor: colors.panel,
+              borderRadius: radius.panel,
+              borderWidth: 1,
+              borderColor: colors.border,
+            },
           ]}
         >
           <ThemedText type="title" style={styles.header}>
             {t('createReminder.title')}
           </ThemedText>
 
-          <ThemedText style={styles.label}>{t('createReminder.titleLabel')}</ThemedText>
+          <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
+            {t('createReminder.titleLabel')}
+          </ThemedText>
           <TextInput
             style={[
               styles.input,
               {
-                borderColor: theme.dottedBorder,
-                backgroundColor: theme.surface,
-                color: theme.text,
+                backgroundColor: colors.surface,
+                color: colors.text,
+                borderRadius: radius.input,
+                fontFamily: fonts.body,
               },
             ]}
             value={title}
             onChangeText={setTitle}
             placeholder={t('createReminder.titlePlaceholder')}
-            placeholderTextColor={theme.textMuted}
+            placeholderTextColor={colors.textMuted}
           />
 
-          <ThemedText style={styles.label}>{t('createReminder.descriptionLabel')}</ThemedText>
+          <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
+            {t('createReminder.descriptionLabel')}
+          </ThemedText>
           <TextInput
             style={[
               styles.input,
               styles.multilineInput,
               {
-                borderColor: theme.dottedBorder,
-                backgroundColor: theme.surface,
-                color: theme.text,
+                backgroundColor: colors.surface,
+                color: colors.text,
+                borderRadius: radius.input,
+                fontFamily: fonts.body,
               },
             ]}
             value={description}
@@ -180,21 +195,23 @@ export default function CreateReminderScreen() {
             multiline
           />
 
-          <ThemedText style={styles.label}>{t('createReminder.dueDateLabel')}</ThemedText>
+          <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
+            {t('createReminder.dueDateLabel')}
+          </ThemedText>
 
           {Platform.OS === 'web' ? (
             // @ts-ignore: React Native Web supports standard HTML input elements
             <input
               type="datetime-local"
               style={{
-                padding: '12px 18px',
-                borderRadius: 20,
-                border: `1.5px dotted ${theme.dottedBorder}`,
-                backgroundColor: theme.surface,
-                color: theme.text,
+                padding: '14px 18px',
+                borderRadius: radius.input,
+                border: 'none',
+                backgroundColor: colors.surface,
+                color: colors.text,
                 marginBottom: 18,
                 fontSize: 15,
-                fontFamily: Palette.fonts.body,
+                fontFamily: fonts.body,
                 width: '100%',
                 boxSizing: 'border-box',
               }}
@@ -212,7 +229,7 @@ export default function CreateReminderScreen() {
                 onPress={() => setShowDatePicker(true)}
                 style={[
                   styles.dateBtn,
-                  { borderColor: theme.dottedBorder, backgroundColor: theme.surface },
+                  { backgroundColor: colors.surface, borderRadius: radius.input },
                 ]}
               >
                 <ThemedText style={styles.dateBtnText}>{date.toLocaleString()}</ThemedText>
@@ -240,22 +257,25 @@ export default function CreateReminderScreen() {
             </View>
           )}
 
-          <ThemedText style={styles.label}>{t('createReminder.severityLabel')}</ThemedText>
+          <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
+            {t('createReminder.severityLabel')}
+          </ThemedText>
           <View style={styles.severityContainer}>
             {(['Low', 'Medium', 'High'] as const).map((s) => {
-              const sTheme = getSeverityTheme(s, theme);
+              const sTheme = getSeverityTheme(s, colors);
               const isActive = severity === s;
               return (
                 <TouchableOpacity
                   key={s}
                   style={[
                     styles.severityBtn,
-                    isActive
-                      ? { backgroundColor: sTheme.activeBg, borderColor: sTheme.activeBg, borderStyle: 'solid' }
-                      : { borderColor: theme.dottedBorder, backgroundColor: 'transparent', borderStyle: 'dotted' },
+                    {
+                      backgroundColor: isActive ? sTheme.activeBg : colors.surface,
+                      borderRadius: radius.pill,
+                    },
                   ]}
                   onPress={() => setSeverity(s)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.82}
                 >
                   <View
                     style={[
@@ -266,7 +286,10 @@ export default function CreateReminderScreen() {
                   <ThemedText
                     style={[
                       styles.severityLabel,
-                      { color: isActive ? sTheme.activeText : theme.text },
+                      {
+                        color: isActive ? sTheme.activeText : colors.text,
+                        fontFamily: fonts.body,
+                      },
                     ]}
                   >
                     {t(`createReminder.severity${s}`)}
@@ -276,7 +299,9 @@ export default function CreateReminderScreen() {
             })}
           </View>
 
-          <ThemedText style={styles.label}>{t('createReminder.selectFriendLabel')}</ThemedText>
+          <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
+            {t('createReminder.selectFriendLabel')}
+          </ThemedText>
           <View style={styles.friendsList}>
             {friends.map((friend) => {
               const isSelected = selectedFriendId === friend.id;
@@ -285,21 +310,22 @@ export default function CreateReminderScreen() {
                   key={friend.id}
                   style={[
                     styles.friendItem,
-                    isSelected
-                      ? styles.friendItemActive
-                      : { borderColor: theme.dottedBorder, borderStyle: 'dotted' },
+                    {
+                      backgroundColor: isSelected ? colors.accentSolid : colors.surface,
+                      borderRadius: radius.pill,
+                    },
                   ]}
                   onPress={() => setSelectedFriendId(friend.id)}
-                  activeOpacity={0.8}
+                  activeOpacity={0.82}
                 >
-                  <ThemedText style={isSelected ? styles.friendTextActive : undefined}>
+                  <ThemedText style={isSelected ? { color: colors.paper } : undefined}>
                     {friend.username}
                   </ThemedText>
                 </TouchableOpacity>
               );
             })}
             {friends.length === 0 && (
-              <ThemedText style={{ color: theme.textMuted }}>{t('createReminder.noFriends')}</ThemedText>
+              <ThemedText style={{ color: colors.textMuted }}>{t('createReminder.noFriends')}</ThemedText>
             )}
           </View>
 
@@ -329,29 +355,22 @@ const styles = StyleSheet.create({
   formCard: {
     width: '100%',
     maxWidth: 640,
-    borderRadius: Palette.radius.panel,
-    borderWidth: 1,
-    padding: 24,
+    padding: 28,
   },
   header: {
-    fontSize: 36,
-    lineHeight: 38,
+    fontSize: 32,
+    lineHeight: 36,
     marginBottom: 20,
   },
   label: {
     marginBottom: 8,
-    fontFamily: Palette.fonts.bodyBold,
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: 14,
   },
   input: {
-    borderWidth: 1.5,
-    borderStyle: 'dotted',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     marginBottom: 18,
-    fontFamily: Palette.fonts.body,
     fontSize: 15,
   },
   multilineInput: {
@@ -369,9 +388,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    borderWidth: 1.5,
-    borderRadius: Palette.radius.pill,
+    paddingVertical: 12,
   },
   severityDot: {
     width: 8,
@@ -379,7 +396,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   severityLabel: {
-    fontFamily: Palette.fonts.body,
     fontWeight: '500',
     fontSize: 14,
   },
@@ -390,28 +406,15 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   friendItem: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderWidth: 1.5,
-    borderRadius: Palette.radius.pill,
-  },
-  friendItemActive: {
-    backgroundColor: Palette.colors.brand,
-    borderColor: Palette.colors.brand,
-    borderStyle: 'solid',
-  },
-  friendTextActive: {
-    color: Palette.colors.paper,
   },
   spacer: {
     height: 12,
   },
   dateBtn: {
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: 14,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderStyle: 'dotted',
     marginBottom: 18,
   },
   dateBtnText: {

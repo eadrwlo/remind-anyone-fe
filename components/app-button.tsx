@@ -1,12 +1,11 @@
 import { StyleSheet, Text, TouchableOpacity, TouchableOpacityProps, ViewStyle } from 'react-native';
 
-import { Palette, getThemeColors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme } from '@/context/ThemeContext';
 
 interface AppButtonProps extends TouchableOpacityProps {
   title: string;
-  /** Visual variant: primary (brand blue), accent (vivid coral), secondary (dotted outline), dark */
-  variant?: 'primary' | 'accent' | 'secondary' | 'dark';
+  /** Visual variant: primary, accent, yellow/soft, secondary, dark */
+  variant?: 'primary' | 'accent' | 'yellow' | 'secondary' | 'dark';
   /** Optional background override */
   color?: string;
   /** Makes the button fill the full width of its container */
@@ -25,18 +24,26 @@ export function AppButton({
   style,
   ...rest
 }: AppButtonProps) {
-  const colorScheme = useColorScheme();
-  const theme = getThemeColors(colorScheme);
+  const { colors, radius, fonts } = useAppTheme();
 
-  const isSecondary = variant === 'secondary';
-  const bgColor = isSecondary
-    ? 'transparent'
-    : color ??
-      (variant === 'accent'
-        ? Palette.colors.accent
+  const isSecondary = variant === 'secondary' || variant === 'yellow';
+  const bgColor =
+    color ??
+    (isSecondary
+      ? colors.secondaryBtnBg
+      : variant === 'accent'
+        ? colors.accentBtnBg
         : variant === 'dark'
-          ? Palette.colors.ink
-          : Palette.colors.brand);
+          ? colors.ink
+          : colors.primaryBtnBg);
+
+  const textColor = isSecondary
+    ? colors.secondaryBtnText
+    : variant === 'accent'
+      ? colors.accentBtnText
+      : variant === 'dark'
+        ? colors.paper
+        : colors.primaryBtnText;
 
   return (
     <TouchableOpacity
@@ -45,8 +52,9 @@ export function AppButton({
       style={[
         styles.btn,
         compact ? styles.btnCompact : styles.btnFull,
+        { borderRadius: radius.button },
+        isSecondary && { borderWidth: 1, borderColor: colors.border },
         fullWidth && !compact && styles.fullWidth,
-        isSecondary && [styles.btnSecondary, { borderColor: theme.dottedBorder }],
         { backgroundColor: bgColor },
         disabled && styles.btnDisabled,
         style as ViewStyle,
@@ -57,7 +65,7 @@ export function AppButton({
         style={[
           styles.text,
           compact && styles.textCompact,
-          isSecondary && { color: theme.text },
+          { color: textColor, fontFamily: fonts.body },
         ]}
       >
         {title}
@@ -68,7 +76,6 @@ export function AppButton({
 
 const styles = StyleSheet.create({
   btn: {
-    borderRadius: Palette.radius.pill,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -77,12 +84,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   btnCompact: {
-    height: 42,
-    paddingHorizontal: 18,
-  },
-  btnSecondary: {
-    borderWidth: 1.5,
-    borderStyle: 'dotted',
+    height: 38,
+    paddingHorizontal: 16,
   },
   btnDisabled: {
     opacity: 0.45,
@@ -91,11 +94,10 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   text: {
-    color: Palette.colors.paper,
-    fontFamily: Palette.fonts.body,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '500',
     lineHeight: 20,
+    letterSpacing: -0.2,
   },
   textCompact: {
     fontSize: 14,

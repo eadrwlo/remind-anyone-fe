@@ -1,7 +1,6 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Palette } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme } from '@/context/ThemeContext';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 export type ThemedTextProps = TextProps & {
@@ -18,18 +17,27 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
-  const colorScheme = useColorScheme();
-  const linkColor = colorScheme === 'dark' ? Palette.colors.brandBright : Palette.colors.brand;
+  const { colors, fonts, typography } = useAppTheme();
 
   return (
     <Text
       style={[
         { color },
-        type === 'default' ? styles.default : undefined,
-        type === 'title' ? styles.title : undefined,
-        type === 'defaultSemiBold' ? styles.defaultSemiBold : undefined,
-        type === 'subtitle' ? styles.subtitle : undefined,
-        type === 'link' ? [styles.link, { color: linkColor }] : undefined,
+        type === 'default' ? [styles.default, { fontFamily: fonts.body }] : undefined,
+        type === 'title'
+          ? [
+              styles.title,
+              {
+                fontFamily: fonts.display,
+                fontWeight: typography.displayWeight,
+                letterSpacing: typography.letterSpacingDisplay,
+                textTransform: typography.displayUppercase ? 'uppercase' : 'none',
+              },
+            ]
+          : undefined,
+        type === 'defaultSemiBold' ? [styles.defaultSemiBold, { fontFamily: fonts.bodyBold }] : undefined,
+        type === 'subtitle' ? [styles.subtitle, { fontFamily: fonts.bodyBold }] : undefined,
+        type === 'link' ? [styles.link, { color: colors.accent, fontFamily: fonts.body }] : undefined,
         style,
       ]}
       {...rest}
@@ -39,34 +47,28 @@ export function ThemedText({
 
 const styles = StyleSheet.create({
   default: {
-    fontFamily: Palette.fonts.body,
     fontSize: 16,
-    fontWeight: '500',
-    lineHeight: 24,
+    fontWeight: '400',
+    lineHeight: 23,
   },
   defaultSemiBold: {
-    fontFamily: Palette.fonts.bodyBold,
     fontSize: 16,
-    fontWeight: '700',
-    lineHeight: 24,
+    fontWeight: '600',
+    lineHeight: 23,
   },
   title: {
-    fontFamily: Palette.fonts.display,
-    fontSize: 38,
-    fontWeight: '800',
+    fontSize: 36,
     lineHeight: 40,
   },
   subtitle: {
-    fontFamily: Palette.fonts.display,
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '500',
     lineHeight: 26,
-    letterSpacing: 0.4,
+    letterSpacing: -0.3,
   },
   link: {
-    fontFamily: Palette.fonts.body,
-    lineHeight: 28,
-    fontSize: 16,
+    lineHeight: 24,
+    fontSize: 15,
     fontWeight: '500',
   },
 });

@@ -29,6 +29,7 @@ const MAPPING = {
   'bell.fill': 'notifications',
   'sun.max.fill': 'light-mode',
   'moon.fill': 'dark-mode',
+  'sparkles': 'auto-awesome',
 } as IconMapping;
 
 /**

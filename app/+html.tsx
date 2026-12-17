@@ -12,15 +12,15 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Sans:wght@400;500;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;700&display=swap"
         />
         <ScrollViewStyleReset />
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              html, body { background-color: #F3F5F9; color: #0F172A; font-family: 'DM Sans', sans-serif; }
+              html, body { background-color: #f5f5f4; color: #000000; font-family: 'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
               @media (prefers-color-scheme: dark) {
-                html, body { background-color: #0B1220; color: #F8FAFC; }
+                html, body { background-color: #111111; color: #f5f5f4; }
               }
             `,
           }}

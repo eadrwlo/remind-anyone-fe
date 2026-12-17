@@ -1,157 +1,398 @@
 import { Platform } from 'react-native';
 
-export const Palette = {
-  colors: {
-    brand: '#1E6DAC',
-    brandBright: '#3B93DB',
-    brandDeep: '#124E82',
-    brandDeepBright: '#60A5FA',
-    brandSoft: '#E8F2FB',
-    brandSoftDark: '#152942',
+export type DesignStyleId = 'sana' | 'sofi';
+export type ResolvedScheme = 'light' | 'dark';
 
-    accent: '#FF5C35',
-    accentSoft: '#FFF0EC',
-    accentSoftDark: '#331C19',
+export const BRAND_COBALT = '#1E6DAC';
 
-    slateSoft: '#EDF2F8',
-    slateSoftDark: '#1A273D',
+export interface SlideThemeColors {
+  bg: string;
+  border: string;
+  title: string;
+  body: string;
+  step: string;
+  emblemBg: string;
+  emblemPrimary: string;
+  emblemSecondary: string;
+}
 
-    amberBg: '#FEF3C7',
-    amberText: '#92400E',
-    amberBgDark: '#3B2E12',
-    amberTextDark: '#FCD34D',
-
-    success: '#10B981',
-    paper: '#FFFFFF',
-
-    canvas: '#F3F5F9',
-    panel: '#FFFFFF',
-    surface: '#F8FAFC',
-    ink: '#0F172A',
-    inkMuted: '#526074',
-    border: '#DDE4EE',
-    dottedBorder: 'rgba(15, 23, 42, 0.24)',
-
-    canvasDark: '#0B1220',
-    panelDark: '#131E33',
-    surfaceDark: '#1B2942',
-    textDark: '#F8FAFC',
-    textMutedDark: '#94A3B8',
-    borderDark: '#243451',
-    dottedBorderDark: 'rgba(248, 250, 252, 0.28)',
-  },
-  radius: {
-    panel: 32,
-    card: 28,
-    utility: 24,
-    badge: 16,
-    input: 100,
-    pill: 800,
-  },
-  fonts: {
-    display: Platform.select({
-      web: "'Barlow Condensed', sans-serif",
-      default: 'BarlowCondensed-ExtraBold',
-    }) as string,
-    body: Platform.select({
-      web: "'DM Sans', sans-serif",
-      default: 'DMSans-Medium',
-    }) as string,
-    bodyBold: Platform.select({
-      web: "'DM Sans', sans-serif",
-      default: 'DMSans-Bold',
-    }) as string,
-  },
-} as const;
-
-export function getThemeColors(scheme: 'light' | 'dark' | null | undefined) {
-  const isDark = scheme === 'dark';
-  const c = Palette.colors;
-  return {
-    isDark,
-    canvas: isDark ? c.canvasDark : c.canvas,
-    panel: isDark ? c.panelDark : c.panel,
-    surface: isDark ? c.surfaceDark : c.surface,
-    text: isDark ? c.textDark : c.ink,
-    textMuted: isDark ? c.textMutedDark : c.inkMuted,
-    border: isDark ? c.borderDark : c.border,
-    dottedBorder: isDark ? c.dottedBorderDark : c.dottedBorder,
-    brand: isDark ? c.brandBright : c.brand,
-    brandSolid: c.brand,
-    brandDeep: isDark ? c.brandDeepBright : c.brandDeep,
-    brandSoft: isDark ? c.brandSoftDark : c.brandSoft,
-    slateSoft: isDark ? c.slateSoftDark : c.slateSoft,
-    accent: c.accent,
-    accentSoft: isDark ? c.accentSoftDark : c.accentSoft,
-    amberBg: isDark ? c.amberBgDark : c.amberBg,
-    amberText: isDark ? c.amberTextDark : c.amberText,
-    success: c.success,
-    paper: c.paper,
+export interface ThemeColors {
+  isDark: boolean;
+  canvas: string;
+  panel: string;
+  surface: string;
+  heroStage: string;
+  heroStageText: string;
+  heroStageMuted: string;
+  introCardBg: string;
+  introCardTitle: string;
+  introCardBody: string;
+  introTagBg: string;
+  introTagText: string;
+  closingStage: string;
+  closingStageText: string;
+  text: string;
+  textMuted: string;
+  border: string;
+  accent: string;
+  accentSolid: string;
+  primaryBtnBg: string;
+  primaryBtnText: string;
+  secondaryBtnBg: string;
+  secondaryBtnText: string;
+  accentBtnBg: string;
+  accentBtnText: string;
+  danger: string;
+  warning: string;
+  warningText: string;
+  success: string;
+  info: string;
+  paper: string;
+  ink: string;
+  slides: [SlideThemeColors, SlideThemeColors, SlideThemeColors];
+  art: {
+    cloud: string;
+    arch: string;
+    primary: string;
+    secondary: string;
+    tertiary: string;
+    stroke: string;
   };
 }
 
-/** Backwards-compatible alias for Caldera-named references */
-export const Caldera = {
-  colors: {
-    orange: Palette.colors.accent,
-    violet: Palette.colors.brand,
-    ink: Palette.colors.ink,
-    inkMuted: Palette.colors.inkMuted,
-    canvas: Palette.colors.canvas,
-    navWash: 'rgba(255, 255, 255, 0.85)',
-    paper: Palette.colors.paper,
-    panel: Palette.colors.panel,
-    whiteRule: '#FFFFFF',
-    lemon: Palette.colors.amberBg,
-    softLemon: Palette.colors.amberBg,
-    charcoal: Palette.colors.canvasDark,
-    charcoalCard: Palette.colors.panelDark,
-    borderSubtle: Palette.colors.border,
-    green: Palette.colors.success,
-  },
-  radius: Palette.radius,
-  fonts: Palette.fonts,
-} as const;
+export interface DesignStyleRadius {
+  pill: number;
+  button: number;
+  card: number;
+  panel: number;
+  tag: number;
+  badge: number;
+  input: number;
+}
 
-export const Colors = {
-  light: {
-    text: Palette.colors.ink,
-    background: Palette.colors.canvas,
-    tint: Palette.colors.brand,
-    icon: Palette.colors.brand,
-    tabIconDefault: '#64748B',
-    tabIconSelected: Palette.colors.brand,
+export interface DesignStyleFonts {
+  display: string;
+  sculpture: string;
+  body: string;
+  bodyBold: string;
+}
+
+export interface DesignStyleTypography {
+  displayUppercase: boolean;
+  displayWeight: '500' | '700' | '900';
+  letterSpacingDisplay: number;
+  letterSpacingBody: number;
+}
+
+export interface DesignStyleDefinition {
+  id: DesignStyleId;
+  labelKey: string;
+  radius: DesignStyleRadius;
+  fonts: DesignStyleFonts;
+  typography: DesignStyleTypography;
+  getColors: (scheme: ResolvedScheme) => ThemeColors;
+}
+
+export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'sana';
+
+const sanaStyle: DesignStyleDefinition = {
+  id: 'sana',
+  labelKey: 'style.sana',
+  radius: {
+    pill: 32,
+    button: 32,
+    card: 24,
+    panel: 16,
+    tag: 8,
+    badge: 16,
+    input: 12,
   },
-  dark: {
-    text: Palette.colors.textDark,
-    background: Palette.colors.canvasDark,
-    tint: Palette.colors.brandBright,
-    icon: Palette.colors.brandBright,
-    tabIconDefault: Palette.colors.textMutedDark,
-    tabIconSelected: Palette.colors.brandBright,
+  fonts: {
+    display: Platform.select({
+      web: "'Sana Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      default: 'DMSans-Bold',
+    }) as string,
+    sculpture: Platform.select({
+      web: "'Sana Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      default: 'DMSans-Bold',
+    }) as string,
+    body: Platform.select({
+      web: "'Sana Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      default: 'DMSans-Medium',
+    }) as string,
+    bodyBold: Platform.select({
+      web: "'Sana Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      default: 'DMSans-Bold',
+    }) as string,
+  },
+  typography: {
+    displayUppercase: false,
+    displayWeight: '500',
+    letterSpacingDisplay: -0.6,
+    letterSpacingBody: 0,
+  },
+  getColors: (scheme) => {
+    const isDark = scheme === 'dark';
+    return {
+      isDark,
+      canvas: isDark ? '#111111' : '#f5f5f4',
+      panel: isDark ? '#1a1a1a' : '#ffffff',
+      surface: isDark ? '#242424' : '#f2f2f2',
+      heroStage: isDark ? '#161615' : '#f6f5f4',
+      heroStageText: isDark ? '#f5f5f4' : '#000000',
+      heroStageMuted: isDark ? '#a3a3a3' : '#626262',
+      introCardBg: isDark ? '#1e1e1e' : '#000000',
+      introCardTitle: '#ffffff',
+      introCardBody: '#d4d4d4',
+      introTagBg: BRAND_COBALT,
+      introTagText: '#ffffff',
+      closingStage: isDark ? '#161615' : '#000000',
+      closingStageText: '#ffffff',
+      text: isDark ? '#f5f5f4' : '#000000',
+      textMuted: isDark ? '#a3a3a3' : '#626262',
+      border: isDark ? '#2a2a2a' : 'rgba(10, 10, 10, 0.08)',
+      accent: isDark ? '#4a8fe8' : BRAND_COBALT,
+      accentSolid: BRAND_COBALT,
+      primaryBtnBg: isDark ? '#ffffff' : '#000000',
+      primaryBtnText: isDark ? '#000000' : '#ffffff',
+      secondaryBtnBg: isDark ? '#242424' : '#f2f2f2',
+      secondaryBtnText: isDark ? '#f5f5f4' : '#000000',
+      accentBtnBg: BRAND_COBALT,
+      accentBtnText: '#ffffff',
+      danger: isDark ? '#f87171' : '#b91c1c',
+      warning: isDark ? '#d4d4d4' : '#313131',
+      warningText: isDark ? '#000000' : '#ffffff',
+      success: isDark ? '#4ade80' : '#15803d',
+      info: isDark ? '#4a8fe8' : BRAND_COBALT,
+      paper: '#ffffff',
+      ink: '#000000',
+      slides: [
+        {
+          bg: isDark ? '#222222' : '#000000',
+          border: isDark ? '#333333' : '#000000',
+          title: '#ffffff',
+          body: '#e5e5e5',
+          step: '#000000',
+          emblemBg: isDark ? '#313131' : '#1a1a1a',
+          emblemPrimary: BRAND_COBALT,
+          emblemSecondary: '#ffffff',
+        },
+        {
+          bg: BRAND_COBALT,
+          border: BRAND_COBALT,
+          title: '#ffffff',
+          body: '#e8f1ff',
+          step: BRAND_COBALT,
+          emblemBg: '#155487',
+          emblemPrimary: '#ffffff',
+          emblemSecondary: '#f5f5f4',
+        },
+        {
+          bg: isDark ? '#1a1a1a' : '#ffffff',
+          border: isDark ? '#2e2e2e' : 'rgba(10, 10, 10, 0.1)',
+          title: isDark ? '#ffffff' : '#000000',
+          body: isDark ? '#b8b8b8' : '#313131',
+          step: isDark ? '#737373' : '#313131',
+          emblemBg: isDark ? '#262626' : '#f2f2f2',
+          emblemPrimary: isDark ? '#ffffff' : '#000000',
+          emblemSecondary: BRAND_COBALT,
+        },
+      ],
+      art: {
+        cloud: isDark ? '#20201e' : '#ffffff',
+        arch: isDark ? '#1f1f1d' : '#ebebea',
+        primary: BRAND_COBALT,
+        secondary: isDark ? '#2d2d2b' : '#d6d5d2',
+        tertiary: isDark ? '#3a3a37' : '#e5e5e3',
+        stroke: isDark ? '#737373' : '#313131',
+      },
+    };
   },
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'DMSans-Medium',
-    display: 'BarlowCondensed-ExtraBold',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
-    mono: 'ui-monospace',
+const sofiStyle: DesignStyleDefinition = {
+  id: 'sofi',
+  labelKey: 'style.sofi',
+  radius: {
+    pill: 7,
+    button: 7,
+    card: 14,
+    panel: 14,
+    tag: 7,
+    badge: 10,
+    input: 7,
   },
-  default: {
-    sans: 'DMSans-Medium',
-    display: 'BarlowCondensed-ExtraBold',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+  fonts: {
+    display: Platform.select({
+      web: "'TT Norms', 'DM Sans', Arial, sans-serif",
+      default: 'DMSans-Bold',
+    }) as string,
+    sculpture: Platform.select({
+      web: "'TT Norms', 'DM Sans', Arial, sans-serif",
+      default: 'DMSans-Bold',
+    }) as string,
+    body: Platform.select({
+      web: "'TT Norms', 'DM Sans', Arial, sans-serif",
+      default: 'DMSans-Medium',
+    }) as string,
+    bodyBold: Platform.select({
+      web: "'TT Norms', 'DM Sans', Arial, sans-serif",
+      default: 'DMSans-Bold',
+    }) as string,
   },
-  web: {
-    sans: "'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    display: "'Barlow Condensed', sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'DM Sans', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+  typography: {
+    displayUppercase: false,
+    displayWeight: '500',
+    letterSpacingDisplay: -1.0,
+    letterSpacingBody: 0,
   },
-});
+  getColors: (scheme) => {
+    const isDark = scheme === 'dark';
+    return {
+      isDark,
+      canvas: isDark ? '#070a10' : '#f5f6ff',
+      panel: isDark ? '#0c111d' : '#ffffff',
+      surface: isDark ? '#13161c' : '#f0f4ff',
+      heroStage: isDark ? '#070a10' : '#0f3275',
+      heroStageText: '#ffffff',
+      heroStageMuted: '#a3c4f7',
+      introCardBg: isDark ? '#0c111d' : '#ffffff',
+      introCardTitle: isDark ? '#ffffff' : '#070a10',
+      introCardBody: isDark ? '#c1c2c3' : '#555860',
+      introTagBg: '#e8f1ff',
+      introTagText: '#0f3275',
+      closingStage: '#070a10',
+      closingStageText: '#ffffff',
+      text: isDark ? '#ffffff' : '#070a10',
+      textMuted: isDark ? '#c1c2c3' : '#555860',
+      border: isDark ? '#2c2f34' : 'rgba(15, 50, 117, 0.12)',
+      accent: isDark ? '#4a8fe8' : BRAND_COBALT,
+      accentSolid: BRAND_COBALT,
+      primaryBtnBg: BRAND_COBALT,
+      primaryBtnText: '#ffffff',
+      secondaryBtnBg: isDark ? '#202329' : '#e8f1ff',
+      secondaryBtnText: isDark ? '#ffffff' : '#0f3275',
+      accentBtnBg: isDark ? '#ffffff' : '#070a10',
+      accentBtnText: isDark ? '#070a10' : '#ffffff',
+      danger: isDark ? '#f87171' : '#dc2626',
+      warning: isDark ? '#a855f7' : '#7c3aed',
+      warningText: '#ffffff',
+      success: isDark ? '#34d399' : '#059669',
+      info: isDark ? '#4a8fe8' : '#2563eb',
+      paper: '#ffffff',
+      ink: '#070a10',
+      slides: [
+        {
+          bg: '#0f3275',
+          border: '#1848a0',
+          title: '#ffffff',
+          body: '#e8f1ff',
+          step: '#0f3275',
+          emblemBg: '#1848a0',
+          emblemPrimary: '#a3c4f7',
+          emblemSecondary: '#ffffff',
+        },
+        {
+          bg: BRAND_COBALT,
+          border: '#2563eb',
+          title: '#ffffff',
+          body: '#f0f4ff',
+          step: BRAND_COBALT,
+          emblemBg: '#0f3275',
+          emblemPrimary: '#ffffff',
+          emblemSecondary: '#a3c4f7',
+        },
+        {
+          bg: isDark ? '#13161c' : '#f5f0ff',
+          border: isDark ? '#2c2f34' : '#e0d7ff',
+          title: isDark ? '#ffffff' : '#070a10',
+          body: isDark ? '#c1c2c3' : '#555860',
+          step: '#a855f7',
+          emblemBg: isDark ? '#202329' : '#e8f1ff',
+          emblemPrimary: '#2563eb',
+          emblemSecondary: '#a855f7',
+        },
+      ],
+      art: {
+        cloud: isDark ? '#13161c' : '#1848a0',
+        arch: isDark ? '#0c111d' : '#1848a0',
+        primary: '#4a8fe8',
+        secondary: '#a3c4f7',
+        tertiary: '#a855f7',
+        stroke: '#a3c4f7',
+      },
+    };
+  },
+};
+
+export const DESIGN_STYLES: Record<DesignStyleId, DesignStyleDefinition> = {
+  sana: sanaStyle,
+  sofi: sofiStyle,
+};
+
+export const DESIGN_STYLE_LIST: DesignStyleDefinition[] = Object.values(DESIGN_STYLES);
+
+export function isDesignStyleId(value: unknown): value is DesignStyleId {
+  return typeof value === 'string' && value in DESIGN_STYLES;
+}
+
+export function getDesignStyle(styleId: DesignStyleId = DEFAULT_DESIGN_STYLE): DesignStyleDefinition {
+  return DESIGN_STYLES[styleId] ?? DESIGN_STYLES[DEFAULT_DESIGN_STYLE];
+}
+
+export function getThemeTokens(
+  styleId: DesignStyleId = DEFAULT_DESIGN_STYLE,
+  scheme: ResolvedScheme | null | undefined = 'light'
+) {
+  const style = getDesignStyle(styleId);
+  const resolvedScheme: ResolvedScheme = scheme === 'dark' ? 'dark' : 'light';
+  return {
+    styleId: style.id,
+    style,
+    colors: style.getColors(resolvedScheme),
+    radius: style.radius,
+    fonts: style.fonts,
+    typography: style.typography,
+  };
+}
+
+export function getThemeColors(
+  scheme: ResolvedScheme | null | undefined,
+  styleId: DesignStyleId = DEFAULT_DESIGN_STYLE
+): ThemeColors {
+  return getDesignStyle(styleId).getColors(scheme === 'dark' ? 'dark' : 'light');
+}
+
+const defaultLight = sanaStyle.getColors('light');
+const defaultDark = sanaStyle.getColors('dark');
+
+export const Colors = {
+  light: {
+    text: defaultLight.text,
+    background: defaultLight.canvas,
+    tint: defaultLight.accent,
+    icon: defaultLight.accent,
+    tabIconDefault: defaultLight.textMuted,
+    tabIconSelected: defaultLight.accent,
+  },
+  dark: {
+    text: defaultDark.text,
+    background: defaultDark.canvas,
+    tint: defaultDark.accent,
+    icon: defaultDark.accent,
+    tabIconDefault: defaultDark.textMuted,
+    tabIconSelected: defaultDark.accent,
+  },
+};
+
+export const Fonts = {
+  sans: sanaStyle.fonts.body,
+  display: sanaStyle.fonts.display,
+  serif: Platform.select({ web: "Georgia, 'Times New Roman', serif", ios: 'ui-serif', default: 'serif' }) as string,
+  rounded: sanaStyle.fonts.bodyBold,
+  mono: Platform.select({
+    web: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+    ios: 'ui-monospace',
+    default: 'monospace',
+  }) as string,
+};

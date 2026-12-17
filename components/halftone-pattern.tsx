@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Caldera } from '@/constants/theme';
+import { BRAND_COBALT } from '@/constants/theme';
 
 interface CircleSpec {
   cx: number;
@@ -53,8 +53,8 @@ const NATIVE_DOT_ROWS = Array.from({ length: 10 }, (_, r) => r);
 const NATIVE_DOT_COLS = Array.from({ length: 16 }, (_, c) => c);
 
 export function ChromaticHalftone({
-  bgColor = Caldera.colors.violet,
-  dotColor = Caldera.colors.orange,
+  bgColor = BRAND_COBALT,
+  dotColor = '#ffffff',
   dotOpacity = 1,
   style,
 }: {

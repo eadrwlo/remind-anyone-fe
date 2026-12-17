@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Palette, getThemeColors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
 
 interface Friend {
@@ -20,9 +20,9 @@ export default function FriendsScreen() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [newFriendEmail, setNewFriendEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const colorScheme = useColorScheme();
-  const theme = getThemeColors(colorScheme);
+  const { colors, radius, fonts } = useAppTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     fetchFriends();
@@ -53,7 +53,7 @@ export default function FriendsScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { paddingTop: insets.top + 12 }]}>
       <View style={styles.inner}>
         <ThemedText type="title" style={styles.header}>
           {t('friends.title')}
@@ -62,20 +62,26 @@ export default function FriendsScreen() {
         <View
           style={[
             styles.inputCard,
-            { backgroundColor: theme.panel, borderColor: theme.border },
+            {
+              backgroundColor: colors.panel,
+              borderRadius: radius.panel,
+              borderWidth: 1,
+              borderColor: colors.border,
+            },
           ]}
         >
           <TextInput
             style={[
               styles.input,
               {
-                borderColor: theme.dottedBorder,
-                color: theme.text,
-                backgroundColor: theme.surface,
+                color: colors.text,
+                backgroundColor: colors.surface,
+                borderRadius: radius.input,
+                fontFamily: fonts.body,
               },
             ]}
             placeholder={t('friends.placeholder')}
-            placeholderTextColor={theme.textMuted}
+            placeholderTextColor={colors.textMuted}
             value={newFriendEmail}
             onChangeText={setNewFriendEmail}
             autoCapitalize="none"
@@ -98,17 +104,27 @@ export default function FriendsScreen() {
             <View
               style={[
                 styles.item,
-                { backgroundColor: theme.panel, borderColor: theme.border },
+                {
+                  backgroundColor: colors.panel,
+                  borderRadius: radius.panel,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                },
               ]}
             >
-              <View style={styles.avatarBadge}>
-                <ThemedText style={styles.avatarInitial}>
+              <View style={[styles.avatarBadge, { backgroundColor: colors.accentSolid }]}>
+                <ThemedText
+                  style={[
+                    styles.avatarInitial,
+                    { color: colors.paper, fontFamily: fonts.display },
+                  ]}
+                >
                   {(item.username || item.email || '?').charAt(0).toUpperCase()}
                 </ThemedText>
               </View>
               <View style={styles.itemMeta}>
                 <ThemedText type="defaultSemiBold">{item.username}</ThemedText>
-                <ThemedText style={[styles.emailText, { color: theme.textMuted }]}>
+                <ThemedText style={[styles.emailText, { color: colors.textMuted }]}>
                   {item.email}
                 </ThemedText>
               </View>
@@ -118,10 +134,15 @@ export default function FriendsScreen() {
             <View
               style={[
                 styles.emptyCard,
-                { backgroundColor: theme.panel, borderColor: theme.border },
+                {
+                  backgroundColor: colors.panel,
+                  borderRadius: radius.panel,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                },
               ]}
             >
-              <ThemedText style={[styles.emptyText, { color: theme.textMuted }]}>
+              <ThemedText style={[styles.emptyText, { color: colors.textMuted }]}>
                 {t('friends.empty')}
               </ThemedText>
             </View>
@@ -136,7 +157,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 52,
   },
   inner: {
     flex: 1,
@@ -145,15 +165,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   header: {
-    fontSize: 40,
-    lineHeight: 42,
+    fontSize: 34,
+    lineHeight: 38,
     marginBottom: 18,
   },
   inputCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: Palette.radius.card,
-    borderWidth: 1,
     padding: 16,
     marginBottom: 20,
     gap: 10,
@@ -161,11 +179,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: 44,
-    borderWidth: 1.5,
-    borderStyle: 'dotted',
-    borderRadius: Palette.radius.input,
-    paddingHorizontal: 20,
-    fontFamily: Palette.fonts.body,
+    paddingHorizontal: 16,
     fontSize: 15,
   },
   listContent: {
@@ -175,25 +189,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    borderRadius: Palette.radius.utility,
-    borderWidth: 1,
     padding: 16,
     marginBottom: 12,
   },
   avatarBadge: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: Palette.colors.brand,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarInitial: {
-    fontFamily: Palette.fonts.display,
-    fontSize: 22,
+    fontSize: 20,
     lineHeight: 24,
-    fontWeight: '800',
-    color: Palette.colors.paper,
+    fontWeight: '600',
   },
   itemMeta: {
     flex: 1,
@@ -203,8 +212,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   emptyCard: {
-    borderRadius: Palette.radius.card,
-    borderWidth: 1,
     padding: 32,
     alignItems: 'center',
   },

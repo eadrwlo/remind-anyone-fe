@@ -5,42 +5,15 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 import '../i18n';
 
-import { Palette } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { ThemePreferenceProvider } from '@/context/ThemeContext';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { ThemePreferenceProvider, useAppTheme } from '@/context/ThemeContext';
 import { registerForPushNotificationsAsync } from '@/services/notifications';
-
-const AppLightTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: Palette.colors.brand,
-    background: Palette.colors.canvas,
-    card: Palette.colors.panel,
-    text: Palette.colors.ink,
-    border: Palette.colors.border,
-    notification: Palette.colors.accent,
-  },
-};
-
-const AppDarkTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    primary: Palette.colors.brandBright,
-    background: Palette.colors.canvasDark,
-    card: Palette.colors.panelDark,
-    text: Palette.colors.textDark,
-    border: Palette.colors.borderDark,
-    notification: Palette.colors.accent,
-  },
-};
 
 // Handle auth redirects globally (needed for Web popup flows)
 WebBrowser.maybeCompleteAuthSession();
@@ -49,7 +22,7 @@ WebBrowser.maybeCompleteAuthSession();
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
+  const { colors, fonts, colorScheme } = useAppTheme();
   const { user, isLoading: isAuthLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -58,12 +31,27 @@ function RootLayoutNav() {
     ...MaterialIcons.font,
     ...(Platform.OS !== 'web'
       ? {
-          'BarlowCondensed-ExtraBold': require('../assets/fonts/BarlowCondensed-ExtraBold.ttf'),
           'DMSans-Medium': require('../assets/fonts/DMSans-Medium.ttf'),
           'DMSans-Bold': require('../assets/fonts/DMSans-Bold.ttf'),
         }
       : {}),
   });
+
+  const navTheme = useMemo(() => {
+    const base = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.accent,
+        background: colors.canvas,
+        card: colors.panel,
+        text: colors.text,
+        border: colors.border,
+        notification: colors.accentSolid,
+      },
+    };
+  }, [colorScheme, colors]);
 
   useEffect(() => {
     if (loaded) {
@@ -77,10 +65,8 @@ function RootLayoutNav() {
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!user && !inAuthGroup) {
-      // Redirect to the sign-in page.
       router.replace('/(auth)/welcome');
     } else if (user && inAuthGroup) {
-      // Redirect away from the sign-in page.
       router.replace('/(tabs)');
     }
   }, [user, segments, isAuthLoading, loaded]);
@@ -96,10 +82,8 @@ function RootLayoutNav() {
   const inAuthGroup = segments[0] === '(auth)';
   if (!user && !inAuthGroup) return null;
 
-  const isDark = colorScheme === 'dark';
-
   return (
-    <ThemeProvider value={isDark ? AppDarkTheme : AppLightTheme}>
+    <ThemeProvider value={navTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)/welcome" options={{ headerShown: false }} />
@@ -110,30 +94,32 @@ function RootLayoutNav() {
             presentation: 'modal',
             title: 'New Reminder',
             headerStyle: {
-              backgroundColor: isDark ? Palette.colors.canvasDark : Palette.colors.canvas,
+              backgroundColor: colors.canvas,
             },
             headerShadowVisible: false,
-            headerTintColor: isDark ? Palette.colors.textDark : Palette.colors.ink,
+            headerTintColor: colors.text,
             headerTitleStyle: {
-              fontFamily: Palette.fonts.display,
-              fontWeight: '800',
-              fontSize: 24,
+              fontFamily: fonts.display,
+              fontWeight: '500',
+              fontSize: 22,
             },
           }}
         />
         <Stack.Screen name="+not-found" />
       </Stack>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style={colors.isDark ? 'light' : 'dark'} />
     </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
-    <ThemePreferenceProvider>
-      <AuthProvider>
-        <RootLayoutNav />
-      </AuthProvider>
-    </ThemePreferenceProvider>
+    <SafeAreaProvider>
+      <ThemePreferenceProvider>
+        <AuthProvider>
+          <RootLayoutNav />
+        </AuthProvider>
+      </ThemePreferenceProvider>
+    </SafeAreaProvider>
   );
 }
