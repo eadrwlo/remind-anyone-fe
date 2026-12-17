@@ -14,6 +14,12 @@ This repository (`remind-anyone-fe`) is the **Remind Anyone** frontend built wit
 - **Always run code-change requests in a subagent** (`invoke_subagent` with `TypeName: "self"`).
 - **Select the subagent model based on problem complexity:** use `flash_lite` or `flash` for small, focused edits; use `inherit` or `pro` for complex multi-file changes, architecture, or debugging.
 
+## Spec-Driven Development (SDD)
+
+- **Read specs first:** Read [`specs/CONSTITUTION.md`](./specs/CONSTITUTION.md) and any relevant `specs/features/*.md` before planning or writing code.
+- **Spec before code:** Create or update the feature spec (using [`specs/templates/feature-spec.md`](./specs/templates/feature-spec.md)) *before* implementing new features or changing existing behavior.
+- **Verify before finishing:** Verify all spec acceptance criteria and run `npx tsc --noEmit` before finishing.
+
 ## GCP / Firebase Project
 
 - **Project ID:** `remindanyone` (`.firebaserc`, `google-services.json`)
