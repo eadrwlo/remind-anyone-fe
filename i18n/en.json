@@ -50,7 +50,11 @@
     "incoming": "Incoming",
     "outgoing": "Outgoing",
     "empty": "No reminders found.",
-    "due": "Due: "
+    "due": "Due: ",
+    "from": "From:",
+    "to": "To:",
+    "archive": "Archive",
+    "unknownUser": "Unknown user"
   },
   "friends": {
     "title": "My Friends",
@@ -66,7 +70,20 @@
   "profile": {
     "title": "Profile",
     "noName": "No Name",
-    "signOut": "Sign Out"
+    "signOut": "Sign Out",
+    "changePhoto": "Change profile photo",
+    "takePhoto": "Take photo",
+    "chooseFromGallery": "Choose from gallery",
+    "removePhoto": "Remove photo",
+    "cancel": "Cancel",
+    "uploading": "Updating photo...",
+    "removing": "Removing photo...",
+    "permissionDeniedTitle": "Permission required",
+    "cameraPermissionDenied": "Camera permission is required to take a profile photo. You can enable it in system settings.",
+    "galleryPermissionDenied": "Photo access is required to choose a profile picture. You can enable it in system settings.",
+    "uploadError": "Failed to update profile photo. Please try again.",
+    "removeError": "Failed to remove profile photo. Please try again.",
+    "tooLargeError": "Selected image is too large. Please choose a smaller photo."
   },
   "createReminder": {
     "title": "New Reminder",

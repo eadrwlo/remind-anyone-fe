@@ -3,12 +3,12 @@ import api from '../services/api';
 import { cancelAllReminderNotificationsAsync } from '../services/notifications';
 import * as Storage from '../utils/storage';
 
-interface User {
+export interface User {
     id: number;
     email: string;
     username: string;
-    full_name?: string;
-    picture?: string;
+    full_name?: string | null;
+    picture?: string | null;
 }
 
 interface AuthContextType {
@@ -16,6 +16,8 @@ interface AuthContextType {
     isLoading: boolean;
     signIn: (idToken: string) => Promise<void>;
     signOut: () => Promise<void>;
+    updateUserPicture: (picture: string | null) => void;
+    refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -77,8 +79,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
+    const updateUserPicture = (picture: string | null) => {
+        setUser((prev) => (prev ? { ...prev, picture } : prev));
+    };
+
+    const refreshUser = async () => {
+        try {
+            const token = await Storage.getItem('token');
+            if (token) {
+                const response = await api.get('/auth/me');
+                setUser(response.data);
+            }
+        } catch (e) {
+            console.log('Failed to refresh user', e);
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ user, isLoading, signIn, signOut }}>
+        <AuthContext.Provider value={{ user, isLoading, signIn, signOut, updateUserPicture, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

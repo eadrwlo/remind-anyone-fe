@@ -30,6 +30,11 @@ const MAPPING = {
   'sun.max.fill': 'light-mode',
   'moon.fill': 'dark-mode',
   'sparkles': 'auto-awesome',
+  'camera.fill': 'photo-camera',
+  'photo.fill': 'photo-library',
+  'pencil': 'edit',
+  'xmark': 'close',
+  'archivebox': 'archive',
 } as IconMapping;
 
 /**

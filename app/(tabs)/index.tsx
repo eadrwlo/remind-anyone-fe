@@ -8,6 +8,7 @@ import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { UserAvatar } from '@/components/user-avatar';
 import { type ThemeColors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
@@ -16,6 +17,14 @@ import {
   cancelReminderNotificationAsync,
   syncReminderNotificationsFromListAsync,
 } from '@/services/notifications';
+import { getUserDisplayName } from '@/utils/profilePicture';
+
+interface ReminderUserSummary {
+  id: number;
+  username: string;
+  full_name?: string | null;
+  picture?: string | null;
+}
 
 interface Reminder {
   id: number;
@@ -26,6 +35,8 @@ interface Reminder {
   status: 'Created' | 'Completed';
   creator_id: number;
   recipient_id: number;
+  creator?: ReminderUserSummary | null;
+  recipient?: ReminderUserSummary | null;
 }
 
 const getSeverityBadgeStyle = (severity: string, colors: ThemeColors) => {
@@ -88,6 +99,7 @@ export default function RemindersScreen() {
   const deleteReminder = async (id: number) => {
     try {
       await api.delete(`/reminders/${id}`);
+      await cancelReminderNotificationAsync(id);
       fetchReminders();
     } catch (e) {
       console.error(e);
@@ -97,6 +109,9 @@ export default function RemindersScreen() {
   const renderItem = ({ item }: { item: Reminder }) => {
     const severityColors = getSeverityBadgeStyle(item.severity, colors);
     const severityLabel = t(`createReminder.severity${item.severity}`);
+    const counterparty = activeTab === 'received' ? item.creator : item.recipient;
+    const prefixLabel = activeTab === 'received' ? t('reminders.from') : t('reminders.to');
+    const displayName = getUserDisplayName(counterparty, t('reminders.unknownUser'));
 
     return (
       <View
@@ -135,6 +150,34 @@ export default function RemindersScreen() {
           )}
         </View>
 
+        <View style={styles.counterpartyRow}>
+          <UserAvatar
+            uri={counterparty?.picture}
+            name={counterparty?.full_name}
+            username={counterparty?.username}
+            size={30}
+            borderWidth={1}
+            borderColor={colors.border}
+          />
+          <View style={styles.counterpartyTextWrap}>
+            <ThemedText
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.counterpartyText, { color: colors.textMuted }]}
+            >
+              {prefixLabel}{' '}
+              <ThemedText
+                style={[
+                  styles.counterpartyName,
+                  { color: colors.text, fontFamily: fonts.bodyBold },
+                ]}
+              >
+                {displayName}
+              </ThemedText>
+            </ThemedText>
+          </View>
+        </View>
+
         <ThemedText type="subtitle" style={styles.title}>
           {item.title}
         </ThemedText>
@@ -159,6 +202,35 @@ export default function RemindersScreen() {
             {activeTab === 'received' && item.status !== 'Completed' && (
               <TouchableOpacity onPress={() => markCompleted(item.id)} style={styles.actionBtn}>
                 <IconSymbol name="checkmark.circle" size={26} color={colors.success} />
+              </TouchableOpacity>
+            )}
+
+            {activeTab === 'received' && item.status === 'Completed' && (
+              <TouchableOpacity
+                testID={`reminder-archive-btn-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={t('reminders.archive')}
+                onPress={() => deleteReminder(item.id)}
+                activeOpacity={0.85}
+                style={[
+                  styles.archiveBtn,
+                  {
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              >
+                <IconSymbol name="archivebox" size={16} color={colors.textMuted} />
+                <ThemedText
+                  style={[
+                    styles.archiveBtnText,
+                    { color: colors.textMuted, fontFamily: fonts.body },
+                  ]}
+                >
+                  {t('reminders.archive')}
+                </ThemedText>
               </TouchableOpacity>
             )}
 
@@ -343,6 +415,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  counterpartyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  counterpartyTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  counterpartyText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  counterpartyName: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
   severityTag: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -383,10 +474,24 @@ const styles = StyleSheet.create({
   },
   actionButtons: {
     flexDirection: 'row',
+    alignItems: 'center',
   },
   actionBtn: {
     padding: 6,
     marginLeft: 8,
+  },
+  archiveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginLeft: 8,
+  },
+  archiveBtnText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
   },
   fab: {
     position: 'absolute',

@@ -1,0 +1,103 @@
+---
+name: sdd-feature-ship
+description: >-
+  Defines the end-to-end Spec-Driven Development (SDD) feature delivery workflow
+  for remind-anyone-fe: drafting the feature spec, technical plan, and atomic
+  task cards; delegating implementation to low-cost subagents (flash and
+  flash_lite); verifying on dual Android emulators (pixel_34 and galaxy_s25_34)
+  with flash; publishing to Google Play Internal Testing via make
+  publish-internal; and committing/pushing cleanly. Activate whenever the user
+  asks to add, build, or ship a new feature using the standard project workflow.
+---
+
+# SDD Feature Ship Workflow (`remind-anyone-fe`)
+
+Execute new features in four sequential phases: **Plan (Coordinator)** -> **Implement (`flash_lite`/`flash`)** -> **Dual-Emulator QA (`flash`)** -> **Release & Push (`flash`)**.
+
+---
+
+## Phase 1 — Spec, Technical Plan & Atomic Tasks (Coordinator / `inherit`)
+
+Perform Phase 1 directly as the coordinator before delegating code edits.
+
+1. **Read project rules and baseline docs:**
+   - `AGENTS.md`
+   - `specs/CONSTITUTION.md`
+   - `STYLE-RULES.md` (mandatory before any UI or styling work)
+   - `specs/sdd-definition/README.md`
+2. **Assign the next feature ID:**
+   - Check the highest numbered file in `specs/features/` (e.g., `009-*.md`) and assign the next `NNN` ID (`FEAT-NNN`) and `<slug>`.
+3. **Create `specs/features/NNN-<slug>.md`** (using `specs/templates/feature-spec.md`):
+   - Write unambiguous **EARS** requirements (`[WHILE ...] [IF ...] WHEN ..., the <system> SHALL ...`) and truth tables for multi-condition logic.
+   - Specify **EN/PL i18n parity** (all user-facing keys in both locales).
+   - Include **Privacy/GDPR & no-contacts check** (confirm no device contacts access or unintended PII collection/leakage).
+4. **Pre-verify real codebase targets and write `plans/NNN-<slug>.md`:**
+   - Inspect actual files, exports, imports, types, and installed SDK/package versions in `remind-anyone-fe` (and sibling `../remind-anyone-be-fastapi` if backend changes apply). Never cite unverified paths or APIs.
+   - Document architecture, exact files to touch, data/API contracts, and test strategy in `plans/NNN-<slug>.md`.
+5. **Slice into dependency-ordered atomic task cards in `tasks/NNN-<slug>/`:**
+   - Create `tasks/NNN-<slug>/README.md` (dependency graph, wave order, global acceptance check) and `T-01-<name>.md`, `T-02-<name>.md`, etc.
+   - Scope each card to **1-2 files**, listing exact target paths, required behavior, and an explicit verification gate command.
+
+---
+
+## Phase 2 — Low-Cost Implementation (`flash_lite` / `flash` subagents)
+
+1. **Dispatch parallel waves via `invoke_subagent` (`TypeName: "self"`):**
+   - `Model: "flash_lite"` for trivial, isolated edits (single-file tweaks, EN/PL i18n keys, `testID` additions, docs).
+   - `Model: "flash"` for feature logic, UI components, and unit tests.
+   - Run cards in the same dependency wave concurrently when they touch disjoint files; wait for a wave to finish before starting dependent waves.
+2. **Escalation rule:**
+   - If a `flash_lite` or `flash` subagent fails the same verification gate **twice**, stop retrying with that tier and escalate that card to `inherit` or `pro` to diagnose and resolve, then resume remaining cards with `flash`.
+3. **Mandatory pre-QA verification gate** (must exit 0 before Phase 3):
+   - Unit tests: `node --test ...` (run the relevant test files / suite)
+   - Typecheck: `npx tsc --noEmit`
+   - Lint: `npm run lint`
+   - Web bundle check: `npx expo export -c --platform web` (catches native-only module leakage into Web)
+
+---
+
+## Phase 3 — Dual-Emulator QA (`flash` subagent)
+
+Delegate Android build, deployment, and visual verification to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`), targeting both AVDs side-by-side:
+- **`pixel_34`** (`emulator-5554`, `411x914 dp`)
+- **`galaxy_s25_34`** (`emulator-5556`, `360x780 dp` Samsung Galaxy S25 viewport)
+
+1. **Check running devices (`adb devices`); boot missing AVDs detached:**
+   ```bash
+   nohup setsid env QT_QPA_PLATFORM=xcb $HOME/android-sdk/emulator/emulator \
+     -avd <name> -port <5554|5556> -gpu swiftshader_indirect \
+     -no-snapshot-load -no-boot-anim </dev/null >/tmp/emu-<name>.log 2>&1 &
+   ```
+   Wait until `adb -s <serial> shell getprop sys.boot_completed` returns `1`.
+2. **Build and install release APK on both emulators:**
+   ```bash
+   make build-release-local
+   adb -s emulator-5554 install -r android/app/build/outputs/apk/release/app-release.apk
+   adb -s emulator-5556 install -r android/app/build/outputs/apk/release/app-release.apk
+   ```
+3. **Launch and verify runtime health on both devices:**
+   - Launch `com.wlodek14a.remindanyonefe` on each emulator (`adb -s <serial> shell monkey -p com.wlodek14a.remindanyonefe -c android.intent.category.LAUNCHER 1`).
+   - Exercise the new feature flows and inspect `adb -s <serial> logcat -d` for **zero** `FATAL EXCEPTION` and **zero** `ReactNativeJS.*Error`.
+4. **Capture and inspect screenshots on both devices:**
+   - Capture PNGs from both `emulator-5554` and `emulator-5556` via `adb -s <serial> exec-out screencap -p > /tmp/<avd>-<screen>.png`.
+   - Visually inspect every screenshot using `read_file` to confirm layout, light/dark themes, text truncation, and brand styling on both `411x914 dp` and `360x780 dp`.
+5. **Failure gate:**
+   - **Never publish if emulator QA fails.** Fix issues with `flash`, re-run the Phase 2 verification gate, and re-verify on both emulators first.
+
+---
+
+## Phase 4 — Release & Clean Git Push (`flash` subagent)
+
+Only after Phase 2 and Phase 3 pass completely, delegate release and git push to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`):
+
+1. **Publish to Google Play Internal Testing:**
+   ```bash
+   make publish-internal
+   ```
+   This bumps `version` + `versionCode` in `app.json` and `android/app/build.gradle`, builds the signed AAB (`bundleRelease`), and uploads it to the Google Play `internal` track via `eas submit`.
+2. **Stage ONLY intentional files:**
+   - Inspect `git status` and explicitly stage only the feature, spec, plan, task, test, and version-bump release files.
+   - **NEVER commit** `.env*`, `google-play-service-account.json`, `*firebase-adminsdk*.json`, `*.jks`, or unrelated untracked directories/artifacts.
+3. **Verify clean diff and push:**
+   - Inspect `git diff --cached` to confirm zero secrets, debug leftovers, or unintended changes.
+   - Commit with a conventional commit message (e.g., `feat(scope): short summary`) and run `git push`.

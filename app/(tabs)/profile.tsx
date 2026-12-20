@@ -1,21 +1,110 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
 import { ExternalLink } from '@/components/external-link';
+import { ProfilePhotoSheet } from '@/components/profile-photo-sheet';
 import { StyleSegmentedControl, ThemeSegmentedControl } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { UserAvatar } from '@/components/user-avatar';
 import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
+import {
+  pickAndPrepareProfilePictureAsync,
+  removeProfilePictureAsync,
+  uploadProfilePictureAsync,
+  type ProfilePictureSource,
+} from '@/services/profilePicture';
 import { getWebPageUrl } from '@/utils/legalLinks';
 
 export default function ProfileScreen() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateUserPicture } = useAuth();
   const { t, i18n } = useTranslation();
   const { colors, radius, fonts, typography } = useAppTheme();
   const insets = useSafeAreaInsets();
+
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [busyMode, setBusyMode] = useState<'uploading' | 'removing' | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handlePick = async (source: ProfilePictureSource) => {
+    if (busyMode !== null) {
+      return;
+    }
+
+    setSheetVisible(false);
+    setErrorMessage(null);
+
+    const pickResult = await pickAndPrepareProfilePictureAsync(source);
+    if (pickResult.status === 'cancelled') {
+      return;
+    }
+
+    if (pickResult.status === 'permission_denied') {
+      const msg = t(
+        pickResult.source === 'camera'
+          ? 'profile.cameraPermissionDenied'
+          : 'profile.galleryPermissionDenied',
+      );
+      setErrorMessage(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert(t('profile.permissionDeniedTitle'), msg);
+      }
+      return;
+    }
+
+    if (pickResult.status === 'too_large') {
+      setErrorMessage(t('profile.tooLargeError'));
+      return;
+    }
+
+    if (pickResult.status === 'error') {
+      setErrorMessage(t('profile.uploadError'));
+      return;
+    }
+
+    setBusyMode('uploading');
+    try {
+      const updatedUser = await uploadProfilePictureAsync(pickResult.dataUri);
+      updateUserPicture(updatedUser.picture ?? null);
+    } catch {
+      setErrorMessage(t('profile.uploadError'));
+    } finally {
+      setBusyMode(null);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (busyMode !== null) {
+      return;
+    }
+
+    setSheetVisible(false);
+    setErrorMessage(null);
+    setBusyMode('removing');
+
+    try {
+      const updatedUser = await removeProfilePictureAsync();
+      updateUserPicture(updatedUser.picture ?? null);
+    } catch {
+      setErrorMessage(t('profile.removeError'));
+    } finally {
+      setBusyMode(null);
+    }
+  };
 
   return (
     <ThemedView style={[styles.container, { paddingTop: insets.top + 12 }]}>
@@ -40,27 +129,61 @@ export default function ProfileScreen() {
               },
             ]}
           >
-            {user.picture ? (
-              <Image
-                source={{ uri: user.picture }}
-                style={[styles.avatar, { borderColor: colors.panel, backgroundColor: colors.panel }]}
+            <TouchableOpacity
+              testID="profile-avatar-button"
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.changePhoto')}
+              activeOpacity={0.85}
+              disabled={busyMode !== null}
+              onPress={() => {
+                setErrorMessage(null);
+                setSheetVisible(true);
+              }}
+              style={[
+                styles.avatarButton,
+                busyMode !== null && styles.avatarButtonBusy,
+              ]}
+            >
+              <UserAvatar
+                uri={user.picture}
+                name={user.full_name}
+                username={user.username}
+                size={96}
+                borderWidth={3}
+                borderColor={colors.panel}
+                imageTestID="profile-avatar-image"
+                placeholderTestID="profile-avatar-placeholder"
               />
-            ) : (
+
+              {busyMode !== null && (
+                <View style={styles.avatarLoadingOverlay}>
+                  <ActivityIndicator color={colors.paper} />
+                </View>
+              )}
+
               <View
+                testID="profile-avatar-edit-badge"
                 style={[
-                  styles.avatarPlaceholder,
-                  { borderColor: colors.panel, backgroundColor: colors.accentSolid },
+                  styles.editBadge,
+                  {
+                    backgroundColor: colors.accentSolid,
+                    borderColor: colors.heroStage,
+                  },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.avatarPlaceholderText,
-                    { color: colors.paper, fontFamily: fonts.display },
-                  ]}
-                >
-                  {(user.full_name || user.username || '?').charAt(0).toUpperCase()}
-                </Text>
+                <IconSymbol name="pencil" size={15} color={colors.paper} />
               </View>
+            </TouchableOpacity>
+
+            {busyMode !== null && (
+              <Text
+                style={[
+                  styles.statusText,
+                  { color: colors.heroStageMuted, fontFamily: fonts.body },
+                ]}
+              >
+                {t(busyMode === 'uploading' ? 'profile.uploading' : 'profile.removing')}
+              </Text>
             )}
 
             <Text
@@ -100,6 +223,18 @@ export default function ProfileScreen() {
             >
               {user.email}
             </Text>
+
+            {errorMessage && (
+              <Text
+                testID="profile-photo-error"
+                style={[
+                  styles.errorText,
+                  { color: colors.danger, fontFamily: fonts.body },
+                ]}
+              >
+                {errorMessage}
+              </Text>
+            )}
           </View>
         )}
 
@@ -153,6 +288,28 @@ export default function ProfileScreen() {
         </View>
         </View>
       </ScrollView>
+
+      {user && (
+        <ProfilePhotoSheet
+          visible={sheetVisible}
+          hasPicture={Boolean(user.picture && user.picture.trim().length > 0)}
+          disabled={busyMode !== null}
+          onSelectGallery={() => {
+            void handlePick('gallery');
+          }}
+          onSelectCamera={() => {
+            void handlePick('camera');
+          }}
+          onRemovePhoto={() => {
+            void handleRemove();
+          }}
+          onClose={() => {
+            if (busyMode === null) {
+              setSheetVisible(false);
+            }
+          }}
+        />
+      )}
     </ThemedView>
   );
 }
@@ -177,25 +334,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  avatar: {
+  avatarButton: {
     width: 96,
     height: 96,
     borderRadius: 48,
-    borderWidth: 3,
+    position: 'relative',
     marginBottom: 16,
   },
-  avatarPlaceholder: {
-    width: 96,
-    height: 96,
+  avatarButtonBusy: {
+    marginBottom: 8,
+  },
+  avatarLoadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
     borderRadius: 48,
-    borderWidth: 3,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
   },
-  avatarPlaceholderText: {
-    fontSize: 38,
-    fontWeight: '600',
+  editBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  statusText: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 10,
+    textAlign: 'center',
   },
   userName: {
     fontSize: 28,
@@ -215,6 +386,12 @@ const styles = StyleSheet.create({
   userEmail: {
     fontSize: 15,
     fontWeight: '400',
+  },
+  errorText: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 12,
   },
   themeCard: {
     padding: 20,

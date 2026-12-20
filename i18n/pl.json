@@ -50,7 +50,11 @@
     "incoming": "Przychodzące",
     "outgoing": "Wychodzące",
     "empty": "Brak przypomnień.",
-    "due": "Termin: "
+    "due": "Termin: ",
+    "from": "Od:",
+    "to": "Do:",
+    "archive": "Archiwizuj",
+    "unknownUser": "Nieznany użytkownik"
   },
   "friends": {
     "title": "Moi Znajomi",
@@ -66,7 +70,20 @@
   "profile": {
     "title": "Profil",
     "noName": "Brak Imienia",
-    "signOut": "Wyloguj Się"
+    "signOut": "Wyloguj Się",
+    "changePhoto": "Zmień zdjęcie profilowe",
+    "takePhoto": "Zrób zdjęcie",
+    "chooseFromGallery": "Wybierz z galerii",
+    "removePhoto": "Usuń zdjęcie",
+    "cancel": "Anuluj",
+    "uploading": "Aktualizowanie zdjęcia...",
+    "removing": "Usuwanie zdjęcia...",
+    "permissionDeniedTitle": "Wymagane uprawnienie",
+    "cameraPermissionDenied": "Uprawnienie do aparatu jest wymagane, aby zrobić zdjęcie profilowe. Możesz je włączyć w ustawieniach systemu.",
+    "galleryPermissionDenied": "Dostęp do zdjęć jest wymagany, aby wybrać zdjęcie profilowe. Możesz go włączyć w ustawieniach systemu.",
+    "uploadError": "Nie udało się zaktualizować zdjęcia profilowego. Spróbuj ponownie.",
+    "removeError": "Nie udało się usunąć zdjęcia profilowego. Spróbuj ponownie.",
+    "tooLargeError": "Wybrane zdjęcie jest za duże. Wybierz mniejsze zdjęcie."
   },
   "createReminder": {
     "title": "Nowe Przypomnienie",
