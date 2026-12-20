@@ -4,14 +4,29 @@ import { Platform } from 'react-native';
 import api from './api';
 import i18n from '../i18n';
 import {
+    ReminderSeverity,
     SchedulableReminder,
-    computeReminderTriggerDate,
-    getReminderNotificationId,
+    computeReminderTriggerDates,
+    getReminderSlotNotificationId,
+    isReminderNotificationForId,
     isReminderNotificationId,
 } from '../utils/notificationSchedule';
 
 export const REMINDER_LEVEL_1_CHANNEL_ID = 'reminders-level-1';
+export const REMINDER_LEVEL_2_CHANNEL_ID = 'reminders-level-2';
+export const REMINDER_LEVEL_3_CHANNEL_ID = 'reminders-level-3';
 export const LOCAL_REMINDER_SOURCE = 'local_reminder';
+
+const REMINDER_CHANNEL_BY_SEVERITY: Readonly<Record<ReminderSeverity, string>> = {
+    Low: REMINDER_LEVEL_1_CHANNEL_ID,
+    Medium: REMINDER_LEVEL_2_CHANNEL_ID,
+    High: REMINDER_LEVEL_3_CHANNEL_ID,
+};
+
+/** Maps a reminder severity tier to its Android notification channel ID. */
+export function getReminderChannelId(severity: ReminderSeverity): string {
+    return REMINDER_CHANNEL_BY_SEVERITY[severity] ?? REMINDER_LEVEL_1_CHANNEL_ID;
+}
 
 Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -33,7 +48,7 @@ export async function registerForPushNotificationsAsync() {
             vibrationPattern: [0, 250, 250, 250],
             lightColor: '#FF231F7C',
         });
-        await ensureReminderNotificationChannelAsync();
+        await ensureReminderNotificationChannelsAsync();
     }
 
     if (Device.isDevice) {
@@ -70,63 +85,120 @@ export async function registerForPushNotificationsAsync() {
     return token;
 }
 
-export async function ensureReminderNotificationChannelAsync(): Promise<void> {
+/** Ensures all per-severity Android reminder notification channels are configured. */
+export async function ensureReminderNotificationChannelsAsync(): Promise<void> {
     if (Platform.OS !== 'android') return;
 
+    const channels: Array<{ id: string; input: Notifications.NotificationChannelInput }> = [
+        {
+            id: REMINDER_LEVEL_1_CHANNEL_ID,
+            input: {
+                name: i18n.t('notifications.channelName'),
+                importance: Notifications.AndroidImportance.DEFAULT,
+                lightColor: '#1E6DAC',
+            },
+        },
+        {
+            id: REMINDER_LEVEL_2_CHANNEL_ID,
+            input: {
+                name: i18n.t('notifications.channelNameMedium'),
+                importance: Notifications.AndroidImportance.HIGH,
+                lightColor: '#1E6DAC',
+            },
+        },
+        {
+            id: REMINDER_LEVEL_3_CHANNEL_ID,
+            input: {
+                name: i18n.t('notifications.channelNameHigh'),
+                importance: Notifications.AndroidImportance.MAX,
+                vibrationPattern: [0, 250, 250, 250],
+                lightColor: '#1E6DAC',
+            },
+        },
+    ];
+
     try {
-        await Notifications.setNotificationChannelAsync(REMINDER_LEVEL_1_CHANNEL_ID, {
-            name: i18n.t('notifications.channelName'),
-            importance: Notifications.AndroidImportance.DEFAULT,
-            lightColor: '#1E6DAC',
-        });
+        for (const channel of channels) {
+            await Notifications.setNotificationChannelAsync(channel.id, channel.input);
+        }
     } catch (error) {
-        console.error('Failed to configure reminder notification channel', error);
+        console.error('Failed to configure reminder notification channels', error);
     }
 }
 
-export async function scheduleReminderNotificationAsync(reminder: SchedulableReminder): Promise<string | null> {
-    if (Platform.OS !== 'android') return null;
+export async function ensureReminderNotificationChannelAsync(): Promise<void> {
+    await ensureReminderNotificationChannelsAsync();
+}
+
+async function cancelMatchingScheduledNotificationsAsync(
+    predicate: (identifier: string) => boolean,
+): Promise<void> {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    for (const notification of scheduled) {
+        if (predicate(notification.identifier)) {
+            await Notifications.cancelScheduledNotificationAsync(notification.identifier);
+        }
+    }
+}
+
+/** Schedules all upcoming severity-based notification slots for an incoming reminder. */
+export async function scheduleReminderNotificationAsync(
+    reminder: SchedulableReminder,
+    now?: Date,
+): Promise<string[]> {
+    if (Platform.OS !== 'android') return [];
 
     try {
-        if (reminder.status === 'Completed') return null;
-
-        const triggerDate = computeReminderTriggerDate(reminder.due_date);
-        if (!triggerDate) {
+        const slots =
+            reminder.status === 'Completed'
+                ? []
+                : computeReminderTriggerDates(reminder.due_date, reminder.severity, now);
+        if (slots.length === 0) {
             await cancelReminderNotificationAsync(reminder.id);
-            return null;
+            return [];
         }
 
-        if ((await Notifications.getPermissionsAsync()).status !== 'granted') return null;
+        if ((await Notifications.getPermissionsAsync()).status !== 'granted') return [];
 
-        await ensureReminderNotificationChannelAsync();
-        const identifier = getReminderNotificationId(reminder.id);
-        await Notifications.cancelScheduledNotificationAsync(identifier);
-        await Notifications.scheduleNotificationAsync({
-            identifier,
-            content: {
-                title: i18n.t('notifications.localTitle', { title: reminder.title }),
-                body: reminder.description?.trim()
-                    ? reminder.description.trim()
-                    : i18n.t('notifications.localBodyDue', {
-                          time: new Date(reminder.due_date).toLocaleString(),
-                      }),
-                sound: 'default',
-                data: {
-                    reminderId: reminder.id,
-                    source: LOCAL_REMINDER_SOURCE,
-                    severity: reminder.severity,
+        await ensureReminderNotificationChannelsAsync();
+        await cancelReminderNotificationAsync(reminder.id);
+
+        const channelId = getReminderChannelId(reminder.severity);
+        const title = i18n.t('notifications.localTitle', { title: reminder.title });
+        const body = reminder.description?.trim()
+            ? reminder.description.trim()
+            : i18n.t('notifications.localBodyDue', {
+                  time: new Date(reminder.due_date).toLocaleString(),
+              });
+
+        const scheduledIds: string[] = [];
+        for (const slot of slots) {
+            const identifier = getReminderSlotNotificationId(reminder.id, slot.slotKey);
+            await Notifications.scheduleNotificationAsync({
+                identifier,
+                content: {
+                    title,
+                    body,
+                    sound: 'default',
+                    data: {
+                        reminderId: reminder.id,
+                        source: LOCAL_REMINDER_SOURCE,
+                        severity: reminder.severity,
+                        slotKey: slot.slotKey,
+                    },
                 },
-            },
-            trigger: {
-                type: Notifications.SchedulableTriggerInputTypes.DATE,
-                date: triggerDate,
-                channelId: REMINDER_LEVEL_1_CHANNEL_ID,
-            },
-        });
-        return identifier;
+                trigger: {
+                    type: Notifications.SchedulableTriggerInputTypes.DATE,
+                    date: slot.triggerDate,
+                    channelId,
+                },
+            });
+            scheduledIds.push(identifier);
+        }
+        return scheduledIds;
     } catch (error) {
         console.error('Failed to schedule reminder notification', error);
-        return null;
+        return [];
     }
 }
 
@@ -134,7 +206,9 @@ export async function cancelReminderNotificationAsync(reminderId: number): Promi
     if (Platform.OS !== 'android') return;
 
     try {
-        await Notifications.cancelScheduledNotificationAsync(getReminderNotificationId(reminderId));
+        await cancelMatchingScheduledNotificationsAsync((identifier) =>
+            isReminderNotificationForId(identifier, reminderId),
+        );
     } catch (error) {
         console.error('Failed to cancel reminder notification', error);
     }
@@ -144,12 +218,7 @@ export async function cancelAllReminderNotificationsAsync(): Promise<void> {
     if (Platform.OS !== 'android') return;
 
     try {
-        const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-        for (const notification of scheduled) {
-            if (isReminderNotificationId(notification.identifier)) {
-                await Notifications.cancelScheduledNotificationAsync(notification.identifier);
-            }
-        }
+        await cancelMatchingScheduledNotificationsAsync(isReminderNotificationId);
     } catch (error) {
         console.error('Failed to cancel reminder notifications', error);
     }
@@ -162,23 +231,30 @@ export async function syncReminderNotificationsFromListAsync(
     if (Platform.OS !== 'android') return;
 
     try {
-        const activeIncoming = reminders.filter(
-            (reminder) =>
-                reminder.recipient_id === currentUserId &&
-                reminder.status !== 'Completed' &&
-                computeReminderTriggerDate(reminder.due_date) !== null,
-        );
-        const desiredIds = new Set(activeIncoming.map((reminder) => getReminderNotificationId(reminder.id)));
-        const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+        const now = new Date();
+        const desiredIds = new Set<string>();
+        const activeIncoming: SchedulableReminder[] = [];
 
-        for (const notification of scheduled) {
-            if (isReminderNotificationId(notification.identifier) && !desiredIds.has(notification.identifier)) {
-                await Notifications.cancelScheduledNotificationAsync(notification.identifier);
+        for (const reminder of reminders) {
+            if (reminder.recipient_id !== currentUserId || reminder.status === 'Completed') {
+                continue;
+            }
+            const slots = computeReminderTriggerDates(reminder.due_date, reminder.severity, now);
+            if (slots.length === 0) {
+                continue;
+            }
+            activeIncoming.push(reminder);
+            for (const slot of slots) {
+                desiredIds.add(getReminderSlotNotificationId(reminder.id, slot.slotKey));
             }
         }
 
+        await cancelMatchingScheduledNotificationsAsync(
+            (identifier) => isReminderNotificationId(identifier) && !desiredIds.has(identifier),
+        );
+
         for (const reminder of activeIncoming) {
-            await scheduleReminderNotificationAsync(reminder);
+            await scheduleReminderNotificationAsync(reminder, now);
         }
     } catch (error) {
         console.error('Failed to sync reminder notifications', error);

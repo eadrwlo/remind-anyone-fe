@@ -1,0 +1,361 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+
+import type { NotificationSlotKey, ReminderSeverity } from '../notificationSchedule';
+
+const require = createRequire(import.meta.url);
+const {
+  FIFTEEN_MINUTES_MS,
+  FIVE_MINUTES_MS,
+  ONE_DAY_MS,
+  ONE_HOUR_MS,
+  ONE_MINUTE_MS,
+  SIX_HOURS_MS,
+  TEN_MINUTES_MS,
+  TWELVE_HOURS_MS,
+  computeReminderTriggerDate,
+  computeReminderTriggerDates,
+  getReminderNotificationId,
+  getReminderSlotNotificationId,
+  isReminderNotificationForId,
+  isReminderNotificationId,
+} = require('../notificationSchedule.ts') as typeof import('../notificationSchedule');
+
+const NOW = new Date('2026-12-20T12:00:00.000Z');
+const NOW_MS = NOW.getTime();
+
+function isoOffset(offsetMs: number): string {
+  return new Date(NOW_MS + offsetMs).toISOString();
+}
+
+const EXPECTED_OFFSETS: Record<NotificationSlotKey, number> = {
+  '24h': ONE_DAY_MS,
+  '12h': TWELVE_HOURS_MS,
+  '6h': SIX_HOURS_MS,
+  '1h': ONE_HOUR_MS,
+  '15m': FIFTEEN_MINUTES_MS,
+  '10m': TEN_MINUTES_MS,
+  '5m': FIVE_MINUTES_MS,
+  '1m': ONE_MINUTE_MS,
+  '0m': 0,
+};
+
+describe('FEAT-006 backward compatibility', () => {
+  it('preserves computeReminderTriggerDate across all baseline boundary cases', () => {
+    const cases: Array<{ label: string; dueIso: string; expectedMs: number | null }> = [
+      { label: '48h', dueIso: isoOffset(48 * ONE_HOUR_MS), expectedMs: NOW_MS + 24 * ONE_HOUR_MS },
+      {
+        label: '24h 1m',
+        dueIso: isoOffset(ONE_DAY_MS + ONE_MINUTE_MS),
+        expectedMs: NOW_MS + ONE_MINUTE_MS,
+      },
+      { label: '24h exact', dueIso: isoOffset(ONE_DAY_MS), expectedMs: NOW_MS + 23 * ONE_HOUR_MS },
+      { label: '5h', dueIso: isoOffset(5 * ONE_HOUR_MS), expectedMs: NOW_MS + 4 * ONE_HOUR_MS },
+      {
+        label: '1h 1m',
+        dueIso: isoOffset(ONE_HOUR_MS + ONE_MINUTE_MS),
+        expectedMs: NOW_MS + ONE_MINUTE_MS,
+      },
+      { label: '1h exact', dueIso: isoOffset(ONE_HOUR_MS), expectedMs: NOW_MS + ONE_HOUR_MS },
+      { label: '30m', dueIso: isoOffset(30 * ONE_MINUTE_MS), expectedMs: NOW_MS + 30 * ONE_MINUTE_MS },
+      { label: '0m', dueIso: isoOffset(0), expectedMs: null },
+      { label: '-5m', dueIso: isoOffset(-5 * ONE_MINUTE_MS), expectedMs: null },
+      { label: 'not-a-date', dueIso: 'not-a-date', expectedMs: null },
+    ];
+
+    for (const testCase of cases) {
+      const actual = computeReminderTriggerDate(testCase.dueIso, NOW);
+      assert.equal(
+        actual ? actual.getTime() : null,
+        testCase.expectedMs,
+        `computeReminderTriggerDate mismatch for ${testCase.label}`,
+      );
+    }
+
+    assert.equal(computeReminderTriggerDate(isoOffset(ONE_HOUR_MS), new Date('invalid')), null);
+  });
+
+  it('preserves getReminderNotificationId and isReminderNotificationId', () => {
+    assert.equal(getReminderNotificationId(42), 'reminder-42');
+    assert.equal(isReminderNotificationId('reminder-42'), true);
+    assert.equal(isReminderNotificationId('reminder-42-15m'), true);
+    assert.equal(isReminderNotificationId('other-42'), false);
+  });
+});
+
+describe('computeReminderTriggerDates severity truth table', () => {
+  const truthTable: Array<{
+    label: string;
+    dueIso: string;
+    expected: Record<ReminderSeverity, NotificationSlotKey[]>;
+  }> = [
+    {
+      label: '48h',
+      dueIso: isoOffset(48 * ONE_HOUR_MS),
+      expected: {
+        Low: ['24h'],
+        Medium: ['24h', '6h', '1h', '15m', '0m'],
+        High: ['24h', '12h', '1h', '10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '24h (exact)',
+      dueIso: isoOffset(ONE_DAY_MS),
+      expected: {
+        Low: ['1h'],
+        Medium: ['6h', '1h', '15m', '0m'],
+        High: ['12h', '1h', '10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '18h',
+      dueIso: isoOffset(18 * ONE_HOUR_MS),
+      expected: {
+        Low: ['1h'],
+        Medium: ['6h', '1h', '15m', '0m'],
+        High: ['12h', '1h', '10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '8h',
+      dueIso: isoOffset(8 * ONE_HOUR_MS),
+      expected: {
+        Low: ['1h'],
+        Medium: ['6h', '1h', '15m', '0m'],
+        High: ['1h', '10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '2h',
+      dueIso: isoOffset(2 * ONE_HOUR_MS),
+      expected: {
+        Low: ['1h'],
+        Medium: ['1h', '15m', '0m'],
+        High: ['1h', '10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '1h (exact)',
+      dueIso: isoOffset(ONE_HOUR_MS),
+      expected: {
+        Low: ['0m'],
+        Medium: ['15m', '0m'],
+        High: ['10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '20m',
+      dueIso: isoOffset(20 * ONE_MINUTE_MS),
+      expected: {
+        Low: ['0m'],
+        Medium: ['15m', '0m'],
+        High: ['10m', '5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '7m',
+      dueIso: isoOffset(7 * ONE_MINUTE_MS),
+      expected: {
+        Low: ['0m'],
+        Medium: ['0m'],
+        High: ['5m', '1m', '0m'],
+      },
+    },
+    {
+      label: '2m',
+      dueIso: isoOffset(2 * ONE_MINUTE_MS),
+      expected: {
+        Low: ['0m'],
+        Medium: ['0m'],
+        High: ['1m', '0m'],
+      },
+    },
+    {
+      label: '30s',
+      dueIso: isoOffset(30 * 1000),
+      expected: {
+        Low: ['0m'],
+        Medium: ['0m'],
+        High: ['0m'],
+      },
+    },
+    {
+      label: '0m (exact)',
+      dueIso: isoOffset(0),
+      expected: {
+        Low: [],
+        Medium: [],
+        High: [],
+      },
+    },
+    {
+      label: '-5m (past)',
+      dueIso: isoOffset(-FIVE_MINUTES_MS),
+      expected: {
+        Low: [],
+        Medium: [],
+        High: [],
+      },
+    },
+    {
+      label: 'not-a-date',
+      dueIso: 'not-a-date',
+      expected: {
+        Low: [],
+        Medium: [],
+        High: [],
+      },
+    },
+  ];
+
+  const severities: ReminderSeverity[] = ['Low', 'Medium', 'High'];
+
+  for (const row of truthTable) {
+    for (const severity of severities) {
+      it(`matches ${row.label} for ${severity}`, () => {
+        const slots = computeReminderTriggerDates(row.dueIso, severity, NOW);
+        const expectedKeys = row.expected[severity];
+        assert.deepEqual(
+          slots.map((slot) => slot.slotKey),
+          expectedKeys,
+        );
+
+        const dueMs = new Date(row.dueIso).getTime();
+        for (let i = 0; i < slots.length; i += 1) {
+          const slot = slots[i];
+          const expectedOffset = EXPECTED_OFFSETS[slot.slotKey];
+          assert.equal(slot.offsetMs, expectedOffset);
+          assert.equal(slot.triggerDate.getTime(), dueMs - expectedOffset);
+          assert.ok(slot.triggerDate.getTime() > NOW_MS);
+          if (i > 0) {
+            assert.ok(slot.triggerDate.getTime() > slots[i - 1].triggerDate.getTime());
+          }
+        }
+      });
+    }
+  }
+
+  it('handles exact interior slot boundaries and +1ms offsets accurately', () => {
+    const mediumAt6h = computeReminderTriggerDates(isoOffset(SIX_HOURS_MS), 'Medium', NOW);
+    assert.deepEqual(
+      mediumAt6h.map((s) => s.slotKey),
+      ['1h', '15m', '0m'],
+    );
+    const mediumPast6h = computeReminderTriggerDates(isoOffset(SIX_HOURS_MS + 1), 'Medium', NOW);
+    assert.deepEqual(
+      mediumPast6h.map((s) => s.slotKey),
+      ['6h', '1h', '15m', '0m'],
+    );
+
+    const mediumAt15m = computeReminderTriggerDates(isoOffset(FIFTEEN_MINUTES_MS), 'Medium', NOW);
+    assert.deepEqual(
+      mediumAt15m.map((s) => s.slotKey),
+      ['0m'],
+    );
+    const mediumPast15m = computeReminderTriggerDates(isoOffset(FIFTEEN_MINUTES_MS + 1), 'Medium', NOW);
+    assert.deepEqual(
+      mediumPast15m.map((s) => s.slotKey),
+      ['15m', '0m'],
+    );
+
+    const highBoundaryCases: Array<{
+      offsetMs: number;
+      exactKeys: NotificationSlotKey[];
+      plusOneMsKeys: NotificationSlotKey[];
+    }> = [
+      {
+        offsetMs: TWELVE_HOURS_MS,
+        exactKeys: ['1h', '10m', '5m', '1m', '0m'],
+        plusOneMsKeys: ['12h', '1h', '10m', '5m', '1m', '0m'],
+      },
+      {
+        offsetMs: TEN_MINUTES_MS,
+        exactKeys: ['5m', '1m', '0m'],
+        plusOneMsKeys: ['10m', '5m', '1m', '0m'],
+      },
+      {
+        offsetMs: FIVE_MINUTES_MS,
+        exactKeys: ['1m', '0m'],
+        plusOneMsKeys: ['5m', '1m', '0m'],
+      },
+      {
+        offsetMs: ONE_MINUTE_MS,
+        exactKeys: ['0m'],
+        plusOneMsKeys: ['1m', '0m'],
+      },
+    ];
+
+    for (const boundary of highBoundaryCases) {
+      assert.deepEqual(
+        computeReminderTriggerDates(isoOffset(boundary.offsetMs), 'High', NOW).map((s) => s.slotKey),
+        boundary.exactKeys,
+      );
+      assert.deepEqual(
+        computeReminderTriggerDates(isoOffset(boundary.offsetMs + 1), 'High', NOW).map((s) => s.slotKey),
+        boundary.plusOneMsKeys,
+      );
+    }
+  });
+
+  it('returns empty array for invalid now date across all severities', () => {
+    const invalidNow = new Date('invalid');
+    for (const severity of severities) {
+      assert.deepEqual(computeReminderTriggerDates(isoOffset(ONE_DAY_MS), severity, invalidNow), []);
+    }
+  });
+});
+
+describe('slot identifiers and collision-free matching', () => {
+  it('formats deterministic slot notification identifiers', () => {
+    assert.equal(getReminderSlotNotificationId(42, '15m'), 'reminder-42-15m');
+    assert.equal(getReminderSlotNotificationId(1, '0m'), 'reminder-1-0m');
+  });
+
+  it('matches legacy and multi-slot IDs without prefix collisions', () => {
+    assert.equal(isReminderNotificationForId('reminder-1', 1), true);
+    assert.equal(isReminderNotificationForId('reminder-1-10m', 1), true);
+    assert.equal(isReminderNotificationForId('reminder-10', 1), false);
+    assert.equal(isReminderNotificationForId('reminder-10-10m', 1), false);
+
+    assert.equal(isReminderNotificationForId('reminder-4', 4), true);
+    assert.equal(isReminderNotificationForId('reminder-4-1h', 4), true);
+    assert.equal(isReminderNotificationForId('reminder-42', 4), false);
+    assert.equal(isReminderNotificationForId('reminder-42-1h', 4), false);
+    assert.equal(isReminderNotificationForId('other-4-1h', 4), false);
+  });
+});
+
+describe('EN and PL notifications i18n parity', () => {
+  it('defines matching non-empty notifications keys in en.json and pl.json', () => {
+    const rootDir = path.resolve(import.meta.dirname, '..', '..');
+    const enJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'en.json'), 'utf8')) as {
+      notifications?: Record<string, unknown>;
+    };
+    const plJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'pl.json'), 'utf8')) as {
+      notifications?: Record<string, unknown>;
+    };
+
+    const expectedKeys = [
+      'channelName',
+      'channelNameMedium',
+      'channelNameHigh',
+      'localTitle',
+      'localBodyDue',
+    ];
+
+    assert.ok(enJson.notifications);
+    assert.ok(plJson.notifications);
+    assert.deepEqual(Object.keys(enJson.notifications).sort(), [...expectedKeys].sort());
+    assert.deepEqual(Object.keys(plJson.notifications).sort(), [...expectedKeys].sort());
+
+    for (const key of expectedKeys) {
+      assert.equal(typeof enJson.notifications[key], 'string');
+      assert.ok((enJson.notifications[key] as string).trim().length > 0);
+      assert.equal(typeof plJson.notifications[key], 'string');
+      assert.ok((plJson.notifications[key] as string).trim().length > 0);
+    }
+  });
+});

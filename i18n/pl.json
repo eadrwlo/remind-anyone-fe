@@ -1,5 +1,9 @@
 {
   "welcome": {
+    "tabs": {
+      "login": "Logowanie",
+      "about": "O aplikacji"
+    },
     "slide1": {
       "title": "Nigdy więcej\nniczego nie zapomnisz",
       "subtitle": "Wysyłaj przypomnienia do każdego — przyjaciół, rodziny lub współpracowników. Otrzymają powiadomienie we właściwym czasie, za każdym razem.",
@@ -109,6 +113,8 @@
   },
   "notifications": {
     "channelName": "Alerty przypomnień",
+    "channelNameMedium": "Przypomnienia średniego priorytetu",
+    "channelNameHigh": "Przypomnienia wysokiego priorytetu",
     "localTitle": "Przypomnienie: {{title}}",
     "localBodyDue": "Termin: {{time}}"
   }

@@ -378,7 +378,7 @@ Lokalne pliki `.env`, `.env.development` i `.env.production` (wszystkie w `.giti
 | `EXPO_PUBLIC_API_URL` | Tak | Tak | Tak | Bazowy adres URL backendu Cloud Run (domyślny fallback w `services/api.ts`: `http://localhost:8080`). |
 | `EXPO_PUBLIC_GOOGLE_CLIENT_ID` | Tak | Tak | Tak | Web OAuth Client ID (używany w Web login oraz jako `webClientId` w Android Google Sign-In). |
 | `EXPO_PUBLIC_ANDROID_CLIENT_ID` | Tak | *(brak wpisu)* | Tak | Android OAuth Client ID (powiązany z pakietem i SHA-1). |
-| `EXPO_PUBLIC_E2E` | Opcjonalna | — | — | Gdy `'true'`, włącza tryb E2E (`FEAT-008`: wyciszenie LogBox i dostępność `login-dev`). |
+| `EXPO_PUBLIC_E2E` | Opcjonalna | — | — | Gdy `'true'`, włącza tryb E2E (`FEAT-009`: wyciszenie LogBox i dostępność `login-dev`). |
 
 ### 6.4 Instalacja Android SDK i konfiguracja emulatora (`setup_android.sh`, `Makefile`)
 

@@ -1,5 +1,9 @@
 {
   "welcome": {
+    "tabs": {
+      "login": "Sign In",
+      "about": "About"
+    },
     "slide1": {
       "title": "Never forget\nanything again",
       "subtitle": "Send reminders to anyone — friends, family, or colleagues. They get notified at the right time, every time.",
@@ -109,6 +113,8 @@
   },
   "notifications": {
     "channelName": "Reminder Alerts",
+    "channelNameMedium": "Medium Priority Reminders",
+    "channelNameHigh": "High Priority Reminders",
     "localTitle": "Reminder: {{title}}",
     "localBodyDue": "Due: {{time}}"
   }

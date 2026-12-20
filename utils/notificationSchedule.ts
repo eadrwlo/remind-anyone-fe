@@ -1,24 +1,91 @@
-export const ONE_HOUR_MS = 60 * 60 * 1000;
+export const ONE_MINUTE_MS = 60 * 1000;
+export const FIVE_MINUTES_MS = 5 * ONE_MINUTE_MS;
+export const TEN_MINUTES_MS = 10 * ONE_MINUTE_MS;
+export const FIFTEEN_MINUTES_MS = 15 * ONE_MINUTE_MS;
+export const ONE_HOUR_MS = 60 * ONE_MINUTE_MS;
+export const SIX_HOURS_MS = 6 * ONE_HOUR_MS;
+export const TWELVE_HOURS_MS = 12 * ONE_HOUR_MS;
 export const ONE_DAY_MS = 24 * ONE_HOUR_MS;
 export const LOCAL_REMINDER_ID_PREFIX = 'reminder-';
+
+export type ReminderSeverity = 'Low' | 'Medium' | 'High';
+
+export type NotificationSlotKey = '24h' | '12h' | '6h' | '1h' | '15m' | '10m' | '5m' | '1m' | '0m';
+
+export interface ScheduledSlot {
+  slotKey: NotificationSlotKey;
+  offsetMs: number;
+  triggerDate: Date;
+}
 
 export interface SchedulableReminder {
   id: number;
   title: string;
   description?: string;
   due_date: string;
-  severity: 'Low' | 'Medium' | 'High';
+  severity: ReminderSeverity;
   status: 'Created' | 'Completed';
   creator_id: number;
   recipient_id: number;
 }
 
+type SlotDefinition = Readonly<{
+  slotKey: NotificationSlotKey;
+  offsetMs: number;
+}>;
+
+export const MEDIUM_REMINDER_SLOTS: readonly SlotDefinition[] = [
+  { slotKey: '24h', offsetMs: ONE_DAY_MS },
+  { slotKey: '6h', offsetMs: SIX_HOURS_MS },
+  { slotKey: '1h', offsetMs: ONE_HOUR_MS },
+  { slotKey: '15m', offsetMs: FIFTEEN_MINUTES_MS },
+  { slotKey: '0m', offsetMs: 0 },
+];
+
+export const HIGH_REMINDER_SLOTS: readonly SlotDefinition[] = [
+  { slotKey: '24h', offsetMs: ONE_DAY_MS },
+  { slotKey: '12h', offsetMs: TWELVE_HOURS_MS },
+  { slotKey: '1h', offsetMs: ONE_HOUR_MS },
+  { slotKey: '10m', offsetMs: TEN_MINUTES_MS },
+  { slotKey: '5m', offsetMs: FIVE_MINUTES_MS },
+  { slotKey: '1m', offsetMs: ONE_MINUTE_MS },
+  { slotKey: '0m', offsetMs: 0 },
+];
+
+const MULTI_SLOT_CONFIGS: Readonly<Record<'Medium' | 'High', readonly SlotDefinition[]>> = {
+  Medium: MEDIUM_REMINDER_SLOTS,
+  High: HIGH_REMINDER_SLOTS,
+};
+
 export function getReminderNotificationId(reminderId: number): string {
   return `${LOCAL_REMINDER_ID_PREFIX}${reminderId}`;
 }
 
+export function getReminderSlotNotificationId(
+  reminderId: number,
+  slotKey: NotificationSlotKey,
+): string {
+  return `${LOCAL_REMINDER_ID_PREFIX}${reminderId}-${slotKey}`;
+}
+
 export function isReminderNotificationId(identifier: string): boolean {
   return identifier.startsWith(LOCAL_REMINDER_ID_PREFIX);
+}
+
+/** Matches both legacy `reminder-${id}` and multi-slot `reminder-${id}-*` without prefix collisions. */
+export function isReminderNotificationForId(identifier: string, reminderId: number): boolean {
+  const baseId = getReminderNotificationId(reminderId);
+  return identifier === baseId || identifier.startsWith(`${baseId}-`);
+}
+
+function resolveLowReminderSlot(dueMs: number, remainingMs: number): ScheduledSlot {
+  if (remainingMs > ONE_DAY_MS) {
+    return { slotKey: '24h', offsetMs: ONE_DAY_MS, triggerDate: new Date(dueMs - ONE_DAY_MS) };
+  }
+  if (remainingMs > ONE_HOUR_MS) {
+    return { slotKey: '1h', offsetMs: ONE_HOUR_MS, triggerDate: new Date(dueMs - ONE_HOUR_MS) };
+  }
+  return { slotKey: '0m', offsetMs: 0, triggerDate: new Date(dueMs) };
 }
 
 export function computeReminderTriggerDate(dueDateIso: string, now?: Date): Date | null {
@@ -32,11 +99,40 @@ export function computeReminderTriggerDate(dueDateIso: string, now?: Date): Date
   if (remainingMs <= 0) {
     return null;
   }
-  if (remainingMs > ONE_DAY_MS) {
-    return new Date(dueMs - ONE_DAY_MS);
+  return resolveLowReminderSlot(dueMs, remainingMs).triggerDate;
+}
+
+/** Computes chronologically ordered future notification slots for the given reminder severity. */
+export function computeReminderTriggerDates(
+  dueDateIso: string,
+  severity: ReminderSeverity,
+  now?: Date,
+): ScheduledSlot[] {
+  const dueMs = new Date(dueDateIso).getTime();
+  const nowMs = (now ?? new Date()).getTime();
+  if (Number.isNaN(dueMs) || Number.isNaN(nowMs)) {
+    return [];
   }
-  if (remainingMs > ONE_HOUR_MS) {
-    return new Date(dueMs - ONE_HOUR_MS);
+
+  const remainingMs = dueMs - nowMs;
+  if (remainingMs <= 0) {
+    return [];
   }
-  return new Date(dueMs);
+
+  if (severity === 'Low') {
+    return [resolveLowReminderSlot(dueMs, remainingMs)];
+  }
+
+  const slotDefs = MULTI_SLOT_CONFIGS[severity];
+  if (!slotDefs) {
+    return [resolveLowReminderSlot(dueMs, remainingMs)];
+  }
+
+  return slotDefs
+    .filter((slot) => dueMs - slot.offsetMs > nowMs)
+    .map((slot) => ({
+      slotKey: slot.slotKey,
+      offsetMs: slot.offsetMs,
+      triggerDate: new Date(dueMs - slot.offsetMs),
+    }));
 }

@@ -2,7 +2,7 @@ import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
@@ -19,6 +19,8 @@ export default function LoginScreen() {
   const { t, i18n } = useTranslation();
   const { colors, radius, fonts, typography } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 380;
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -94,6 +96,8 @@ export default function LoginScreen() {
               borderRadius: radius.card,
               borderWidth: 1,
               borderColor: colors.border,
+              paddingHorizontal: isNarrow ? 22 : 32,
+              paddingVertical: isNarrow ? 26 : 34,
             },
           ]}
         >
@@ -137,6 +141,8 @@ export default function LoginScreen() {
               fontFamily: fonts.display,
               fontWeight: typography.displayWeight,
               letterSpacing: typography.letterSpacingDisplay,
+              fontSize: isNarrow ? 26 : 32,
+              lineHeight: isNarrow ? 31 : 38,
             },
           ]}
         >
@@ -168,7 +174,7 @@ export default function LoginScreen() {
         )}
 
         <TouchableOpacity
-          onPress={() => router.replace('/(auth)/welcome')}
+          onPress={() => router.replace({ pathname: '/(auth)/welcome', params: { tab: 'about' } })}
           style={styles.learnMore}
         >
           <Text
