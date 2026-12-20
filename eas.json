@@ -39,5 +39,14 @@
                 "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "109055600533-ms8t817jkv0g4svccgu8okfon4l2bnlv.apps.googleusercontent.com"
             }
         }
+    },
+    "submit": {
+        "internal": {
+            "android": {
+                "serviceAccountKeyPath": "./google-play-service-account.json",
+                "track": "internal",
+                "releaseStatus": "completed"
+            }
+        }
     }
 }

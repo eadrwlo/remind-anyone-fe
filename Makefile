@@ -86,3 +86,24 @@ build-web:
 # Build for web and deploy to Firebase Hosting
 deploy: build-web
 	npx firebase deploy --only hosting
+
+# === Google Play Internal Testing (EAS Submit) ===
+.PHONY: bump-version submit-internal submit-internal-eas publish-internal
+
+AAB ?= android/app/build/outputs/bundle/release/app-release.aab
+BUMP ?= patch
+
+# Bump app version and Android versionCode (override with BUMP=patch|minor|major|code)
+bump-version:
+	node scripts/bump-version.js $(BUMP)
+
+# Submit a local release AAB to Google Play Internal Testing track via EAS Submit
+submit-internal:
+	eas submit --platform android --profile internal --path $(AAB)
+
+# Submit the latest EAS Cloud production build to Google Play Internal Testing track
+submit-internal-eas:
+	eas submit --platform android --profile internal --latest
+
+# Bump version, build a release AAB locally, and submit it to Google Play Internal Testing track
+publish-internal: bump-version build-prod-local submit-internal

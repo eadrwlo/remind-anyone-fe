@@ -50,6 +50,9 @@ app-example
 # firebase credentials
 *firebase-adminsdk*.json
 
+# google play credentials
+google-play-service-account.json
+
 
 # AI artifacts
 plans/
