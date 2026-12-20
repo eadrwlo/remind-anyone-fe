@@ -106,5 +106,10 @@
     "comingSoon": "Wkrótce",
     "legalTitle": "Informacje i wsparcie",
     "contact": "Kontakt"
+  },
+  "notifications": {
+    "channelName": "Alerty przypomnień",
+    "localTitle": "Przypomnienie: {{title}}",
+    "localBodyDue": "Termin: {{time}}"
   }
 }

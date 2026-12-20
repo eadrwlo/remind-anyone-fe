@@ -12,6 +12,10 @@ import { type ThemeColors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
+import {
+  cancelReminderNotificationAsync,
+  syncReminderNotificationsFromListAsync,
+} from '@/services/notifications';
 
 interface Reminder {
   id: number;
@@ -52,6 +56,9 @@ export default function RemindersScreen() {
       setLoading(true);
       const response = await api.get('/reminders/');
       setReminders(response.data);
+      if (user) {
+        void syncReminderNotificationsFromListAsync(response.data, user.id);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -71,6 +78,7 @@ export default function RemindersScreen() {
   const markCompleted = async (id: number) => {
     try {
       await api.put(`/reminders/${id}`, { status: 'Completed' });
+      await cancelReminderNotificationAsync(id);
       fetchReminders();
     } catch (e) {
       console.error(e);

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
+import { cancelAllReminderNotificationsAsync } from '../services/notifications';
 import * as Storage from '../utils/storage';
 
 interface User {
@@ -68,6 +69,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const signOut = async () => {
         try {
+            await cancelAllReminderNotificationsAsync();
             await Storage.deleteItem('token');
             setUser(null);
         } catch (e) {

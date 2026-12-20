@@ -2,18 +2,23 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 import '../i18n';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemePreferenceProvider, useAppTheme } from '@/context/ThemeContext';
-import { registerForPushNotificationsAsync } from '@/services/notifications';
+import {
+  handleIncomingPushNotificationAsync,
+  registerForPushNotificationsAsync,
+  syncIncomingReminderNotificationsAsync,
+} from '@/services/notifications';
 
 // Handle auth redirects globally (needed for Web popup flows)
 WebBrowser.maybeCompleteAuthSession();
@@ -72,9 +77,36 @@ function RootLayoutNav() {
   }, [user, segments, isAuthLoading, loaded]);
 
   useEffect(() => {
-    if (user) {
-      registerForPushNotificationsAsync().then((token) => !!token);
+    if (!user) return;
+
+    registerForPushNotificationsAsync().then((token) => !!token);
+
+    if (Platform.OS !== 'android') return;
+
+    void syncIncomingReminderNotificationsAsync(user.id);
+
+    const lastResponse = Notifications.getLastNotificationResponse();
+    if (lastResponse) {
+      void syncIncomingReminderNotificationsAsync(user.id);
     }
+
+    const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
+      void handleIncomingPushNotificationAsync(notification, user.id);
+    });
+    const responseSub = Notifications.addNotificationResponseReceivedListener(() => {
+      void syncIncomingReminderNotificationsAsync(user.id);
+    });
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void syncIncomingReminderNotificationsAsync(user.id);
+      }
+    });
+
+    return () => {
+      receivedSub.remove();
+      responseSub.remove();
+      appStateSub.remove();
+    };
   }, [user]);
 
   if (isAuthLoading || !loaded) return null;
