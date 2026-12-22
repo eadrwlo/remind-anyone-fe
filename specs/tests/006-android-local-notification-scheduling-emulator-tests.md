@@ -5,7 +5,6 @@
 - **Test Spec ID:** `TEST-006`
 - **Feature Under Test:** `FEAT-006` ([`../features/006-android-local-notification-scheduling.md`](../features/006-android-local-notification-scheduling.md))
 - **Technical Plan:** [`../../plans/006-android-local-notification-scheduling.md`](../../plans/006-android-local-notification-scheduling.md)
-- **Atomic Task Cards:** [`../../tasks/006-android-local-notification-scheduling/README.md`](../../tasks/006-android-local-notification-scheduling/README.md)
 - **Planned Upgrade Reference:** `FEAT-007` ([`../features/007-android-background-push-notification-scheduling.md`](../features/007-android-background-push-notification-scheduling.md))
 - **Target Device / AVD:** `pixel_34` (Android 14 / API 34)
 - **App Package:** `com.wlodek14a.remindanyonefe`

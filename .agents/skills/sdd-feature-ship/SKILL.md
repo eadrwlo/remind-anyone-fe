@@ -95,9 +95,10 @@ Only after Phase 2 and Phase 3 pass completely, delegate release and git push to
    make publish-internal
    ```
    This bumps `version` + `versionCode` in `app.json` and `android/app/build.gradle`, builds the signed AAB (`bundleRelease`), and uploads it to the Google Play `internal` track via `eas submit`.
-2. **Stage ONLY intentional files:**
-   - Inspect `git status` and explicitly stage only the feature, spec, plan, task, test, and version-bump release files.
-   - **NEVER commit** `.env*`, `google-play-service-account.json`, `*firebase-adminsdk*.json`, `*.jks`, or unrelated untracked directories/artifacts.
+2. **Clean up ephemeral tasks & stage ONLY intentional files:**
+   - `tasks/NNN-<slug>/` is ephemeral (gitignored per `specs/sdd-definition/README.md`); delete `tasks/NNN-<slug>/` after shipping rather than staging it in `git add`.
+   - Inspect `git status` and explicitly stage only the feature, spec, plan, test, and version-bump release files.
+   - **NEVER commit** `.env*`, `google-play-service-account.json`, `*firebase-adminsdk*.json`, `*.jks`, `tasks/`, or unrelated untracked directories/artifacts.
 3. **Verify clean diff and push:**
    - Inspect `git diff --cached` to confirm zero secrets, debug leftovers, or unintended changes.
    - Commit with a conventional commit message (e.g., `feat(scope): short summary`) and run `git push`.

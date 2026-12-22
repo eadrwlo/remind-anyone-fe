@@ -10,7 +10,6 @@
 - **Planned Upgrade:** `FEAT-007` ([`007-android-background-push-notification-scheduling.md`](./007-android-background-push-notification-scheduling.md))
 - **Delivery Strategy:** `Temporary / Interim (Frontend-only; see FEAT-007 for full background/killed delivery)`
 - **Technical Plan:** [`plans/006-android-local-notification-scheduling.md`](../../plans/006-android-local-notification-scheduling.md)
-- **Atomic Task Cards:** [`tasks/006-android-local-notification-scheduling/README.md`](../../tasks/006-android-local-notification-scheduling/README.md)
 - **Test Spec:** [`tests/006-android-local-notification-scheduling-emulator-tests.md`](../tests/006-android-local-notification-scheduling-emulator-tests.md)
 
 ---

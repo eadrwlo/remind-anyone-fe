@@ -9,7 +9,6 @@
 - **Related Specs:** [`006-android-local-notification-scheduling.md`](./006-android-local-notification-scheduling.md) (`FEAT-006`), [`006-android-local-notification-scheduling-emulator-tests.md`](../tests/006-android-local-notification-scheduling-emulator-tests.md) (`TEST-006`), [`CONSTITUTION.md`](../CONSTITUTION.md)
 - **Planned Follow-Ups:** Phase 2 (standalone `assembleE2e` APK + hermetic local SQLite FastAPI backend); Phase 3 (GitHub Actions KVM emulator CI/CD workflow)
 - **Technical Plan:** [`plans/009-automated-unit-and-emulator-e2e-phase1.md`](../../plans/009-automated-unit-and-emulator-e2e-phase1.md)
-- **Atomic Task Cards:** [`tasks/009-automated-unit-and-emulator-e2e-phase1/README.md`](../../tasks/009-automated-unit-and-emulator-e2e-phase1/README.md)
 - **Test Strategy & Traceability:** [`specs/tests/README.md`](../tests/README.md)
 
 ---
