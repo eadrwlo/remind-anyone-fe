@@ -218,6 +218,7 @@ export async function cancelAllReminderNotificationsAsync(): Promise<void> {
     if (Platform.OS !== 'android') return;
 
     try {
+        await Notifications.cancelAllScheduledNotificationsAsync();
         await cancelMatchingScheduledNotificationsAsync(isReminderNotificationId);
     } catch (error) {
         console.error('Failed to cancel reminder notifications', error);
@@ -231,6 +232,12 @@ export async function syncReminderNotificationsFromListAsync(
     if (Platform.OS !== 'android') return;
 
     try {
+        const permissionStatus = await Notifications.getPermissionsAsync();
+        if (permissionStatus.status !== 'granted') {
+            await cancelAllReminderNotificationsAsync();
+            return;
+        }
+
         const now = new Date();
         const desiredIds = new Set<string>();
         const activeIncoming: SchedulableReminder[] = [];

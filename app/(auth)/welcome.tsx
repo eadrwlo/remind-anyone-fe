@@ -364,14 +364,16 @@ export default function WelcomeScreen() {
             </Text>
 
             <AppButton
+              testID="login-google"
               disabled={isLoading}
               title={isLoading ? t('login.signingIn') : t('login.signInGoogle')}
               onPress={handleGoogleSignIn}
               variant="primary"
             />
 
-            {__DEV__ && (
+            {(__DEV__ || process.env.EXPO_PUBLIC_E2E === 'true') && (
               <AppButton
+                testID="login-dev"
                 title={t('login.devLogin')}
                 onPress={() => signIn('test-token')}
                 variant="secondary"
@@ -619,6 +621,7 @@ export default function WelcomeScreen() {
             {/* Direct CTA to Login tab */}
             <View style={[styles.aboutCtaWrap, { width: deckWidth }]}>
               <AppButton
+                testID="welcome-get-started"
                 title={t('welcome.getStarted')}
                 onPress={() => setActiveTab('login')}
                 variant={styleId === 'sofi' && !colors.isDark ? 'secondary' : 'primary'}

@@ -1,0 +1,17 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-reminders"
+- tapOn:
+    id: "reminders-tab-outgoing"
+- tapOn:
+    id: "reminders-tab-incoming"
+- extendedWaitUntil:
+    visible:
+      id: "reminders-list"
+    timeout: 10000
+- swipe:
+    from:
+      id: "reminders-list"
+    direction: DOWN
+- waitForAnimationToEnd

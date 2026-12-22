@@ -158,14 +158,16 @@ export default function LoginScreen() {
         </Text>
 
         <AppButton
+          testID="login-google"
           disabled={isLoading}
           title={isLoading ? t('login.signingIn') : t('login.signInGoogle')}
           onPress={handleGoogleSignIn}
           variant="primary"
         />
 
-        {__DEV__ && (
+        {(__DEV__ || process.env.EXPO_PUBLIC_E2E === 'true') && (
           <AppButton
+            testID="login-dev"
             title={t('login.devLogin')}
             onPress={() => signIn('test-token')}
             variant="secondary"

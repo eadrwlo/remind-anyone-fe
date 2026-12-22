@@ -107,3 +107,20 @@ submit-internal-eas:
 
 # Bump version, build a release AAB locally, and submit it to Google Play Internal Testing track
 publish-internal: bump-version build-prod-local submit-internal
+
+# === Testing & E2E ===
+.PHONY: test-unit install-maestro test-e2e-local
+
+# Tier 1: static checks and pure Node unit tests (no emulator required)
+test-unit:
+	npx tsc --noEmit
+	npm run lint
+	node --test utils/__tests__/notificationSchedule.test.ts
+
+# One-time Maestro CLI install (no sudo; uses preinstalled Java 21)
+install-maestro:
+	curl -Ls "https://get.maestro.mobile.dev" | bash
+
+# Tier 2: Android emulator E2E suite (requires pixel_34 + EXPO_PUBLIC_E2E=true make start)
+test-e2e-local:
+	node --test e2e/tests/006-local-notifications.e2e.ts

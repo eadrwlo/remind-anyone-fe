@@ -1,0 +1,14 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-sign-out"
+    direction: DOWN
+- tapOn:
+    id: "profile-sign-out"
+- extendedWaitUntil:
+    visible:
+      id: "login-google"
+    timeout: 15000

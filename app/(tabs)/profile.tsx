@@ -271,7 +271,12 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <AppButton title={t('profile.signOut')} onPress={signOut} variant="secondary" />
+          <AppButton
+            testID="profile-sign-out"
+            title={t('profile.signOut')}
+            onPress={signOut}
+            variant="secondary"
+          />
         </View>
 
         <View style={styles.legalFooter}>

@@ -115,6 +115,7 @@ export default function RemindersScreen() {
 
     return (
       <View
+        testID={`reminder-card-${item.id}`}
         style={[
           styles.card,
           {
@@ -200,7 +201,13 @@ export default function RemindersScreen() {
 
           <View style={styles.actionButtons}>
             {activeTab === 'received' && item.status !== 'Completed' && (
-              <TouchableOpacity onPress={() => markCompleted(item.id)} style={styles.actionBtn}>
+              <TouchableOpacity
+                testID={`reminder-complete-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Mark reminder ${item.id} completed`}
+                onPress={() => markCompleted(item.id)}
+                style={styles.actionBtn}
+              >
                 <IconSymbol name="checkmark.circle" size={26} color={colors.success} />
               </TouchableOpacity>
             )}
@@ -235,7 +242,13 @@ export default function RemindersScreen() {
             )}
 
             {activeTab === 'sent' && (
-              <TouchableOpacity onPress={() => deleteReminder(item.id)} style={styles.actionBtn}>
+              <TouchableOpacity
+                testID={`reminder-delete-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete reminder ${item.id}`}
+                onPress={() => deleteReminder(item.id)}
+                style={styles.actionBtn}
+              >
                 <IconSymbol name="trash" size={26} color={colors.danger} />
               </TouchableOpacity>
             )}
@@ -261,6 +274,7 @@ export default function RemindersScreen() {
 
           <View style={styles.tabs}>
             <TouchableOpacity
+              testID="reminders-tab-incoming"
               style={[
                 styles.tab,
                 {
@@ -286,6 +300,7 @@ export default function RemindersScreen() {
               </ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
+              testID="reminders-tab-outgoing"
               style={[
                 styles.tab,
                 {
@@ -314,6 +329,7 @@ export default function RemindersScreen() {
         </View>
 
         <FlatList
+          testID="reminders-list"
           data={filteredReminders}
           renderItem={renderItem}
           keyExtractor={(item) => item.id.toString()}
@@ -340,6 +356,9 @@ export default function RemindersScreen() {
         />
 
         <TouchableOpacity
+          testID="reminders-fab-create"
+          accessibilityRole="button"
+          accessibilityLabel={t('createReminder.title')}
           style={[
             styles.fab,
             {

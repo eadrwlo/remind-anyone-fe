@@ -60,6 +60,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             // Fetch user details immediately
             const meResponse = await api.get('/auth/me');
             setUser(meResponse.data);
+            await cancelAllReminderNotificationsAsync();
 
         } catch (e) {
             console.error('Sign in failed', e);

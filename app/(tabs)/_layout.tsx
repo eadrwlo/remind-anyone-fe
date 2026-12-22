@@ -41,6 +41,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: t('tabs.reminders'),
+          tabBarButtonTestID: 'tab-reminders',
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="list.bullet" color={color} />,
         }}
       />
@@ -48,6 +49,7 @@ export default function TabLayout() {
         name="friends"
         options={{
           title: t('tabs.friends'),
+          tabBarButtonTestID: 'tab-friends',
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="person.2.fill" color={color} />,
         }}
       />
@@ -55,6 +57,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: t('tabs.profile'),
+          tabBarButtonTestID: 'tab-profile',
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="person.circle.fill" color={color} />,
         }}
       />

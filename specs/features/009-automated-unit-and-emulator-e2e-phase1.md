@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Feature ID:** `FEAT-009`
-- **Status:** `Approved`
+- **Status:** `Implemented`
 - **Owner:** `Frontend / QA`
 - **Last Updated:** `2026-12-20`
 - **Related Specs:** [`006-android-local-notification-scheduling.md`](./006-android-local-notification-scheduling.md) (`FEAT-006`), [`006-android-local-notification-scheduling-emulator-tests.md`](../tests/006-android-local-notification-scheduling-emulator-tests.md) (`TEST-006`), [`CONSTITUTION.md`](../CONSTITUTION.md)
@@ -17,7 +17,7 @@
 ## Goal & Non-Goals
 
 ### Goal
-Replace ad-hoc inline shell scripts and manual emulator tapping with a repeatable Phase 1 automated verification harness: stable UI `testID` selectors and E2E LogBox suppression, a zero-emulator `make test-unit` gate powered by Node 24 native `node:test`, and a Maestro + Node 24 TypeScript harness (`make test-e2e-local`) that executes `TEST-006` (`TC-02`–`TC-12`) against `pixel_34` with zero new `package.json` dependencies.
+Replace ad-hoc inline shell scripts and manual emulator tapping with a repeatable Phase 1 automated verification harness: stable UI `testID` selectors and E2E LogBox suppression, a zero-emulator `make test-unit` gate powered by Node 24 native `node:test`, and a Maestro + Node 24 TypeScript harness (`make test-e2e-local`) that executes `TEST-006` (`TC-02`–`TC-12`) plus `TC-13` against `pixel_34` with zero new `package.json` dependencies.
 
 ### Non-Goals
 - No new npm dependencies or changes to `package.json` / `package-lock.json`.
@@ -33,7 +33,7 @@ Replace ad-hoc inline shell scripts and manual emulator tapping with a repeatabl
 
 1. **Fast local unit gate (`make test-unit`):** Developer or coding agent runs typecheck (`npx tsc --noEmit`), lint (`npm run lint`), and the checked-in `node:test` unit suite (`utils/__tests__/notificationSchedule.test.ts`) with no emulator, Metro server, or network access required.
 2. **One-time Maestro CLI setup (`make install-maestro`):** Developer installs Maestro CLI into `~/.maestro/bin/maestro` without `sudo` (reusing preinstalled Java 21).
-3. **Local Android emulator E2E run (`make test-e2e-local`):** With `pixel_34` booted (`make emulator`) and Metro serving (`make start`), developer executes `e2e/tests/006-local-notifications.e2e.ts` via `node --test`, which verifies prerequisites, drives UI interactions via Maestro `id:` flows, asserts Android system state via ADB/XML/logcat, and cleans up every created reminder and permission change on exit.
+3. **Local Android emulator E2E run (`make test-e2e-local`):** With Metro serving (`make start`), developer executes `e2e/tests/006-local-notifications.e2e.ts` via `node --test`, which runs fast-fail prerequisite checks for Maestro CLI and Metro (`8081`), automatically boots `pixel_34` (`QT_QPA_PLATFORM=xcb`, `-gpu swiftshader_indirect`, `-no-snapshot-load`) and waits for boot completion if no Android emulator is running (or reuses an already-running emulator), clears app state (`pm clear`), drives UI interactions via Maestro `id:` flows, asserts Android system state via ADB/XML/logcat, cleans up every created reminder and permission change on exit, and shuts down the emulator in `after()` if the harness started it (leaving pre-existing emulators running).
 
 ---
 
@@ -45,9 +45,9 @@ Replace ad-hoc inline shell scripts and manual emulator tapping with a repeatabl
 - **`REQ-009-04`:** WHEN running `make test-unit`, the target SHALL execute `npx tsc --noEmit`, `npm run lint`, and `node --test utils/__tests__/notificationSchedule.test.ts` with zero emulator, ADB, Metro, or network dependencies.
 - **`REQ-009-05`:** WHEN executing any Maestro YAML flow under `e2e/flows/*.yaml`, the flow SHALL target `appId: com.wlodek14a.remindanyonefe` and locate interactive elements strictly by `id:` (`testID`) selectors — zero raw pixel coordinate taps or swipes.
 - **`REQ-009-06`:** WHEN the Node 24 E2E helpers (`e2e/helpers/`) execute, they SHALL authenticate and manage tracked test reminders via the backend REST API, inspect Android `dumpsys notification`, `dumpsys alarm`, `SharedPreferencesNotificationsStore.xml` (decoding base64 Java-serialized `reminders-level-1` + 8-byte big-endian int64 trigger timestamps and embedded UTF-8 JSON `data`), and `logcat`, and poll live posted notifications every `3s` up to a `180s` timeout to accommodate Android 14 inexact alarm batching.
-- **`REQ-009-07`:** WHEN running `e2e/tests/006-local-notifications.e2e.ts`, the suite SHALL automate `TC-02` through `TC-12` mapped 1:1 to [`TEST-006`](../tests/006-android-local-notification-scheduling-emulator-tests.md), covering notification channels, `+48h`/`+5h`/`+90s` rules, live delivery and loop guard, past and outgoing exclusion, idempotency, completion/deletion/sign-out cleanup, and `POST_NOTIFICATIONS` denial safety.
+- **`REQ-009-07`:** WHEN running `e2e/tests/006-local-notifications.e2e.ts`, the suite SHALL automate `TC-02` through `TC-13` (with `TC-02`–`TC-12` mapped 1:1 to [`TEST-006`](../tests/006-android-local-notification-scheduling-emulator-tests.md)), covering notification channels, `+48h`/`+5h`/`+90s` rules, live delivery and loop guard, past and outgoing exclusion, idempotency, completion/deletion/sign-out cleanup, `POST_NOTIFICATIONS` denial safety, and `TC-13` verifying that when the app is backgrounded, a newly created incoming reminder does not schedule a local notification and does not bring the app to the foreground (documenting `FEAT-006` interim behavior prior to `FEAT-007` headless background push).
 - **`REQ-009-08`:** WHEN any E2E test completes or fails mid-run, deterministic teardown (`try/finally` and `after` hook) SHALL delete every reminder ID created during the run and restore `android.permission.POST_NOTIFICATIONS` to `granted`.
-- **`REQ-009-09`:** IF a prerequisite is missing when starting `make test-e2e-local` (emulator not booted/ready, Metro unreachable on port `8081`, or Maestro CLI absent from `PATH` and `~/.maestro/bin/maestro`), the harness SHALL fail fast before creating backend data with an actionable remediation message naming `make emulator`, `make start`, or `make install-maestro`.
+- **`REQ-009-09`:** IF Maestro CLI is absent (`PATH` and `~/.maestro/bin/maestro`) or Metro is unreachable on port `8081` when `e2e/tests/006-local-notifications.e2e.ts` starts, the harness SHALL fail fast before booting an emulator or creating backend data with an actionable remediation message naming `make install-maestro` or `make start`. IF no Android emulator is running and ready after those fast-fail checks pass, the Node harness SHALL automatically boot `pixel_34` (configurable via `E2E_AVD`, with `QT_QPA_PLATFORM=xcb`, `-gpu swiftshader_indirect`, `-no-snapshot-load`), wait for boot completion and PackageManager readiness, clear app state (`pm clear`), run the tests, and shut down the emulator in `after()` (and on interruption) ONLY if the harness started it — reusing an already-running emulator without killing it.
 
 ### Selector Contract Table
 
@@ -96,11 +96,11 @@ Replace ad-hoc inline shell scripts and manual emulator tapping with a repeatabl
 
 ## Verification Checklist
 
-- [ ] All 14 `testID` values in the Selector Contract Table are wired across the 6 UI files with zero visual regressions.
-- [ ] `EXPO_PUBLIC_E2E === 'true'` suppresses LogBox and renders `login-dev` alongside `__DEV__`.
-- [ ] `make test-unit` passes (`npx tsc --noEmit`, `npm run lint`, and `node --test utils/__tests__/notificationSchedule.test.ts` — all 10 truth-table rows, ID helpers, and EN/PL `notifications.*` parity).
-- [ ] `e2e/flows/*.yaml` use `id:` selectors only (zero coordinate taps).
-- [ ] `e2e/helpers/assertions.ts` passes synthetic base64 Java-serialization decoder self-test.
-- [ ] `e2e/tests/006-local-notifications.e2e.ts` automates `TC-02`–`TC-12` with `try/finally` + `after` cleanup and fast prerequisite failures.
-- [ ] Zero diff on `package.json`, `package-lock.json`, `android/`, and `i18n/`.
-- [ ] No secrets or untracked credentials committed.
+- [x] All 14 `testID` values in the Selector Contract Table are wired across the 6 UI files with zero visual regressions.
+- [x] `EXPO_PUBLIC_E2E === 'true'` suppresses LogBox and renders `login-dev` alongside `__DEV__`.
+- [x] `make test-unit` passes (`npx tsc --noEmit`, `npm run lint`, and `node --test utils/__tests__/notificationSchedule.test.ts` — all 10 truth-table rows, ID helpers, and EN/PL `notifications.*` parity).
+- [x] `e2e/flows/*.yaml` use `id:` selectors only (zero coordinate taps).
+- [x] `e2e/helpers/assertions.ts` passes synthetic base64 Java-serialization decoder self-test.
+- [x] `e2e/tests/006-local-notifications.e2e.ts` automates `TC-02`–`TC-13` (including `TC-13` verifying that when the app is backgrounded, a newly created incoming reminder does not schedule a local notification and does not bring the app to the foreground) with `try/finally` + `after` cleanup and fast prerequisite failures.
+- [x] Zero diff on `package.json`, `package-lock.json`, `android/`, and `i18n/`.
+- [x] No secrets or untracked credentials committed.

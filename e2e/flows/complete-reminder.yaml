@@ -1,0 +1,26 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-reminders"
+- tapOn:
+    id: "reminders-tab-outgoing"
+- tapOn:
+    id: "reminders-tab-incoming"
+- extendedWaitUntil:
+    visible:
+      id: "reminders-list"
+    timeout: 15000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "reminder-complete-${REMINDER_ID}"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 30000
+- tapOn:
+    id: "reminder-complete-${REMINDER_ID}"
+- extendedWaitUntil:
+    notVisible:
+      id: "reminder-complete-${REMINDER_ID}"
+    timeout: 10000
