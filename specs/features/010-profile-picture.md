@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Feature ID:** `FEAT-010`
-- **Status:** `Draft`
+- **Status:** `Implemented (Frontend; Backend Google fallback pending)`
 - **Owner:** `Frontend (Android + Web) + Backend (FastAPI)`
-- **Last Updated:** `2026-12-20`
+- **Last Updated:** `2026-12-22`
 - **Related Specs:** [`001-auth-and-onboarding.md`](./001-auth-and-onboarding.md), [`002-reminders-and-notifications.md`](./002-reminders-and-notifications.md), [`004-theming-and-i18n.md`](./004-theming-and-i18n.md), [`005-legal-and-compliance.md`](./005-legal-and-compliance.md), [`CONSTITUTION.md`](../CONSTITUTION.md), [`STYLE-RULES.md`](../../STYLE-RULES.md)
 - **Technical Plan:** [`plans/010-profile-picture.md`](../../plans/010-profile-picture.md)
 
@@ -14,7 +14,7 @@
 ## Goal & Non-Goals
 
 ### Goal
-1. **Profile Picture Management (`app/(tabs)/profile.tsx` + `/auth/me/picture`):** Allow authenticated users to customize their profile picture via gallery/file picker, device camera (native Android/iOS), or photo removal (reverting to an initial-letter placeholder). Images are normalized client-side into a resized square `256×256` JPEG Data URI (`data:image/jpeg;base64,...`) and stored in PostgreSQL `user.picture`, syncing across Android and Web.
+1. **Profile Picture Management (`app/(tabs)/profile.tsx` + `/auth/me/picture`):** Allow authenticated users to customize their profile picture via gallery/file picker, device camera (native Android/iOS), or photo removal (reverting to an initial-letter placeholder, or using their Google profile picture when available on sign-in if no custom photo is set). Images uploaded by the user are normalized client-side into a resized square `256×256` JPEG Data URI (`data:image/jpeg;base64,...`) and stored in PostgreSQL `user.picture`, syncing across Android and Web.
 2. **Sender & Recipient Avatars on Reminders (`app/(tabs)/index.tsx` + `/reminders/`):** Display the sender's avatar and name (`From:` / `Od:`) on Incoming (`Przychodzące`) reminder cards and the recipient's avatar and name (`To:` / `Do:`) on Outgoing (`Wychodzące`) reminder cards using a shared `<UserAvatar />` component backed by batch-loaded `creator` / `recipient` summaries on `ReminderRead`.
 3. **Archive Completed Incoming Reminders (`app/(tabs)/index.tsx` + `DELETE /reminders/{id}`):** Allow recipients to archive (currently implemented as delete) already-`Completed` incoming reminders from the Incoming tab, while preserving creator-only deletion for active (`Created`) reminders.
 
@@ -24,7 +24,7 @@
 - No device contacts access (`READ_CONTACTS` remains strictly prohibited per `CONSTITUTION.md`).
 - No separate `Archived` database status or archived-reminders tab in this iteration — archiving a completed incoming reminder deletes it via `DELETE /reminders/{reminder_id}`.
 - No rendering of friends' avatars on `app/(tabs)/friends.tsx` in this iteration (backend `GET /friends/` already returns `UserRead.picture` for future use).
-- No automatic overwriting of a user's custom profile picture by Google Sign-In on subsequent logins.
+- No automatic overwriting of a user's custom uploaded profile picture by Google Sign-In on subsequent logins (Google OAuth `picture` is only used when no custom profile picture is set).
 
 ---
 
@@ -40,6 +40,7 @@
    - On **Outgoing (`Wychodzące`)**, each reminder card displays the recipient's `<UserAvatar />` alongside `To: <name>` / `Do: <name>`.
 7. **Archive a Completed Incoming Reminder:** On **Incoming**, once a reminder's status is `Completed`, an **Archive** (`Archiwizuj`) button appears in the card's action row. Tapping it sends `DELETE /reminders/{id}`, cancels any residual local notifications for `id`, and removes the reminder from the list. Active (`Created`) incoming reminders continue showing only the **Mark Completed** action (and backend enforces `403` if a recipient attempts to delete a `Created` reminder).
 8. **Cross-device sync:** Uploading or removing a profile picture on Android or Web immediately persists in PostgreSQL and is reflected on both `GET /auth/me` and `GET /reminders/` (`creator` / `recipient`) across platforms.
+9. **Google Sign-In profile picture fallback:** When a user signs in with Google (`POST /auth/login`) and has no custom uploaded profile picture set, the backend populates `user.picture` from their verified Google OAuth `picture` claim if available so `GET /auth/me` and `<UserAvatar />` display their Google avatar automatically. If the user already has a custom uploaded profile picture set, Google Sign-In preserves it and does not overwrite it. If neither a custom photo nor a Google `picture` claim is available, `<UserAvatar />` falls back to the initial-letter placeholder.
 
 ---
 
@@ -58,6 +59,7 @@
 - **`REQ-010-11` (Reminder User Summaries — Backend Zero-N+1 Enrichment):** WHEN the backend returns reminders from `GET /reminders/`, `POST /reminders/`, or `PUT /reminders/{reminder_id}`, each `ReminderRead` SHALL include optional backward-compatible `creator: Optional[ReminderUserSummary]` and `recipient: Optional[ReminderUserSummary]` objects (`id`, `username`, `full_name`, `picture`); AND `GET /reminders/` SHALL batch-load all referenced users in a single `SELECT ... WHERE User.id.in_(...)` query (zero N+1 queries).
 - **`REQ-010-12` (Reminder Sender/Recipient Avatar Display — Frontend):** WHILE viewing `app/(tabs)/index.tsx`, each card in the **Incoming** (`received`) tab SHALL display the sender's `<UserAvatar />` and localized `reminders.from` + display name (`full_name`, else `@username`, else `reminders.unknownUser`), AND each card in the **Outgoing** (`sent`) tab SHALL display the recipient's `<UserAvatar />` and localized `reminders.to` + display name, using single-line truncation (`numberOfLines={1}`) so cards remain uncluttered on `360×780 dp` screens.
 - **`REQ-010-13` (Archive Completed Incoming Reminders — Backend & Frontend):** WHEN a user calls `DELETE /reminders/{reminder_id}`, the backend SHALL allow deletion (`200 {"ok": true}`) IF `reminder.creator_id == current_user.id` (for any status) OR IF `reminder.recipient_id == current_user.id AND reminder.status == ReminderStatus.Completed`, and SHALL reject with HTTP `403 Forbidden` if a recipient attempts to delete a `Created` reminder or if an unrelated user attempts deletion; AND on `app/(tabs)/index.tsx`, **Incoming** cards with `status === 'Completed'` SHALL display an **Archive** action button (`reminders.archive`) that calls `DELETE /reminders/{id}`, cancels any scheduled local notifications for that `id`, and refreshes the list, while **Outgoing** cards retain their existing delete button.
+- **`REQ-010-14` (Google Profile Picture Fallback):** WHEN a user signs in with Google (`POST /auth/login`) and has no custom uploaded profile picture set, the backend SHALL take their Google profile picture from the verified Google OAuth `picture` claim if available (returning it via `GET /auth/me` for `<UserAvatar />` rendering); IF the user already has a custom uploaded profile picture set, Google Sign-In SHALL preserve the custom photo without overwriting it; AND IF neither a custom photo nor a Google `picture` claim is available, the app SHALL fall back to the initial-letter placeholder.
 
 ---
 
@@ -82,6 +84,9 @@
 | User taps **Cancel** or dismisses OS picker/camera | FE (Android & Web) | No API call, no error banner, avatar unchanged | `REQ-010-08` |
 | Camera permission denied on Android | FE (Android) | No crash, alert + inline error shown, avatar unchanged | `REQ-010-08` |
 | Web user taps avatar | FE (Web) | Modal shows **Choose from gallery**, optional **Remove photo**, **Cancel** (**Take photo** hidden) | `REQ-010-01` |
+| Google Sign-In with Google `picture` claim & no custom photo | BE & FE | `user.picture` set from Google `picture` claim; `<UserAvatar />` renders Google photo | `REQ-010-14` |
+| Google Sign-In with existing custom uploaded photo | BE & FE | Custom photo preserved; Google `picture` does not overwrite | `REQ-010-07`, `REQ-010-14` |
+| Google Sign-In with no Google `picture` claim & no custom photo | BE & FE | `user.picture` remains `null`; `<UserAvatar />` renders initial-letter placeholder | `REQ-010-14` |
 
 ### Truth Table 2 — Reminder Delete / Archive Authorization (`DELETE /reminders/{id}`)
 
@@ -102,6 +107,7 @@
 
 - **`PUT /auth/me/picture`** (`Authorization: Bearer <token>`, `ProfilePictureUpdate { picture: string | null }` -> `200 UserRead` | `401` | `422`)
 - **`DELETE /auth/me/picture`** (`Authorization: Bearer <token>` -> `200 UserRead` with `picture: null` | `401`)
+- **`POST /auth/login` (Google OAuth `picture` fallback):** Uses the verified Google ID token `picture` claim to populate `user.picture` when available and no custom uploaded picture is set; preserves existing custom uploaded photos.
 
 ### Enriched Reminders & Archive Endpoints (`app/reminders/router.py` & `models.py`)
 
@@ -185,11 +191,12 @@
 
 ## Verification Checklist
 
-- [ ] All EARS requirements (`REQ-010-01`..`REQ-010-13`) and both truth tables verified.
+- [ ] All EARS requirements (`REQ-010-01`..`REQ-010-14`) and both truth tables verified.
+- [ ] Google Sign-In takes the Google OAuth `picture` claim when available and no custom photo is set, preserves custom uploaded photos across logins, and falls back to initials when neither is available.
 - [ ] Backend `pytest` suite passes for `/auth/me/picture` (PUT/DELETE/validation/auth) and `/reminders/` (batch-enriched `creator`/`recipient` summaries + recipient delete Completed `200` / Created `403`).
-- [ ] Frontend Node `node:test` unit suite (`utils/__tests__/profilePicture.test.ts`) passes.
-- [ ] `i18n/en.json` and `i18n/pl.json` have matching non-empty `profile.*` and `reminders.*` keys.
-- [ ] `npx tsc --noEmit`, `npm run lint`, and `npx expo export -c --platform web` all exit `0`.
-- [ ] Merged Android manifest contains zero `READ_CONTACTS` and zero `RECORD_AUDIO`.
+- [x] Frontend Node `node:test` unit suite (`utils/__tests__/profilePicture.test.ts`) passes.
+- [x] `i18n/en.json` and `i18n/pl.json` have matching non-empty `profile.*` and `reminders.*` keys.
+- [x] `npx tsc --noEmit`, `npm run lint`, and `npx expo export -c --platform web` all exit `0`.
+- [x] Merged Android manifest contains zero `READ_CONTACTS` and zero `RECORD_AUDIO`.
 - [ ] Backend deployed to Cloud Run (`remindanyone`, `us-central1`) and live `/auth/me/picture` + `/reminders/` verified.
 - [ ] Dual-emulator QA (`pixel_34` `411×914 dp` + `galaxy_s25_34` `360×780 dp`) visually verified in Light & Dark themes (Profile photo sheet + Reminder avatars + Archive Completed button) with zero `FATAL EXCEPTION` / `ReactNativeJS.*Error`.
