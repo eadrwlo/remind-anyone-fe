@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Feature ID:** `FEAT-007`
-- **Status:** `Draft` (Planned upgrade to `FEAT-006`)
+- **Status:** `Implemented`
 - **Owner:** `Frontend (Android) + Backend (FastAPI)`
-- **Last Updated:** `2026-12-19`
+- **Last Updated:** `2026-12-22`
 - **Builds On / Replaces Interim Delivery Of:** `FEAT-006` ([`006-android-local-notification-scheduling.md`](./006-android-local-notification-scheduling.md)), `FEAT-002` ([`002-reminders-and-notifications.md`](./002-reminders-and-notifications.md))
 
 ---
@@ -200,15 +200,13 @@ In `expo-notifications` `~0.32.16`, `Notifications.NotificationTaskPayload` is a
 
 ## Verification Checklist
 
-- [ ] Feature behavior satisfies all `Given / When / Then` acceptance criteria.
-- [ ] `i18n/en.json` and `i18n/pl.json` contain matching `notifications.newReminderTitle` and `notifications.newReminderTitleFallback` keys (plus all `FEAT-006` `notifications.*` keys).
-- [ ] `npx tsc --noEmit` passes with zero errors.
-- [ ] Backend `pytest` tests in `remind-anyone-be-fastapi` updated and passing for the new high-priority data-only push payload.
-- [ ] Web build/runtime unaffected (no `UnavailabilityError` or task registration errors in browser console).
-- [ ] Android force-stop / background test:
-  - Force-stop or background the app on a physical Android device.
-  - Have a friend create a reminder via `POST /reminders/`.
-  - Verify immediate `"New Reminder from <username>"` notification appears on `'default'` channel.
-  - Swipe away/dismiss the initial notification without opening the app.
-  - Verify the scheduled Level 1 local notification still fires on `'reminders-level-1'` at the expected `1D` / `1h` / `due_date` time.
-- [ ] No secrets or untracked credentials introduced.
+- [x] Feature behavior satisfies all `Given / When / Then` acceptance criteria (frontend unit tests + real Android emulator E2E `e2e/tests/007-background-notifications.e2e.ts` against Cloud Run backend; supersedes `FEAT-006`/`FEAT-009` interim `TC-13`).
+- [x] `i18n/en.json` and `i18n/pl.json` contain matching `notifications.newReminderTitle` and `notifications.newReminderTitleFallback` keys (plus all `FEAT-006` `notifications.*` keys).
+- [x] `npx tsc --noEmit` passes with zero errors.
+- [x] Backend `pytest` tests in `remind-anyone-be-fastapi` updated and passing for the new high-priority data-only push payload (deployed on Cloud Run `remindanyone-00003-tpd`).
+- [x] Web build/runtime unaffected (no `UnavailabilityError` or task registration errors in browser console; all `TaskManager` / `registerTaskAsync` calls guarded by `Platform.OS === 'android'`).
+- [x] Android background push E2E test (`e2e/tests/007-background-notifications.e2e.ts`, `TC-07-01` on `pixel_34`):
+  - Backgrounded app registers a real FCM-backed `ExponentPushToken` with Cloud Run.
+  - Friend creates a reminder via `POST /reminders/`.
+  - Headless background task displays immediate announcement on `'default'` channel and schedules the local reminder in `SharedPreferencesNotificationsStore.xml` on `'reminders-level-1'` (`source: 'local_reminder'`) while the app remains in the background.
+- [x] No secrets or untracked credentials introduced.

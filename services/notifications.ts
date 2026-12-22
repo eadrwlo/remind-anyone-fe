@@ -51,7 +51,7 @@ export async function registerForPushNotificationsAsync() {
         await ensureReminderNotificationChannelsAsync();
     }
 
-    if (Device.isDevice) {
+    if (Platform.OS === 'android' || Device.isDevice) {
         const { status: existingStatus } = await Notifications.getPermissionsAsync();
         let finalStatus = existingStatus;
         if (existingStatus !== 'granted') {

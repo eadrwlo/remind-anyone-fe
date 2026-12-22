@@ -344,6 +344,8 @@ describe('EN and PL notifications i18n parity', () => {
       'channelNameHigh',
       'localTitle',
       'localBodyDue',
+      'newReminderTitle',
+      'newReminderTitleFallback',
     ];
 
     assert.ok(enJson.notifications);

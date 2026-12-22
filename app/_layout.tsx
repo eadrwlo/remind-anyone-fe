@@ -14,6 +14,8 @@ import '../i18n';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemePreferenceProvider, useAppTheme } from '@/context/ThemeContext';
+// Top-level import ensures TaskManager.defineTask runs before React mounts on Android.
+import { registerBackgroundNotificationTaskAsync } from '@/services/backgroundNotifications';
 import {
   handleIncomingPushNotificationAsync,
   registerForPushNotificationsAsync,
@@ -87,6 +89,7 @@ function RootLayoutNav() {
 
     if (Platform.OS !== 'android') return;
 
+    void registerBackgroundNotificationTaskAsync();
     void syncIncomingReminderNotificationsAsync(user.id);
 
     const lastResponse = Notifications.getLastNotificationResponse();

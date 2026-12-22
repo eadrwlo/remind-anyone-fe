@@ -9,7 +9,6 @@ import {
   getLogcat,
   getNotificationChannelsDump,
   getScheduledStoreXml,
-  isAppInForeground,
   isEmulatorReady,
   launchApp,
   pmClear,
@@ -342,41 +341,8 @@ describe('FEAT-006 Android local notifications', { concurrency: 1 }, () => {
     assert.ok(findEntry(reminder48hId), 'TC-03 reminder should remain scheduled');
   });
 
-  it('TC-13: backgrounded app does not schedule local notification or come to foreground', async () => {
-    try {
-      sendAppToBackground();
-      await sleep(2000);
-      assert.equal(
-        isAppInForeground(),
-        false,
-        'App should be in background before creating reminder',
-      );
-
-      const dueDate = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
-      const reminder = await api.createReminder(senderToken, {
-        title: 'TC13 Background No Schedule',
-        due_date: dueDate,
-        severity: 'Low',
-        recipient_id: testUserId,
-      });
-
-      await sleep(5000);
-
-      assert.equal(
-        isAppInForeground(),
-        false,
-        'App should remain in background after reminder creation',
-      );
-      assert.equal(
-        findEntry(reminder.id),
-        undefined,
-        `Backgrounded app should not schedule local notification for reminder-${reminder.id}`,
-      );
-    } finally {
-      launchApp();
-      await sleep(2000);
-    }
-  });
+  // Note: FEAT-006 interim TC-13 (backgrounded app does not schedule) was superseded by
+  // FEAT-007 headless background push scheduling in e2e/tests/007-background-notifications.e2e.ts.
 
   it('TC-11: sign-out removes all reminder notifications', async () => {
     assert.ok(findEntry(reminder48hId), 'TC-03 reminder should be scheduled');

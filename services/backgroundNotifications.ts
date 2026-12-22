@@ -1,0 +1,100 @@
+import * as Notifications from 'expo-notifications';
+import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
+
+import i18n from '../i18n';
+import {
+  PUSH_ANNOUNCEMENT_SOURCE,
+  parseBackgroundNotificationPayload,
+} from '../utils/backgroundNotificationPayload';
+import * as Storage from '../utils/storage';
+import api from './api';
+import {
+  cancelReminderNotificationAsync,
+  scheduleReminderNotificationAsync,
+  syncIncomingReminderNotificationsAsync,
+} from './notifications';
+
+export const BACKGROUND_NOTIFICATION_TASK = 'REMIND_ANYONE_BACKGROUND_NOTIFICATION_TASK';
+
+if (Platform.OS === 'android') {
+  TaskManager.defineTask<Notifications.NotificationTaskPayload>(
+    BACKGROUND_NOTIFICATION_TASK,
+    async ({ data, error }) => {
+      if (Platform.OS !== 'android') return;
+
+      try {
+        if (error || !data) {
+          if (error) {
+            console.error('Background notification task error:', error);
+          }
+          return;
+        }
+
+        const parsed = parseBackgroundNotificationPayload(data);
+
+        switch (parsed.kind) {
+          case 'ignore':
+            return;
+
+          case 'delete':
+            await cancelReminderNotificationAsync(parsed.reminderId);
+            return;
+
+          case 'upsert': {
+            if (parsed.reminder.status === 'Completed') {
+              await cancelReminderNotificationAsync(parsed.reminder.id);
+              return;
+            }
+
+            if (parsed.announce) {
+              const { status } = await Notifications.getPermissionsAsync();
+              if (status === 'granted') {
+                const title = parsed.creatorUsername
+                  ? i18n.t('notifications.newReminderTitle', { username: parsed.creatorUsername })
+                  : i18n.t('notifications.newReminderTitleFallback');
+
+                await Notifications.scheduleNotificationAsync({
+                  content: {
+                    title,
+                    body: parsed.reminder.title,
+                    sound: 'default',
+                    data: {
+                      reminderId: parsed.reminder.id,
+                      source: PUSH_ANNOUNCEMENT_SOURCE,
+                    },
+                  },
+                  trigger: { channelId: 'default' },
+                });
+              }
+            }
+
+            await scheduleReminderNotificationAsync(parsed.reminder);
+            return;
+          }
+
+          case 'sync_fallback': {
+            const token = await Storage.getItem('token');
+            if (!token) return;
+
+            const me = await api.get<{ id: number }>('/auth/me');
+            await syncIncomingReminderNotificationsAsync(me.data.id);
+            return;
+          }
+        }
+      } catch (taskError) {
+        console.error('Failed to process background notification task:', taskError);
+      }
+    },
+  );
+}
+
+export async function registerBackgroundNotificationTaskAsync(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+
+  try {
+    await Notifications.registerTaskAsync(BACKGROUND_NOTIFICATION_TASK);
+  } catch (error) {
+    console.error('Failed to register background notification task:', error);
+  }
+}

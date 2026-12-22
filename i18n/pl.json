@@ -133,6 +133,8 @@
     "channelNameMedium": "Przypomnienia średniego priorytetu",
     "channelNameHigh": "Przypomnienia wysokiego priorytetu",
     "localTitle": "Przypomnienie: {{title}}",
-    "localBodyDue": "Termin: {{time}}"
+    "localBodyDue": "Termin: {{time}}",
+    "newReminderTitle": "Nowe przypomnienie od {{username}}",
+    "newReminderTitleFallback": "Nowe przypomnienie"
   }
 }

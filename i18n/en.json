@@ -133,6 +133,8 @@
     "channelNameMedium": "Medium Priority Reminders",
     "channelNameHigh": "High Priority Reminders",
     "localTitle": "Reminder: {{title}}",
-    "localBodyDue": "Due: {{time}}"
+    "localBodyDue": "Due: {{time}}",
+    "newReminderTitle": "New Reminder from {{username}}",
+    "newReminderTitleFallback": "New Reminder"
   }
 }

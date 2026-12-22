@@ -115,7 +115,7 @@ publish-internal: bump-version build-prod-local submit-internal
 test-unit:
 	npx tsc --noEmit
 	npm run lint
-	node --test utils/__tests__/notificationSchedule.test.ts
+	node --test utils/__tests__/*.test.ts
 
 # One-time Maestro CLI install (no sudo; uses preinstalled Java 21)
 install-maestro:
