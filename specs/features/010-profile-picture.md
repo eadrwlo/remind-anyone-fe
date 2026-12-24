@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Feature ID:** `FEAT-010`
-- **Status:** `Implemented (Frontend; Backend Google fallback pending)`
+- **Status:** `Implemented`
 - **Owner:** `Frontend (Android + Web) + Backend (FastAPI)`
 - **Last Updated:** `2026-12-22`
 - **Related Specs:** [`001-auth-and-onboarding.md`](./001-auth-and-onboarding.md), [`002-reminders-and-notifications.md`](./002-reminders-and-notifications.md), [`004-theming-and-i18n.md`](./004-theming-and-i18n.md), [`005-legal-and-compliance.md`](./005-legal-and-compliance.md), [`CONSTITUTION.md`](../CONSTITUTION.md), [`STYLE-RULES.md`](../../STYLE-RULES.md)
