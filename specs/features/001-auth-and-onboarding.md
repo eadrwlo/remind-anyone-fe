@@ -16,7 +16,11 @@ Handles onboarding on the Welcome screen, Google Sign-In on Web and Android/nati
 ## API Endpoints & Data Contracts
 - `POST /auth/login`
   - Request body: `{ id_token: string }`
-  - Response: `{ access_token: string }`
+  - Response: `{ access_token: string, token_type: "bearer" }`
+  - Access tokens are issued with a 30-day expiry (`ACCESS_TOKEN_EXPIRE_MINUTES = 43200`) to support persistent mobile sessions.
+- `POST /auth/refresh`
+  - Headers: `Authorization: Bearer <token>` (valid, non-expired token)
+  - Response: `{ access_token: string, token_type: "bearer" }` (issues a fresh 30-day JWT for sliding sessions; returns `401` if unauthenticated or expired)
 - `GET /auth/me`
   - Headers: `Authorization: Bearer <token>` (attached automatically by `services/api.ts` request interceptor from `Storage.getItem('token')`)
   - Response (`User`): `{ id: number, email: string, username: string, full_name?: string, picture?: string }`
@@ -83,13 +87,19 @@ Handles onboarding on the Welcome screen, Google Sign-In on Web and Android/nati
 - **When** the user taps `login.learnMore`
 - **Then** the app navigates to `/(auth)/welcome?tab=about` so the 3-card capability deck tab opens directly.
 
-### 5. Session Exchange, Hydration & Sign-Out (`context/AuthContext.tsx`)
+### 5. Session Exchange, Hydration, Sliding Refresh & Sign-Out (`context/AuthContext.tsx`, `services/api.ts`)
 - **Given** `signIn(idToken)` is called
 - **When** `POST /auth/login` succeeds with `{ access_token }`
 - **Then** `access_token` is persisted under key `'token'` in `Storage`, `GET /auth/me` is called, `user` state is set, and the login screen / auth guard redirects to `/(tabs)`.
 - **Given** the app starts with a persisted `'token'` in `Storage`
 - **When** `loadUser()` runs on mount
-- **Then** `GET /auth/me` is called to hydrate `user`; if the request fails, `'token'` is deleted from `Storage`.
+- **Then** `GET /auth/me` is called to hydrate `user`:
+  - If `GET /auth/me` succeeds, `user` is set and a best-effort background `POST /auth/refresh` updates `'token'` in `Storage` so active sessions roll forward without forcing re-login.
+  - If `GET /auth/me` fails with `401 Unauthorized`, `'token'` is deleted from `Storage`.
+  - If `GET /auth/me` fails with a non-`401` error (e.g., transient network/offline or `5xx`), `'token'` is preserved in `Storage`.
+- **Given** an authenticated user makes any API request (excluding `/auth/login` and `/auth/token`) while the app is open
+- **When** the backend responds with `401 Unauthorized`
+- **Then** the Axios response interceptor in `services/api.ts` triggers the registered unauthorized handler (deduplicated across concurrent `401` responses), which clears `'token'` from `Storage`, cancels scheduled reminder notifications, sets `user` to `null`, and lets the auth guard redirect to `/(auth)/welcome` instead of failing silently.
 - **Given** an authenticated user taps Sign Out on `app/(tabs)/profile.tsx`
 - **When** `signOut()` executes
 - **Then** `'token'` is deleted from `Storage`, `user` is set to `null`, and the auth guard redirects to `/(auth)/welcome`.

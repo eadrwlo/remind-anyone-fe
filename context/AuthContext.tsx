@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import api from '../services/api';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import axios from 'axios';
+import api, { setUnauthorizedHandler } from '../services/api';
 import { cancelAllReminderNotificationsAsync } from '../services/notifications';
 import * as Storage from '../utils/storage';
 
@@ -28,6 +29,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
+    const signOut = useCallback(async () => {
+        try {
+            await cancelAllReminderNotificationsAsync();
+            await Storage.deleteItem('token');
+            setUser(null);
+        } catch (e) {
+            console.error('Sign out failed', e);
+        }
+    }, []);
+
+    useEffect(() => {
+        setUnauthorizedHandler(signOut);
+        return () => {
+            setUnauthorizedHandler(null);
+        };
+    }, [signOut]);
+
     useEffect(() => {
         loadUser();
     }, []);
@@ -39,11 +57,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 // Token exists, fetch user details
                 const response = await api.get('/auth/me');
                 setUser(response.data);
+
+                // Opportunistically roll the session forward in the background
+                void api
+                    .post<{ access_token?: string }>('/auth/refresh')
+                    .then(async (refreshResponse) => {
+                        const freshToken = refreshResponse.data?.access_token;
+                        if (freshToken) {
+                            await Storage.setItem('token', freshToken);
+                        }
+                    })
+                    .catch(() => {
+                        // Best-effort refresh; ignore errors (e.g. older backend without /auth/refresh)
+                    });
             }
         } catch (e) {
             console.log('Failed to load user', e);
-            // If valid token check fails, clear it
-            await Storage.deleteItem('token');
+            if (axios.isAxiosError(e) && e.response?.status === 401) {
+                await Storage.deleteItem('token');
+            }
         } finally {
             setIsLoading(false);
         }
@@ -67,16 +99,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             throw e;
         } finally {
             setIsLoading(false);
-        }
-    };
-
-    const signOut = async () => {
-        try {
-            await cancelAllReminderNotificationsAsync();
-            await Storage.deleteItem('token');
-            setUser(null);
-        } catch (e) {
-            console.error('Sign out failed', e);
         }
     };
 
