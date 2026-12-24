@@ -11,7 +11,10 @@ import { emitRemindersRefresh } from '../utils/reminderEvents';
 import * as Storage from '../utils/storage';
 import api from './api';
 import {
+  HIGH_REMINDER_COLOR,
   cancelReminderNotificationAsync,
+  ensureReminderNotificationChannelsAsync,
+  getReminderChannelId,
   scheduleReminderNotificationAsync,
   syncIncomingReminderNotificationsAsync,
 } from './notifications';
@@ -53,21 +56,26 @@ if (Platform.OS === 'android') {
             if (parsed.announce) {
               const { status } = await Notifications.getPermissionsAsync();
               if (status === 'granted') {
+                await ensureReminderNotificationChannelsAsync();
+
                 const title = parsed.creatorUsername
                   ? i18n.t('notifications.newReminderTitle', { username: parsed.creatorUsername })
                   : i18n.t('notifications.newReminderTitleFallback');
+                const isHigh = parsed.reminder.severity === 'High';
 
                 await Notifications.scheduleNotificationAsync({
                   content: {
                     title,
                     body: parsed.reminder.title,
                     sound: 'default',
+                    ...(isHigh ? { color: HIGH_REMINDER_COLOR } : {}),
                     data: {
                       reminderId: parsed.reminder.id,
+                      severity: parsed.reminder.severity,
                       source: PUSH_ANNOUNCEMENT_SOURCE,
                     },
                   },
-                  trigger: { channelId: 'default' },
+                  trigger: { channelId: isHigh ? getReminderChannelId(parsed.reminder.severity) : 'default' },
                 });
               }
             }

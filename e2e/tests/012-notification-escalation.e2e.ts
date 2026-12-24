@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import {
+  APP_PACKAGE,
   assertMetroReachable,
   ensureEmulatorReady,
   getNotificationChannelsDump,
+  getPostedNotificationsDump,
   getScheduledStoreXml,
   isEmulatorReady,
   pmClear,
@@ -13,11 +15,13 @@ import {
 } from '../helpers/adb.ts';
 import { createE2eApiClient } from '../helpers/api.ts';
 import {
+  assertAllChannelNotificationsStyled,
   assertChannelAbsent,
   assertChannelConfig,
   assertPostedHighNotificationStyling,
   assertPostedNotificationCategory,
   assertScheduledEntryHasColor,
+  extractPostedNotificationRecords,
   parseScheduledReminderEntries,
   pollForPostedNotification,
   type DecodedScheduledReminder,
@@ -60,6 +64,36 @@ function assertTriggerApprox(
     Math.abs(actual - expected) <= 2000,
     `${message}: expected ${expected} ±2000ms, got ${actual}`,
   );
+}
+
+function assertHighAnnouncementsAndChannelStyled(
+  dump: string,
+  highTitles: readonly string[],
+): void {
+  const appRecords = extractPostedNotificationRecords(dump, {
+    packageName: APP_PACKAGE,
+  });
+  const highAnnouncements = appRecords.filter(
+    (record) =>
+      record.includes('New Reminder') &&
+      highTitles.some((title) => record.includes(title)),
+  );
+
+  for (const announcement of highAnnouncements) {
+    assert.ok(
+      /\bchannel=reminders-level-3-v2(?![A-Za-z0-9_-])|\bmId='reminders-level-3-v2'/.test(
+        announcement,
+      ),
+      `High push announcement was not posted on channel "reminders-level-3-v2": ${announcement.split('\n', 1)[0] ?? announcement}`,
+    );
+  }
+
+  assertAllChannelNotificationsStyled(dump, {
+    channelId: 'reminders-level-3-v2',
+    packageName: APP_PACKAGE,
+    category: 'reminder',
+    colorHex: '0xffff1744',
+  });
 }
 
 async function waitForStore(
@@ -193,6 +227,19 @@ describe('FEAT-012 High-priority Android notification escalation', { concurrency
       overdueEntry.rawText.includes("You didn't do:"),
       `Expected High overdue5m title to include "You didn't do:", got rawText snippet: ${overdueEntry.rawText.slice(0, 200)}`,
     );
+
+    const postedDump = getPostedNotificationsDump();
+    const highChannelRecords = extractPostedNotificationRecords(postedDump, {
+      packageName: APP_PACKAGE,
+      channelId: 'reminders-level-3-v2',
+    });
+    const highAnnouncements = extractPostedNotificationRecords(postedDump, {
+      packageName: APP_PACKAGE,
+      textIncludes: 'TC12 High +2h',
+    }).filter((record) => record.includes('New Reminder'));
+    if (highChannelRecords.length > 0 || highAnnouncements.length > 0) {
+      assertHighAnnouncementsAndChannelStyled(postedDump, ['TC12 High +2h']);
+    }
   });
 
   it('TC-12-03: +2h Low reminder schedules 1h and overdue5m on reminders-level-1 with overdue copy', async () => {
@@ -309,5 +356,10 @@ describe('FEAT-012 High-priority Android notification escalation', { concurrency
       titleIncludes: 'TC12 Live Category',
       channelId: 'reminders-level-3-v2',
     });
+
+    assertHighAnnouncementsAndChannelStyled(dump, [
+      'TC12 High +2h',
+      'TC12 Live Category',
+    ]);
   });
 });

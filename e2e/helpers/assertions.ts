@@ -258,6 +258,77 @@ export function assertChannelAbsent(dump: string, channelId: string): void {
   );
 }
 
+const DUMP_SECTION_BOUNDARY_REGEX =
+  /\n\s{0,2}(?:Snoozed notifications:|Notification listeners:|Notification assistants:|Ranking Config:|mRanking|Zen Mode:|ZenMode|Aggregated Stats:|Historical Notifications:|Recent notifications:|Notification History|AppSettings:|mArchive\b|GroupHelper|mConditionProviders)/i;
+
+function trimTrailingDumpSections(chunk: string): string {
+  const boundaryMatch = DUMP_SECTION_BOUNDARY_REGEX.exec(chunk);
+  return boundaryMatch ? chunk.slice(0, boundaryMatch.index) : chunk;
+}
+
+function sliceActiveNotificationList(dump: string): string {
+  const listStartMatch = /(?:^|\n)\s{0,2}Notification List:\s*\n/.exec(dump);
+  if (!listStartMatch) {
+    return dump;
+  }
+  return trimTrailingDumpSections(
+    dump.slice(listStartMatch.index + listStartMatch[0].length),
+  );
+}
+
+function recordMatchesChannel(chunk: string, channelId: string): boolean {
+  const escaped = escapeRegExp(channelId);
+  return new RegExp(
+    `(?:\\bchannel=${escaped}(?![A-Za-z0-9_-])|\\bmId='${escaped}')`,
+  ).test(chunk);
+}
+
+function summarizeNotificationRecord(chunk: string): string {
+  const header = chunk.split('\n', 1)[0]?.trim() ?? 'NotificationRecord';
+  const titleMatch = /android\.title=String\s*\(([^)]*)\)/.exec(chunk);
+  const textMatch = /android\.text=String\s*\(([^)]*)\)/.exec(chunk);
+  const parts = [header];
+  if (titleMatch?.[1]) parts.push(`title="${titleMatch[1]}"`);
+  if (textMatch?.[1]) parts.push(`text="${textMatch[1]}"`);
+  return parts.join(' ');
+}
+
+export function extractPostedNotificationRecords(
+  dump: string,
+  opts?: {
+    packageName?: string;
+    channelId?: string;
+    textIncludes?: string;
+  },
+): string[] {
+  const activeSection = sliceActiveNotificationList(dump);
+  const records = activeSection
+    .split(/(?=NotificationRecord\()/)
+    .filter((chunk) => chunk.startsWith('NotificationRecord('))
+    .map(trimTrailingDumpSections);
+
+  return records.filter((chunk) => {
+    if (
+      opts?.packageName !== undefined &&
+      !new RegExp(
+        `\\bpkg=${escapeRegExp(opts.packageName)}(?![A-Za-z0-9_.-])`,
+      ).test(chunk)
+    ) {
+      return false;
+    }
+    if (
+      opts?.channelId !== undefined &&
+      !recordMatchesChannel(chunk, opts.channelId)
+    ) {
+      return false;
+    }
+    if (opts?.textIncludes !== undefined && !chunk.includes(opts.textIncludes)) {
+      return false;
+    }
+    return true;
+  });
+}
+
 function findPostedNotificationRecords(
   dump: string,
   opts: {
@@ -265,18 +336,16 @@ function findPostedNotificationRecords(
     channelId?: string;
   },
 ): string[] {
-  const recordChunks = dump.split(/(?=NotificationRecord\()/);
-  const matchingRecords = recordChunks.filter(
-    (chunk) =>
-      chunk.startsWith('NotificationRecord(') &&
-      chunk.includes(opts.titleIncludes) &&
-      (opts.channelId === undefined || chunk.includes(opts.channelId)),
-  );
+  const matchingRecords = extractPostedNotificationRecords(dump, {
+    channelId: opts.channelId,
+    textIncludes: opts.titleIncludes,
+  });
 
   const targets =
     matchingRecords.length > 0
       ? matchingRecords
-      : dump.includes(opts.titleIncludes) &&
+      : !dump.includes('NotificationRecord(') &&
+          dump.includes(opts.titleIncludes) &&
           (opts.channelId === undefined || dump.includes(opts.channelId))
         ? [dump]
         : [];
@@ -309,6 +378,44 @@ export function assertPostedNotificationCategory(
   );
 }
 
+function getMissingHighStylingFields(
+  chunk: string,
+  opts: {
+    colorHex: string;
+    category?: string;
+  },
+): string[] {
+  const colorRegex = new RegExp(
+    `color=${escapeRegExp(opts.colorHex)}(?![0-9a-f])`,
+    'i',
+  );
+  const customViewRegex =
+    /DecoratedCustomViewStyle|\b(?:contentView|bigContentView)=(?!null\b)\S+/;
+  const largeIconRegex =
+    /(?:android\.largeIcon|mLargeIcon)\s*=\s*(?!null\b)\S+/;
+
+  const missing: string[] = [];
+  if (!colorRegex.test(chunk)) {
+    missing.push(`color=${opts.colorHex}`);
+  }
+  if (!customViewRegex.test(chunk)) {
+    missing.push('DecoratedCustomViewStyle/contentView/bigContentView');
+  }
+  if (!largeIconRegex.test(chunk)) {
+    missing.push('android.largeIcon/mLargeIcon');
+  }
+  if (opts.category !== undefined) {
+    const categoryRegex = new RegExp(
+      `category=${escapeRegExp(opts.category)}(?![A-Za-z0-9_-])`,
+      'i',
+    );
+    if (!categoryRegex.test(chunk)) {
+      missing.push(`category=${opts.category}`);
+    }
+  }
+  return missing;
+}
+
 export function assertPostedHighNotificationStyling(
   dump: string,
   opts: {
@@ -319,39 +426,51 @@ export function assertPostedHighNotificationStyling(
 ): void {
   const targets = findPostedNotificationRecords(dump, opts);
   const colorHex = (opts.colorHex ?? '0xffff1744').toLowerCase();
-  const colorRegex = new RegExp(
-    `color=${escapeRegExp(colorHex)}(?![0-9a-f])`,
-    'i',
-  );
-  const customViewRegex =
-    /DecoratedCustomViewStyle|\b(?:contentView|bigContentView)=(?!null\b)\S+/;
-  const largeIconRegex =
-    /(?:android\.largeIcon|mLargeIcon)\s*=\s*(?!null\b)\S+/;
 
-  const matchingStyled = targets.filter(
-    (chunk) =>
-      colorRegex.test(chunk) &&
-      customViewRegex.test(chunk) &&
-      largeIconRegex.test(chunk),
-  );
-
-  if (matchingStyled.length === 0) {
-    assert.ok(
-      targets.some((chunk) => colorRegex.test(chunk)),
-      `Posted notification "${opts.titleIncludes}" did not include color=${colorHex}`,
-    );
-    assert.ok(
-      targets.some((chunk) => customViewRegex.test(chunk)),
-      `Posted notification "${opts.titleIncludes}" did not include DecoratedCustomViewStyle, contentView=, or bigContentView=`,
-    );
-    assert.ok(
-      targets.some((chunk) => largeIconRegex.test(chunk)),
-      `Posted notification "${opts.titleIncludes}" did not include android.largeIcon or mLargeIcon`,
-    );
-    assert.fail(
-      `Posted notification "${opts.titleIncludes}" did not satisfy all High styling checks on a single NotificationRecord`,
+  for (const chunk of targets) {
+    const missing = getMissingHighStylingFields(chunk, { colorHex });
+    assert.equal(
+      missing.length,
+      0,
+      `Posted notification "${opts.titleIncludes}" (${summarizeNotificationRecord(chunk)}) is missing High styling: ${missing.join(', ')}`,
     );
   }
+}
+
+export function assertAllChannelNotificationsStyled(
+  dump: string,
+  opts: {
+    channelId: string;
+    packageName?: string;
+    category?: string;
+    colorHex?: string;
+  },
+): number {
+  const records = extractPostedNotificationRecords(dump, {
+    channelId: opts.channelId,
+    packageName: opts.packageName,
+  });
+  assert.ok(
+    records.length > 0,
+    `Expected at least one active NotificationRecord on channel "${opts.channelId}" in dumpsys notification`,
+  );
+
+  const colorHex = (opts.colorHex ?? '0xffff1744').toLowerCase();
+  const category = opts.category ?? 'reminder';
+
+  for (const record of records) {
+    const missing = getMissingHighStylingFields(record, {
+      colorHex,
+      category,
+    });
+    assert.equal(
+      missing.length,
+      0,
+      `Active notification on "${opts.channelId}" (${summarizeNotificationRecord(record)}) is missing Neon Red / category styling: ${missing.join(', ')}`,
+    );
+  }
+
+  return records.length;
 }
 
 export async function pollForPostedNotification(opts: {
@@ -368,9 +487,13 @@ export async function pollForPostedNotification(opts: {
 
   for (;;) {
     const dump = readDump();
-    const titleMatch =
-      dump.includes(opts.titleIncludes) &&
-      (opts.channelId === undefined || dump.includes(opts.channelId));
+    const titleMatch = dump.includes('NotificationRecord(')
+      ? extractPostedNotificationRecords(dump, {
+          channelId: opts.channelId,
+          textIncludes: opts.titleIncludes,
+        }).length > 0
+      : dump.includes(opts.titleIncludes) &&
+        (opts.channelId === undefined || dump.includes(opts.channelId));
     if (titleMatch) return dump;
 
     const elapsed = Date.now() - startedAt;

@@ -107,7 +107,8 @@
     "send": "Send Reminder",
     "alertError": "Error",
     "alertFillFields": "Please fill all required fields",
-    "alertFailed": "Failed to create reminder"
+    "alertFailed": "Failed to create reminder",
+    "alertPastDate": "Due date and time must be in the future"
   },
   "theme": {
     "label": "Theme",

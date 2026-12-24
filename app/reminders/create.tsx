@@ -11,6 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { type ThemeColors } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
+import { isDueDateInFuture } from '@/utils/reminderValidation';
 
 interface Friend {
   id: number;
@@ -113,6 +114,11 @@ export default function CreateReminderScreen() {
       return;
     }
 
+    if (!isDueDateInFuture(date, new Date())) {
+      Alert.alert(t('createReminder.alertError'), t('createReminder.alertPastDate'));
+      return;
+    }
+
     try {
       setLoading(true);
       await api.post('/reminders/', {
@@ -135,6 +141,8 @@ export default function CreateReminderScreen() {
     const localDate = new Date(d.getTime() - tzOffset);
     return localDate.toISOString().slice(0, 16);
   };
+
+  const isPastDueDate = !isDueDateInFuture(date);
 
   return (
     <ThemedView style={styles.container}>
@@ -205,13 +213,14 @@ export default function CreateReminderScreen() {
             // @ts-ignore: React Native Web supports standard HTML input elements
             <input
               type="datetime-local"
+              min={toLocalISOString(new Date())}
               style={{
                 padding: '14px 18px',
                 borderRadius: radius.input,
                 border: 'none',
                 backgroundColor: colors.surface,
                 color: colors.text,
-                marginBottom: 18,
+                marginBottom: isPastDueDate ? 6 : 18,
                 fontSize: 15,
                 fontFamily: fonts.body,
                 width: '100%',
@@ -232,6 +241,7 @@ export default function CreateReminderScreen() {
                 style={[
                   styles.dateBtn,
                   { backgroundColor: colors.surface, borderRadius: radius.input },
+                  isPastDueDate && styles.dateBtnWithError,
                 ]}
               >
                 <ThemedText style={styles.dateBtnText}>{date.toLocaleString()}</ThemedText>
@@ -242,6 +252,7 @@ export default function CreateReminderScreen() {
                   testID="dateTimePicker"
                   value={date}
                   mode="date"
+                  minimumDate={new Date()}
                   is24Hour={true}
                   onChange={onChangeDate}
                 />
@@ -257,6 +268,15 @@ export default function CreateReminderScreen() {
                 />
               )}
             </View>
+          )}
+
+          {isPastDueDate && (
+            <ThemedText
+              testID="create-reminder-past-date-error"
+              style={[styles.pastDateError, { color: colors.danger, fontFamily: fonts.body }]}
+            >
+              {t('createReminder.alertPastDate')}
+            </ThemedText>
           )}
 
           <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
@@ -421,7 +441,14 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginBottom: 18,
   },
+  dateBtnWithError: {
+    marginBottom: 6,
+  },
   dateBtnText: {
     fontSize: 15,
+  },
+  pastDateError: {
+    fontSize: 13,
+    marginBottom: 14,
   },
 });

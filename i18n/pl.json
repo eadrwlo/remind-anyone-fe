@@ -107,7 +107,8 @@
     "send": "Wyślij Przypomnienie",
     "alertError": "Błąd",
     "alertFillFields": "Proszę wypełnić wszystkie pola",
-    "alertFailed": "Nie udało się utworzyć"
+    "alertFailed": "Nie udało się utworzyć",
+    "alertPastDate": "Data i czas przypomnienia muszą być w przyszłości"
   },
   "theme": {
     "label": "Motyw",
