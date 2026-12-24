@@ -33,11 +33,31 @@ export function assertMaestroInstalled(): string {
   return binary;
 }
 
+function resolveTargetDevice(): string | null {
+  const explicitDevice =
+    process.env.MAESTRO_DEVICE?.trim() || process.env.ANDROID_SERIAL?.trim();
+  if (explicitDevice) return explicitDevice;
+
+  try {
+    const serial = execFileSync('adb', ['-e', 'get-serialno'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (serial && serial !== 'unknown') return serial;
+  } catch {
+    // Fall back to Maestro's default device selection when no emulator serial is available.
+  }
+
+  return null;
+}
+
 export function runMaestroFlow(
   flowPath: string,
   env?: Record<string, string>,
 ): void {
   const binary = assertMaestroInstalled();
+  const deviceId = resolveTargetDevice();
+  const deviceArgs = deviceId ? ['--device', deviceId] : [];
   const envArgs: string[] = [];
   if (env) {
     for (const [key, value] of Object.entries(env)) {
@@ -45,7 +65,7 @@ export function runMaestroFlow(
     }
   }
 
-  execFileSync(binary, ['test', ...envArgs, flowPath], {
+  execFileSync(binary, ['test', ...deviceArgs, ...envArgs, flowPath], {
     stdio: 'inherit',
   });
 }

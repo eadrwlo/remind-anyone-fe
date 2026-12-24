@@ -86,7 +86,10 @@
     "tooLargeError": "Selected image is too large. Please choose a smaller photo.",
     "exactAlarmTitle": "Exact Reminder Timing",
     "exactAlarmDescription": "Allow Alarms & reminders so Android doesn't delay notifications while your phone is idle.",
-    "exactAlarmAction": "Open Alarm Settings"
+    "exactAlarmAction": "Open Alarm Settings",
+    "exactAlarmNotNow": "Not now",
+    "exactAlarmEnabled": "Enabled",
+    "exactAlarmDisabled": "Disabled"
   },
   "createReminder": {
     "title": "New Reminder",

@@ -1,8 +1,9 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { Linking, Platform } from 'react-native';
+import { Linking, NativeModules, Platform } from 'react-native';
 import api from './api';
 import i18n from '../i18n';
+import * as Storage from '../utils/storage';
 import {
     ReminderSeverity,
     SchedulableReminder,
@@ -337,3 +338,51 @@ async function sendTokenToBackend(token: string) {
         console.error('Failed to update device token on backend', error);
     }
 }
+
+export const EXACT_ALARM_PROMPTED_STORAGE_KEY = 'exact_alarm_prompted_v1';
+
+/** Reads Android's real AlarmManager.canScheduleExactAlarms() via ExactAlarmModule. */
+export async function canScheduleExactAlarmsAsync(): Promise<boolean> {
+    if (Platform.OS !== 'android') return true;
+    if (Number(Platform.Version) < 31) return true;
+
+    try {
+        const mod = NativeModules.ExactAlarmModule as
+            | { canScheduleExactAlarms?: () => Promise<boolean> }
+            | undefined;
+        if (typeof mod?.canScheduleExactAlarms === 'function') {
+            return Boolean(await mod.canScheduleExactAlarms());
+        }
+        return false;
+    } catch {
+        return false;
+    }
+}
+
+/** Returns true when the first-startup Android 12+ exact-alarm modal should appear. */
+export async function shouldPromptExactAlarmAsync(): Promise<boolean> {
+    if (Platform.OS !== 'android') return false;
+    if (Number(Platform.Version) < 31) return false;
+
+    try {
+        const { status } = await Notifications.getPermissionsAsync();
+        if (status !== 'granted') return false;
+
+        const alreadyGranted = await canScheduleExactAlarmsAsync();
+        if (alreadyGranted) return false;
+
+        const prompted = await Storage.getItem(EXACT_ALARM_PROMPTED_STORAGE_KEY);
+        return prompted !== '1';
+    } catch {
+        return false;
+    }
+}
+
+export async function markExactAlarmPromptedAsync(): Promise<void> {
+    try {
+        await Storage.setItem(EXACT_ALARM_PROMPTED_STORAGE_KEY, '1');
+    } catch (error) {
+        console.error('Failed to persist exact alarm prompt state', error);
+    }
+}
+

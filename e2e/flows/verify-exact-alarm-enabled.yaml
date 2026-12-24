@@ -1,0 +1,11 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-exact-alarm-status"
+    direction: DOWN
+- assertVisible:
+    id: "profile-exact-alarm-status"
+- assertVisible: "(Enabled|Włączone)"

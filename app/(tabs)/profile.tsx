@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   Platform,
   ScrollView,
   StyleSheet,
@@ -28,7 +29,10 @@ import {
   uploadProfilePictureAsync,
   type ProfilePictureSource,
 } from '@/services/profilePicture';
-import { openExactAlarmSettingsAsync } from '@/services/notifications';
+import {
+  canScheduleExactAlarmsAsync,
+  openExactAlarmSettingsAsync,
+} from '@/services/notifications';
 import { getWebPageUrl } from '@/utils/legalLinks';
 
 export default function ProfileScreen() {
@@ -40,6 +44,38 @@ export default function ProfileScreen() {
   const [sheetVisible, setSheetVisible] = useState(false);
   const [busyMode, setBusyMode] = useState<'uploading' | 'removing' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [exactAlarmEnabled, setExactAlarmEnabled] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+
+    let active = true;
+    const refresh = async () => {
+      try {
+        const enabled = await canScheduleExactAlarmsAsync();
+        if (active) {
+          setExactAlarmEnabled(enabled);
+        }
+      } catch {
+        // Keep the existing badge state if querying exact alarm permission fails.
+      }
+    };
+
+    void refresh();
+
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void refresh();
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
 
   const handlePick = async (source: ProfilePictureSource) => {
     if (busyMode !== null) {
@@ -274,9 +310,35 @@ export default function ProfileScreen() {
               },
             ]}
           >
-            <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
-              {t('profile.exactAlarmTitle')}
-            </ThemedText>
+            <View style={styles.exactAlarmHeader}>
+              <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
+                {t('profile.exactAlarmTitle')}
+              </ThemedText>
+              {exactAlarmEnabled !== null && (
+                <View
+                  testID="profile-exact-alarm-status"
+                  style={[
+                    styles.exactAlarmBadge,
+                    {
+                      backgroundColor: exactAlarmEnabled ? colors.success : colors.warning,
+                      borderRadius: radius.tag,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.exactAlarmBadgeText,
+                      {
+                        color: exactAlarmEnabled ? colors.paper : colors.warningText,
+                        fontFamily: fonts.bodyBold,
+                      },
+                    ]}
+                  >
+                    {t(exactAlarmEnabled ? 'profile.exactAlarmEnabled' : 'profile.exactAlarmDisabled')}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text
               style={[
                 styles.exactAlarmDescription,
@@ -443,6 +505,20 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 16,
     gap: 10,
+  },
+  exactAlarmHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  exactAlarmBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  exactAlarmBadgeText: {
+    fontSize: 12,
+    lineHeight: 16,
   },
   exactAlarmDescription: {
     fontSize: 14,

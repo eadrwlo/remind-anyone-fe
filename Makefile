@@ -109,7 +109,7 @@ submit-internal-eas:
 publish-internal: bump-version build-prod-local submit-internal
 
 # === Testing & E2E ===
-.PHONY: test-unit install-maestro test-e2e-local
+.PHONY: test-unit install-maestro test-e2e-local test-e2e-exact-alarm
 
 # Tier 1: static checks and pure Node unit tests (no emulator required)
 test-unit:
@@ -124,3 +124,7 @@ install-maestro:
 # Tier 2: Android emulator E2E suite (requires pixel_34 + EXPO_PUBLIC_E2E=true make start)
 test-e2e-local:
 	node --test e2e/tests/006-local-notifications.e2e.ts
+
+# Tier 2: FEAT-011 Android exact alarm prompt & scheduling E2E suite
+test-e2e-exact-alarm:
+	node --test e2e/tests/011-exact-alarm-prompt.e2e.ts

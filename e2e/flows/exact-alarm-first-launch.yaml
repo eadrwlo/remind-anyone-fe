@@ -1,0 +1,36 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "(welcome-get-started|login-dev)"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "welcome-get-started"
+    commands:
+      - tapOn:
+          id: "welcome-get-started"
+- extendedWaitUntil:
+    visible:
+      id: "login-dev"
+    timeout: 15000
+- tapOn:
+    id: "login-dev"
+- extendedWaitUntil:
+    visible:
+      id: "exact-alarm-modal"
+    timeout: 30000
+- assertVisible:
+    id: "exact-alarm-modal-open"
+- assertVisible:
+    id: "exact-alarm-modal-dismiss"
+- tapOn:
+    id: "exact-alarm-modal-dismiss"
+- assertNotVisible:
+    id: "exact-alarm-modal"
+- extendedWaitUntil:
+    visible:
+      id: "tab-reminders"
+    timeout: 15000

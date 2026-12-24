@@ -6,19 +6,23 @@ import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState, LogBox, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 import '../i18n';
 
+import { ExactAlarmPromptModal } from '@/components/exact-alarm-prompt-modal';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemePreferenceProvider, useAppTheme } from '@/context/ThemeContext';
 // Top-level import ensures TaskManager.defineTask runs before React mounts on Android.
 import { registerBackgroundNotificationTaskAsync } from '@/services/backgroundNotifications';
 import {
   handleIncomingPushNotificationAsync,
+  markExactAlarmPromptedAsync,
+  openExactAlarmSettingsAsync,
   registerForPushNotificationsAsync,
+  shouldPromptExactAlarmAsync,
   syncIncomingReminderNotificationsAsync,
 } from '@/services/notifications';
 
@@ -37,6 +41,7 @@ function RootLayoutNav() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const [exactAlarmModalVisible, setExactAlarmModalVisible] = useState(false);
 
   const [loaded] = useFonts({
     ...MaterialIcons.font,
@@ -83,11 +88,26 @@ function RootLayoutNav() {
   }, [user, segments, isAuthLoading, loaded]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setExactAlarmModalVisible(false);
+      return;
+    }
 
-    registerForPushNotificationsAsync().then((token) => !!token);
+    let cancelled = false;
+    void registerForPushNotificationsAsync().then(async () => {
+      if (cancelled || Platform.OS !== 'android') return;
+      if (await shouldPromptExactAlarmAsync()) {
+        if (!cancelled) {
+          setExactAlarmModalVisible(true);
+        }
+      }
+    });
 
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android') {
+      return () => {
+        cancelled = true;
+      };
+    }
 
     void registerBackgroundNotificationTaskAsync();
     void syncIncomingReminderNotificationsAsync(user.id);
@@ -110,6 +130,7 @@ function RootLayoutNav() {
     });
 
     return () => {
+      cancelled = true;
       receivedSub.remove();
       responseSub.remove();
       appStateSub.remove();
@@ -147,6 +168,17 @@ function RootLayoutNav() {
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style={colors.isDark ? 'light' : 'dark'} />
+      <ExactAlarmPromptModal
+        visible={exactAlarmModalVisible}
+        onOpenSettings={() => {
+          setExactAlarmModalVisible(false);
+          void markExactAlarmPromptedAsync().then(() => openExactAlarmSettingsAsync());
+        }}
+        onDismiss={() => {
+          setExactAlarmModalVisible(false);
+          void markExactAlarmPromptedAsync();
+        }}
+      />
     </ThemeProvider>
   );
 }

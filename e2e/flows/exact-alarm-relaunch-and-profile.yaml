@@ -1,0 +1,23 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "tab-reminders"
+    timeout: 30000
+- assertNotVisible:
+    id: "exact-alarm-modal"
+- tapOn:
+    id: "tab-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-exact-alarm-settings"
+    direction: DOWN
+- assertVisible:
+    id: "profile-exact-alarm-card"
+- assertVisible:
+    id: "profile-exact-alarm-status"
+- assertVisible: "(Disabled|Wyłączone)"
+- tapOn:
+    id: "profile-exact-alarm-settings"

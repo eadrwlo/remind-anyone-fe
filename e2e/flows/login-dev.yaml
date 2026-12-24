@@ -20,5 +20,16 @@ appId: com.wlodek14a.remindanyonefe
     id: "login-dev"
 - extendedWaitUntil:
     visible:
-      id: "tab-reminders"
+      id: "(exact-alarm-modal-dismiss|tab-reminders)"
     timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "exact-alarm-modal-dismiss"
+    commands:
+      - tapOn:
+          id: "exact-alarm-modal-dismiss"
+- extendedWaitUntil:
+    visible:
+      id: "tab-reminders"
+    timeout: 15000
