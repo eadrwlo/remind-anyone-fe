@@ -83,7 +83,10 @@
     "galleryPermissionDenied": "Photo access is required to choose a profile picture. You can enable it in system settings.",
     "uploadError": "Failed to update profile photo. Please try again.",
     "removeError": "Failed to remove profile photo. Please try again.",
-    "tooLargeError": "Selected image is too large. Please choose a smaller photo."
+    "tooLargeError": "Selected image is too large. Please choose a smaller photo.",
+    "exactAlarmTitle": "Exact Reminder Timing",
+    "exactAlarmDescription": "Allow Alarms & reminders so Android doesn't delay notifications while your phone is idle.",
+    "exactAlarmAction": "Open Alarm Settings"
   },
   "createReminder": {
     "title": "New Reminder",

@@ -1,6 +1,6 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import api from './api';
 import i18n from '../i18n';
 import {
@@ -128,6 +128,21 @@ export async function ensureReminderNotificationChannelsAsync(): Promise<void> {
 
 export async function ensureReminderNotificationChannelAsync(): Promise<void> {
     await ensureReminderNotificationChannelsAsync();
+}
+
+/** Opens Android's Alarms & reminders settings screen (falls back to App Settings). */
+export async function openExactAlarmSettingsAsync(): Promise<void> {
+    if (Platform.OS !== 'android') return;
+
+    try {
+        await Linking.sendIntent('android.settings.REQUEST_SCHEDULE_EXACT_ALARM');
+    } catch {
+        try {
+            await Linking.openSettings();
+        } catch (error) {
+            console.error('Failed to open Android alarm settings', error);
+        }
+    }
 }
 
 async function cancelMatchingScheduledNotificationsAsync(

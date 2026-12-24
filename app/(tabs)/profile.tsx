@@ -28,6 +28,7 @@ import {
   uploadProfilePictureAsync,
   type ProfilePictureSource,
 } from '@/services/profilePicture';
+import { openExactAlarmSettingsAsync } from '@/services/notifications';
 import { getWebPageUrl } from '@/utils/legalLinks';
 
 export default function ProfileScreen() {
@@ -260,6 +261,41 @@ export default function ProfileScreen() {
           <ThemeSegmentedControl />
         </View>
 
+        {Platform.OS === 'android' && (
+          <View
+            testID="profile-exact-alarm-card"
+            style={[
+              styles.exactAlarmCard,
+              {
+                backgroundColor: colors.panel,
+                borderRadius: radius.panel,
+                borderWidth: 1,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
+              {t('profile.exactAlarmTitle')}
+            </ThemedText>
+            <Text
+              style={[
+                styles.exactAlarmDescription,
+                { color: colors.textMuted, fontFamily: fonts.body },
+              ]}
+            >
+              {t('profile.exactAlarmDescription')}
+            </Text>
+            <AppButton
+              testID="profile-exact-alarm-settings"
+              title={t('profile.exactAlarmAction')}
+              onPress={() => {
+                void openExactAlarmSettingsAsync();
+              }}
+              variant="primary"
+            />
+          </View>
+        )}
+
         <View
           style={[
             styles.signOutCard,
@@ -402,6 +438,15 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 16,
     gap: 12,
+  },
+  exactAlarmCard: {
+    padding: 20,
+    marginBottom: 16,
+    gap: 10,
+  },
+  exactAlarmDescription: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   themeLabel: {
     fontWeight: '600',

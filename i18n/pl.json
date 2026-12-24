@@ -83,7 +83,10 @@
     "galleryPermissionDenied": "Dostęp do zdjęć jest wymagany, aby wybrać zdjęcie profilowe. Możesz go włączyć w ustawieniach systemu.",
     "uploadError": "Nie udało się zaktualizować zdjęcia profilowego. Spróbuj ponownie.",
     "removeError": "Nie udało się usunąć zdjęcia profilowego. Spróbuj ponownie.",
-    "tooLargeError": "Wybrane zdjęcie jest za duże. Wybierz mniejsze zdjęcie."
+    "tooLargeError": "Wybrane zdjęcie jest za duże. Wybierz mniejsze zdjęcie.",
+    "exactAlarmTitle": "Dokładny czas przypomnień",
+    "exactAlarmDescription": "Zezwól na Alarmy i przypomnienia, aby Android nie opóźniał powiadomień w trybie uśpienia.",
+    "exactAlarmAction": "Otwórz ustawienia alarmów"
   },
   "createReminder": {
     "title": "Nowe Przypomnienie",
