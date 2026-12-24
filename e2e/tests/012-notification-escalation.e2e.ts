@@ -15,6 +15,7 @@ import { createE2eApiClient } from '../helpers/api.ts';
 import {
   assertChannelAbsent,
   assertChannelConfig,
+  assertPostedHighNotificationStyling,
   assertPostedNotificationCategory,
   assertScheduledEntryHasColor,
   parseScheduledReminderEntries,
@@ -275,7 +276,7 @@ describe('FEAT-012 High-priority Android notification escalation', { concurrency
     }
   });
 
-  it('TC-12-05: posted Android notification sets category=reminder (CATEGORY_REMINDER)', async () => {
+  it('TC-12-05: posted High Android notification sets category=reminder and High-priority styling', async () => {
     const dueMs = Date.now() + 70 * 1000;
     const reminder = await api.createReminder(senderToken, {
       title: 'TC12 Live Category',
@@ -302,6 +303,11 @@ describe('FEAT-012 High-priority Android notification escalation', { concurrency
       titleIncludes: 'TC12 Live Category',
       channelId: 'reminders-level-3-v2',
       category: 'reminder',
+    });
+
+    assertPostedHighNotificationStyling(dump, {
+      titleIncludes: 'TC12 Live Category',
+      channelId: 'reminders-level-3-v2',
     });
   });
 });

@@ -258,14 +258,13 @@ export function assertChannelAbsent(dump: string, channelId: string): void {
   );
 }
 
-export function assertPostedNotificationCategory(
+function findPostedNotificationRecords(
   dump: string,
   opts: {
     titleIncludes: string;
     channelId?: string;
-    category: string;
   },
-): void {
+): string[] {
   const recordChunks = dump.split(/(?=NotificationRecord\()/);
   const matchingRecords = recordChunks.filter(
     (chunk) =>
@@ -287,6 +286,19 @@ export function assertPostedNotificationCategory(
     `Posted notification containing "${opts.titleIncludes}"${opts.channelId ? ` on channel "${opts.channelId}"` : ''} was not found in dumpsys notification`,
   );
 
+  return targets;
+}
+
+export function assertPostedNotificationCategory(
+  dump: string,
+  opts: {
+    titleIncludes: string;
+    channelId?: string;
+    category: string;
+  },
+): void {
+  const targets = findPostedNotificationRecords(dump, opts);
+
   const categoryRegex = new RegExp(
     `category=${escapeRegExp(opts.category)}(?![A-Za-z0-9_-])`,
     'i',
@@ -295,6 +307,51 @@ export function assertPostedNotificationCategory(
     targets.some((chunk) => categoryRegex.test(chunk)),
     `Posted notification "${opts.titleIncludes}" did not include category=${opts.category}`,
   );
+}
+
+export function assertPostedHighNotificationStyling(
+  dump: string,
+  opts: {
+    titleIncludes: string;
+    channelId?: string;
+    colorHex?: string;
+  },
+): void {
+  const targets = findPostedNotificationRecords(dump, opts);
+  const colorHex = (opts.colorHex ?? '0xffff1744').toLowerCase();
+  const colorRegex = new RegExp(
+    `color=${escapeRegExp(colorHex)}(?![0-9a-f])`,
+    'i',
+  );
+  const customViewRegex =
+    /DecoratedCustomViewStyle|\b(?:contentView|bigContentView)=(?!null\b)\S+/;
+  const largeIconRegex =
+    /(?:android\.largeIcon|mLargeIcon)\s*=\s*(?!null\b)\S+/;
+
+  const matchingStyled = targets.filter(
+    (chunk) =>
+      colorRegex.test(chunk) &&
+      customViewRegex.test(chunk) &&
+      largeIconRegex.test(chunk),
+  );
+
+  if (matchingStyled.length === 0) {
+    assert.ok(
+      targets.some((chunk) => colorRegex.test(chunk)),
+      `Posted notification "${opts.titleIncludes}" did not include color=${colorHex}`,
+    );
+    assert.ok(
+      targets.some((chunk) => customViewRegex.test(chunk)),
+      `Posted notification "${opts.titleIncludes}" did not include DecoratedCustomViewStyle, contentView=, or bigContentView=`,
+    );
+    assert.ok(
+      targets.some((chunk) => largeIconRegex.test(chunk)),
+      `Posted notification "${opts.titleIncludes}" did not include android.largeIcon or mLargeIcon`,
+    );
+    assert.fail(
+      `Posted notification "${opts.titleIncludes}" did not satisfy all High styling checks on a single NotificationRecord`,
+    );
+  }
 }
 
 export async function pollForPostedNotification(opts: {
