@@ -12,6 +12,7 @@ import {
     isReminderNotificationForId,
     isReminderNotificationId,
 } from '../utils/notificationSchedule';
+import { PUSH_ANNOUNCEMENT_SOURCE } from '../utils/backgroundNotificationPayload';
 
 export const REMINDER_LEVEL_1_CHANNEL_ID = 'reminders-level-1';
 export const REMINDER_LEVEL_2_CHANNEL_ID = 'reminders-level-2';
@@ -321,7 +322,28 @@ export async function handleIncomingPushNotificationAsync(
 
     try {
         const data = notification.request.content.data;
-        if (data?.source === LOCAL_REMINDER_SOURCE) return;
+        if (data?.source === LOCAL_REMINDER_SOURCE || data?.source === PUSH_ANNOUNCEMENT_SOURCE) {
+            return;
+        }
+
+        if (
+            data?.type === 'reminder_deleted' &&
+            typeof data?.reminderId === 'number' &&
+            Number.isFinite(data.reminderId)
+        ) {
+            await cancelReminderNotificationAsync(data.reminderId);
+            return;
+        }
+
+        if (
+            data?.type === 'reminder_updated' &&
+            data?.status === 'Completed' &&
+            typeof data?.reminderId === 'number' &&
+            Number.isFinite(data.reminderId)
+        ) {
+            await cancelReminderNotificationAsync(data.reminderId);
+            return;
+        }
 
         const severity = data?.severity;
         if (

@@ -25,6 +25,10 @@ import {
   shouldPromptExactAlarmAsync,
   syncIncomingReminderNotificationsAsync,
 } from '@/services/notifications';
+import {
+  emitRemindersRefresh,
+  shouldRefreshRemindersForNotificationData,
+} from '@/utils/reminderEvents';
 
 // Handle auth redirects globally (needed for Web popup flows)
 WebBrowser.maybeCompleteAuthSession();
@@ -103,9 +107,19 @@ function RootLayoutNav() {
       }
     });
 
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        emitRemindersRefresh();
+        if (Platform.OS === 'android') {
+          void syncIncomingReminderNotificationsAsync(user.id);
+        }
+      }
+    });
+
     if (Platform.OS !== 'android') {
       return () => {
         cancelled = true;
+        appStateSub.remove();
       };
     }
 
@@ -118,15 +132,13 @@ function RootLayoutNav() {
     }
 
     const receivedSub = Notifications.addNotificationReceivedListener((notification) => {
+      if (shouldRefreshRemindersForNotificationData(notification.request.content.data)) {
+        emitRemindersRefresh();
+      }
       void handleIncomingPushNotificationAsync(notification, user.id);
     });
     const responseSub = Notifications.addNotificationResponseReceivedListener(() => {
       void syncIncomingReminderNotificationsAsync(user.id);
-    });
-    const appStateSub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
-        void syncIncomingReminderNotificationsAsync(user.id);
-      }
     });
 
     return () => {

@@ -7,6 +7,7 @@ import {
   PUSH_ANNOUNCEMENT_SOURCE,
   parseBackgroundNotificationPayload,
 } from '../utils/backgroundNotificationPayload';
+import { emitRemindersRefresh } from '../utils/reminderEvents';
 import * as Storage from '../utils/storage';
 import api from './api';
 import {
@@ -39,11 +40,13 @@ if (Platform.OS === 'android') {
 
           case 'delete':
             await cancelReminderNotificationAsync(parsed.reminderId);
+            emitRemindersRefresh();
             return;
 
           case 'upsert': {
             if (parsed.reminder.status === 'Completed') {
               await cancelReminderNotificationAsync(parsed.reminder.id);
+              emitRemindersRefresh();
               return;
             }
 
@@ -70,6 +73,7 @@ if (Platform.OS === 'android') {
             }
 
             await scheduleReminderNotificationAsync(parsed.reminder);
+            emitRemindersRefresh();
             return;
           }
 
@@ -79,6 +83,7 @@ if (Platform.OS === 'android') {
 
             const me = await api.get<{ id: number }>('/auth/me');
             await syncIncomingReminderNotificationsAsync(me.data.id);
+            emitRemindersRefresh();
             return;
           }
         }

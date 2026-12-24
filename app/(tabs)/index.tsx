@@ -18,6 +18,7 @@ import {
   syncReminderNotificationsFromListAsync,
 } from '@/services/notifications';
 import { getUserDisplayName } from '@/utils/profilePicture';
+import { onRemindersRefresh } from '@/utils/reminderEvents';
 
 interface ReminderUserSummary {
   id: number;
@@ -63,9 +64,12 @@ export default function RemindersScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  const fetchReminders = useCallback(async () => {
+  const fetchReminders = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = options?.silent ?? false;
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       const response = await api.get('/reminders/');
       setReminders(response.data);
       if (userId != null) {
@@ -74,13 +78,19 @@ export default function RemindersScreen() {
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
       void fetchReminders();
+      const unsubscribe = onRemindersRefresh(() => {
+        void fetchReminders({ silent: true });
+      });
+      return unsubscribe;
     }, [fetchReminders])
   );
 
@@ -336,7 +346,9 @@ export default function RemindersScreen() {
           data={filteredReminders}
           renderItem={renderItem}
           keyExtractor={(item) => item.id.toString()}
-          refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchReminders} />}
+          refreshControl={
+            <RefreshControl refreshing={loading} onRefresh={() => void fetchReminders()} />
+          }
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View
