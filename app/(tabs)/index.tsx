@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,29 +57,32 @@ export default function RemindersScreen() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
   const { user } = useAuth();
+  const userId = user?.id;
   const router = useRouter();
   const { colors, radius, fonts } = useAppTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  const fetchReminders = async () => {
+  const fetchReminders = useCallback(async () => {
     try {
       setLoading(true);
       const response = await api.get('/reminders/');
       setReminders(response.data);
-      if (user) {
-        void syncReminderNotificationsFromListAsync(response.data, user.id);
+      if (userId != null) {
+        void syncReminderNotificationsFromListAsync(response.data, userId);
       }
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
-  useEffect(() => {
-    fetchReminders();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      void fetchReminders();
+    }, [fetchReminders])
+  );
 
   const filteredReminders = reminders.filter((r) => {
     if (activeTab === 'received') return r.recipient_id === user?.id;

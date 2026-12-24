@@ -26,9 +26,12 @@ Covers viewing incoming and outgoing reminders, creating reminders for friends, 
 ## Acceptance Criteria
 
 ### 1. Incoming & Outgoing Reminder Tabs (`app/(tabs)/index.tsx`)
-- **Given** the user opens the Reminders tab
-- **When** the screen mounts or the user pulls to refresh (`RefreshControl`)
+- **Given** the user is on or navigates to the Reminders tab
+- **When** the screen gains focus (including initial mount and returning from `/reminders/create`) or the user pulls to refresh (`RefreshControl`)
 - **Then** `GET /reminders/` is called and the list updates.
+- **Given** the user creates a reminder in `/reminders/create` and returns to the Reminders screen
+- **When** the Reminders screen regains focus
+- **Then** the newly created reminder appears in the `Outgoing` (`'sent'`) tab without manual refresh.
 - **Given** the `Incoming` (`'received'`) tab is active (default)
 - **When** reminders are rendered
 - **Then** only reminders with `r.recipient_id === user?.id` are displayed.

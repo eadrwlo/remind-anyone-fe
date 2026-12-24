@@ -161,6 +161,7 @@ export default function CreateReminderScreen() {
             {t('createReminder.titleLabel')}
           </ThemedText>
           <TextInput
+            testID="create-reminder-title-input"
             style={[
               styles.input,
               {
@@ -180,6 +181,7 @@ export default function CreateReminderScreen() {
             {t('createReminder.descriptionLabel')}
           </ThemedText>
           <TextInput
+            testID="create-reminder-description-input"
             style={[
               styles.input,
               styles.multilineInput,
@@ -308,6 +310,7 @@ export default function CreateReminderScreen() {
               return (
                 <TouchableOpacity
                   key={friend.id}
+                  testID={`create-reminder-friend-${friend.username}`}
                   style={[
                     styles.friendItem,
                     {
@@ -332,6 +335,7 @@ export default function CreateReminderScreen() {
           <View style={styles.spacer} />
 
           <AppButton
+            testID="create-reminder-submit"
             title={loading ? t('createReminder.creating') : t('createReminder.send')}
             onPress={createReminder}
             disabled={loading}

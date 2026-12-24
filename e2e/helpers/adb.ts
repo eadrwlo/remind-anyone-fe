@@ -10,7 +10,8 @@ export const STORE_XML_PATH =
   'shared_prefs/expo.modules.notifications.SharedPreferencesNotificationsStore.xml';
 
 function adbArgs(args: string[]): string[] {
-  return ['-e', ...args];
+  const serial = process.env.ANDROID_SERIAL?.trim();
+  return serial ? ['-s', serial, ...args] : ['-e', ...args];
 }
 
 function runAdb(args: string[]): string {

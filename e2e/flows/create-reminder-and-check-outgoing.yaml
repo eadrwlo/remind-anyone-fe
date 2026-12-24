@@ -1,0 +1,45 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- extendedWaitUntil:
+    visible:
+      id: "reminders-fab-create"
+    timeout: 10000
+- tapOn:
+    id: "reminders-fab-create"
+- extendedWaitUntil:
+    visible:
+      id: "create-reminder-title-input"
+    timeout: 10000
+- tapOn:
+    id: "create-reminder-title-input"
+    index: 0
+- inputText: "${REMINDER_TITLE}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "create-reminder-friend-${FRIEND_USERNAME}"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 15000
+- tapOn:
+    id: "create-reminder-friend-${FRIEND_USERNAME}"
+- scrollUntilVisible:
+    element:
+      id: "create-reminder-submit"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 10000
+- tapOn:
+    id: "create-reminder-submit"
+- extendedWaitUntil:
+    visible:
+      id: "reminders-list"
+    timeout: 15000
+- tapOn:
+    id: "reminders-tab-outgoing"
+- extendedWaitUntil:
+    visible:
+      text: "${REMINDER_TITLE}"
+    timeout: 10000
