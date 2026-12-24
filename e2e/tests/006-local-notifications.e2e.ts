@@ -142,8 +142,8 @@ describe('FEAT-006 Android local notifications', { concurrency: 1 }, () => {
     runMaestroFlow('e2e/flows/refresh-reminders.yaml');
     await sleep(3000);
 
-    const entry = findEntry(reminder48hId);
-    assert.ok(entry, `Missing scheduled entry reminder-${reminder48hId}`);
+    const entry = findEntry(reminder48hId, '24h');
+    assert.ok(entry, `Missing scheduled entry reminder-${reminder48hId}-24h`);
     assertTriggerApprox(
       entry.triggerMs,
       dueMs - 24 * 60 * 60 * 1000,
@@ -200,18 +200,20 @@ describe('FEAT-006 Android local notifications', { concurrency: 1 }, () => {
     const scheduled = findEntry(reminder90sId, '0m');
     assert.ok(scheduled, `Missing scheduled entry reminder-${reminder90sId}`);
     assertTriggerApprox(scheduled.triggerMs, dueMs, 'TC05 trigger');
-    assert.equal(scheduled.channelId, 'reminders-level-3');
+    assert.equal(scheduled.channelId, 'reminders-level-3-v2');
 
     await pollForPostedNotification({
       titleIncludes: 'TC05 Live Fire',
-      channelId: 'reminders-level-3',
+      channelId: 'reminders-level-3-v2',
       intervalMs: 3000,
       timeoutMs: 180000,
     });
 
     await sleep(3000);
     const entries = parseScheduledReminderEntries(getScheduledStoreXml()).filter(
-      (entry) => entry.data.reminderId === reminder90sId,
+      (entry) =>
+        entry.data.reminderId === reminder90sId &&
+        entry.data.slotKey !== 'overdue5m',
     );
     assert.ok(entries.length <= 1, 'TC05 notification was duplicated');
 
@@ -227,7 +229,7 @@ describe('FEAT-006 Android local notifications', { concurrency: 1 }, () => {
     try {
       const reminder = await api.createReminder(senderToken, {
         title: 'TC06 Past Due',
-        due_date: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+        due_date: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
         severity: 'Low',
         recipient_id: testUserId,
       });
@@ -241,7 +243,11 @@ describe('FEAT-006 Android local notifications', { concurrency: 1 }, () => {
       const entries = parseScheduledReminderEntries(getScheduledStoreXml());
       return (
         (!pastId || entries.every((entry) => entry.data.reminderId !== pastId)) &&
-        entries.every((entry) => entry.data.reminderId !== reminder90sId)
+        entries.every(
+          (entry) =>
+            entry.data.reminderId !== reminder90sId ||
+            entry.data.slotKey === 'overdue5m',
+        )
       );
     });
 
@@ -254,9 +260,13 @@ describe('FEAT-006 Android local notifications', { concurrency: 1 }, () => {
       );
     }
     assert.equal(
-      entries.filter((entry) => entry.data.reminderId === reminder90sId).length,
+      entries.filter(
+        (entry) =>
+          entry.data.reminderId === reminder90sId &&
+          entry.data.slotKey !== 'overdue5m',
+      ).length,
       0,
-      `Expired reminder ${reminder90sId} should not remain scheduled`,
+      `Expired reminder ${reminder90sId} pre-due/due slots should not remain scheduled`,
     );
   });
 

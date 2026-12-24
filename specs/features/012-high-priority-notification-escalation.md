@@ -3,7 +3,7 @@
 ## Metadata
 
 - **Feature ID:** `FEAT-012`
-- **Status:** `Draft (Awaiting Option Selection)`
+- **Status:** `Approved`
 - **Owner:** `Frontend (Android)`
 - **Last Updated:** `2026-12-24`
 - **Builds On:** `FEAT-006` ([`006-android-local-notification-scheduling.md`](./006-android-local-notification-scheduling.md)), `FEAT-007` ([`007-android-background-push-notification-scheduling.md`](./007-android-background-push-notification-scheduling.md)), `FEAT-008` ([`008-severity-based-notification-cadence.md`](./008-severity-based-notification-cadence.md)), `FEAT-011` ([`011-android-exact-alarm-reliability.md`](./011-android-exact-alarm-reliability.md))
@@ -39,6 +39,7 @@ Under `FEAT-008`, `High`-severity reminders already fire on a dense cadence (`24
 | **Android Channel** | `reminders-level-1` | `reminders-level-2` | `reminders-level-3` | `reminders-level-3-v2` *(replaces legacy)* | `reminders-level-3-v2` *(replaces legacy)* | `reminders-alarm-v1` (Notifee/native) |
 | **Importance** | `DEFAULT` (shade, no pop-up) | `HIGH` (heads-up banner) | `MAX` (heads-up banner) | `MAX` (heads-up banner) | `MAX` (heads-up banner) | `MAX` + `FullScreenIntent` |
 | **Audio Stream** | Notification (`USAGE_NOTIFICATION`) | Notification (`USAGE_NOTIFICATION`) | Notification (`USAGE_NOTIFICATION`) | **Alarm (`USAGE_ALARM`)** | **Alarm (`USAGE_ALARM`)** | **Alarm (`USAGE_ALARM`)** |
+| **Android `Notification.category`** | `null` *(unset)* | `null` *(unset)* | `null` *(unset)* | `null` *(unset — `expo-notifications` default)* | `null` *(unset — `expo-notifications` default)* | **`CATEGORY_ALARM`** (`"alarm"`) |
 | **Sound** | System default (~0.5s ding) | System default (~0.5s ding) | System default (~0.5s ding) | **Custom bundled 6–8s urgent chime** | **Custom bundled 6–8s urgent chime** | **Continuous looping alarm until dismissed** |
 | **Rings in Vibrate / Mute?** | No (silent/vibrate only) | No (silent/vibrate only) | No (silent/vibrate only) | **Yes** (uses Alarm volume) | **Yes** (uses Alarm volume) | **Yes** (uses Alarm volume) |
 | **Vibration** | Default short buzz | Default short buzz | Short `[0, 250, 250, 250]` | **Heavy `[0, 500, 200, 500, 200, 800]`** | **Heavy `[0, 500, 200, 500, 200, 800]`** | **Continuous looping vibration** |
@@ -52,9 +53,42 @@ Under `FEAT-008`, `High`-severity reminders already fire on a dense cadence (`24
 
 *\*Note on `bypassDnd`: On Android, `bypassDnd: true` marks the channel as requesting Do Not Disturb override; Android still requires user permission in system Settings for non-system apps to actually bypass active DND.*
 
+### Baseline Defaults & Android `Notification.category` Notes
+
+Verified against `services/notifications.ts` and `expo-notifications` (`~0.32.16` — `ExpoNotificationBuilder.kt`, `AndroidXNotificationsChannelManager.java`):
+
+- **`Notification.category = null` (unset) across all current tiers:** `expo-notifications` never calls `NotificationCompat.Builder.setCategory(...)` and exposes no JS API for it. As a result, all baseline notifications (`Low`, `Medium`, `High`) are posted as uncategorized generic alerts, which causes:
+  1. **Blocked by Do Not Disturb (DND):** Silenced under DND even when Android's default *"Alarms can interrupt"* (ON by default on stock Android & Samsung One UI) or *"Reminders"* exceptions are enabled — unless the user manually grants per-channel DND override in Android Settings.
+  2. **Standard ranking:** Ranked below `CATEGORY_ALARM`, `CATEGORY_CALL`, and `CATEGORY_REMINDER` in the notification shade, lock screen, Wear OS, Android Auto, and Focus/Sleep modes.
+  3. **Android 14+ Full-Screen Intent eligibility:** Does not qualify as an alarm/call-class notification without `CATEGORY_ALARM` (only set in Option C via native/Notifee).
+- **Other unset baseline defaults:** `audioAttributes = USAGE_NOTIFICATION` + `CONTENT_TYPE_SONIFICATION` (obeys Notification volume; silent in Vibrate/Mute), `sound = DEFAULT_NOTIFICATION_URI` (~0.5s ding), `bypassDnd = false`, `lockscreenVisibility = system default (PRIVATE)`, `sticky = false` (`setOngoing(false)`), `autoDismiss = true` (`setAutoCancel(true)`), and Expo `categoryIdentifier = null` (no action buttons).
+- **Do not confuse with Expo's `categoryIdentifier`:** In Option B (`REQ-012-B1`), `categoryIdentifier: 'high-reminder-actions'` only attaches interactive action buttons (`Mark Done` / `Snooze 5 min`) via `expo-notifications`'s local action store; it does **not** set Android's `Notification.category`.
+- **Complementary to `USAGE_ALARM`:** Under Options A & B, `USAGE_ALARM` still makes `High` ring audibly in **Vibrate/Mute** mode (Alarm volume), while `Notification.category` remains `null` (so DND override still requires manual user opt-in in Android Settings unless Option C / native `setCategory(CATEGORY_ALARM)` is used).
+
 ---
 
-## Candidate EARS Requirements (Finalized Once Option Is Selected)
+## Approved Scope (`FEAT-012` Final)
+
+> The comparison table and Options A/B/C above are preserved for architectural reference. The finalized, approved `FEAT-012` scope applies the following 5 targeted upgrades on top of the baseline (keeping `USAGE_NOTIFICATION` default sound across all severities):
+
+1. **Android `Notification.category = CATEGORY_REMINDER` (`"reminder"`)** on all Android reminder notifications (`Low`, `Medium`, `High`).
+2. **Additional `30m` pre-due slot for `High`** (`24h, 12h, 1h, 30m, 10m, 5m, 1m, 0m`).
+3. **Overdue `+5m` follow-up (`overdue5m`) for every reminder** (`Low`, `Medium`, `High`) at `due_date + 5m`, with localized copy (`"You didn't do: {{title}}"` / `"Nie wykonano: {{title}}"`), automatically cancelled if the reminder is marked `Completed`.
+4. **Heavy vibration for `High`** (`[0, 500, 200, 500, 200, 800]`) on versioned channel `reminders-level-3-v2` (deleting legacy `reminders-level-3`).
+5. **Neon Red accent (`#FF1744`) for `High`** applied to both `reminders-level-3-v2` `lightColor` and per-notification `content.color`.
+
+### Approved EARS Requirements
+
+- **`REQ-012-01` (Channel Version Migration):** WHILE running on Android, WHEN configuring reminder notification channels, the app SHALL create `'reminders-level-3-v2'` (`AndroidImportance.MAX`, `vibrationPattern: [0, 500, 200, 500, 200, 800]`, `enableVibrate: true`, `lightColor: '#FF1744'`, default `USAGE_NOTIFICATION` sound) AND SHALL best-effort delete `'reminders-level-3'` via `deleteNotificationChannelAsync`.
+- **`REQ-012-02` (Android `CATEGORY_REMINDER` for All Tiers):** WHILE running on Android, WHEN posting any local reminder notification (`reminders-level-1`, `reminders-level-2`, `reminders-level-3-v2`), the native notification presenter SHALL set `Notification.category = NotificationCompat.CATEGORY_REMINDER` (`"reminder"`).
+- **`REQ-012-03` (`High` 30m Slot):** WHEN computing scheduled slots for a `High`-severity reminder, the app SHALL include a `'30m'` (`30 * 60 * 1000` ms before `due_date`) slot alongside `24h, 12h, 1h, 10m, 5m, 1m, 0m`.
+- **`REQ-012-04` (Overdue `+5m` Follow-Up for All Reminders):** WHEN computing scheduled slots for any uncompleted reminder (`Low`, `Medium`, or `High`) whose `due_date + 5m > now`, the app SHALL include an `'overdue5m'` slot at `due_date + 5m` using `notifications.overdueTitle` (`"You didn't do: {{title}}"` / `"Nie wykonano: {{title}}"`) and `reminder.description` or `notifications.overdueBody`. WHEN the reminder is marked `Completed`, all slots including `'overdue5m'` SHALL be cancelled.
+- **`REQ-012-05` (`High` Neon Red Notification Accent):** WHEN scheduling a `High`-severity reminder notification on Android, the app SHALL pass `color: '#FF1744'` in notification `content` and route to `'reminders-level-3-v2'` (`lightColor: '#FF1744'`).
+- **`REQ-012-06` (Platform Safety & EN/PL Parity):** IF `Platform.OS !== 'android'` OR `POST_NOTIFICATIONS` is not granted, the app SHALL safely no-op. All new user-facing keys (`notifications.overdueTitle`, `notifications.overdueBody`) SHALL exist in both `i18n/en.json` and `i18n/pl.json`.
+
+---
+
+## Candidate EARS Requirements (Reference Archive — Options A / B / C)
 
 ### Common Requirements (All Options)
 - **`REQ-012-01` (Channel Version Migration):** WHILE running on Android, WHEN configuring reminder notification channels, the app SHALL create a new versioned High-priority channel ID (because Android freezes `sound`, `vibrationPattern`, and `audioAttributes` on existing channel IDs) AND SHALL delete the obsolete `'reminders-level-3'` channel via `deleteNotificationChannelAsync` so users do not see duplicate High-priority channels in Android Settings.

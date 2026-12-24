@@ -13,8 +13,10 @@ const {
   ONE_DAY_MS,
   ONE_HOUR_MS,
   ONE_MINUTE_MS,
+  OVERDUE_FIVE_MINUTES_SLOT,
   SIX_HOURS_MS,
   TEN_MINUTES_MS,
+  THIRTY_MINUTES_MS,
   TWELVE_HOURS_MS,
   computeReminderTriggerDate,
   computeReminderTriggerDates,
@@ -36,11 +38,13 @@ const EXPECTED_OFFSETS: Record<NotificationSlotKey, number> = {
   '12h': TWELVE_HOURS_MS,
   '6h': SIX_HOURS_MS,
   '1h': ONE_HOUR_MS,
+  '30m': THIRTY_MINUTES_MS,
   '15m': FIFTEEN_MINUTES_MS,
   '10m': TEN_MINUTES_MS,
   '5m': FIVE_MINUTES_MS,
   '1m': ONE_MINUTE_MS,
   '0m': 0,
+  overdue5m: -FIVE_MINUTES_MS,
 };
 
 describe('FEAT-006 backward compatibility', () => {
@@ -96,99 +100,108 @@ describe('computeReminderTriggerDates severity truth table', () => {
       label: '48h',
       dueIso: isoOffset(48 * ONE_HOUR_MS),
       expected: {
-        Low: ['24h'],
-        Medium: ['24h', '6h', '1h', '15m', '0m'],
-        High: ['24h', '12h', '1h', '10m', '5m', '1m', '0m'],
+        Low: ['24h', 'overdue5m'],
+        Medium: ['24h', '6h', '1h', '15m', '0m', 'overdue5m'],
+        High: ['24h', '12h', '1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '24h (exact)',
       dueIso: isoOffset(ONE_DAY_MS),
       expected: {
-        Low: ['1h'],
-        Medium: ['6h', '1h', '15m', '0m'],
-        High: ['12h', '1h', '10m', '5m', '1m', '0m'],
+        Low: ['1h', 'overdue5m'],
+        Medium: ['6h', '1h', '15m', '0m', 'overdue5m'],
+        High: ['12h', '1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '18h',
       dueIso: isoOffset(18 * ONE_HOUR_MS),
       expected: {
-        Low: ['1h'],
-        Medium: ['6h', '1h', '15m', '0m'],
-        High: ['12h', '1h', '10m', '5m', '1m', '0m'],
+        Low: ['1h', 'overdue5m'],
+        Medium: ['6h', '1h', '15m', '0m', 'overdue5m'],
+        High: ['12h', '1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '8h',
       dueIso: isoOffset(8 * ONE_HOUR_MS),
       expected: {
-        Low: ['1h'],
-        Medium: ['6h', '1h', '15m', '0m'],
-        High: ['1h', '10m', '5m', '1m', '0m'],
+        Low: ['1h', 'overdue5m'],
+        Medium: ['6h', '1h', '15m', '0m', 'overdue5m'],
+        High: ['1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '2h',
       dueIso: isoOffset(2 * ONE_HOUR_MS),
       expected: {
-        Low: ['1h'],
-        Medium: ['1h', '15m', '0m'],
-        High: ['1h', '10m', '5m', '1m', '0m'],
+        Low: ['1h', 'overdue5m'],
+        Medium: ['1h', '15m', '0m', 'overdue5m'],
+        High: ['1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '1h (exact)',
       dueIso: isoOffset(ONE_HOUR_MS),
       expected: {
-        Low: ['0m'],
-        Medium: ['15m', '0m'],
-        High: ['10m', '5m', '1m', '0m'],
+        Low: ['0m', 'overdue5m'],
+        Medium: ['15m', '0m', 'overdue5m'],
+        High: ['30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '20m',
       dueIso: isoOffset(20 * ONE_MINUTE_MS),
       expected: {
-        Low: ['0m'],
-        Medium: ['15m', '0m'],
-        High: ['10m', '5m', '1m', '0m'],
+        Low: ['0m', 'overdue5m'],
+        Medium: ['15m', '0m', 'overdue5m'],
+        High: ['10m', '5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '7m',
       dueIso: isoOffset(7 * ONE_MINUTE_MS),
       expected: {
-        Low: ['0m'],
-        Medium: ['0m'],
-        High: ['5m', '1m', '0m'],
+        Low: ['0m', 'overdue5m'],
+        Medium: ['0m', 'overdue5m'],
+        High: ['5m', '1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '2m',
       dueIso: isoOffset(2 * ONE_MINUTE_MS),
       expected: {
-        Low: ['0m'],
-        Medium: ['0m'],
-        High: ['1m', '0m'],
+        Low: ['0m', 'overdue5m'],
+        Medium: ['0m', 'overdue5m'],
+        High: ['1m', '0m', 'overdue5m'],
       },
     },
     {
       label: '30s',
       dueIso: isoOffset(30 * 1000),
       expected: {
-        Low: ['0m'],
-        Medium: ['0m'],
-        High: ['0m'],
+        Low: ['0m', 'overdue5m'],
+        Medium: ['0m', 'overdue5m'],
+        High: ['0m', 'overdue5m'],
       },
     },
     {
       label: '0m (exact)',
       dueIso: isoOffset(0),
       expected: {
-        Low: [],
-        Medium: [],
-        High: [],
+        Low: ['overdue5m'],
+        Medium: ['overdue5m'],
+        High: ['overdue5m'],
+      },
+    },
+    {
+      label: '-2m (overdue grace window)',
+      dueIso: isoOffset(-2 * ONE_MINUTE_MS),
+      expected: {
+        Low: ['overdue5m'],
+        Medium: ['overdue5m'],
+        High: ['overdue5m'],
       },
     },
     {
@@ -239,26 +252,31 @@ describe('computeReminderTriggerDates severity truth table', () => {
   }
 
   it('handles exact interior slot boundaries and +1ms offsets accurately', () => {
+    assert.deepEqual(OVERDUE_FIVE_MINUTES_SLOT, {
+      slotKey: 'overdue5m',
+      offsetMs: -FIVE_MINUTES_MS,
+    });
+
     const mediumAt6h = computeReminderTriggerDates(isoOffset(SIX_HOURS_MS), 'Medium', NOW);
     assert.deepEqual(
       mediumAt6h.map((s) => s.slotKey),
-      ['1h', '15m', '0m'],
+      ['1h', '15m', '0m', 'overdue5m'],
     );
     const mediumPast6h = computeReminderTriggerDates(isoOffset(SIX_HOURS_MS + 1), 'Medium', NOW);
     assert.deepEqual(
       mediumPast6h.map((s) => s.slotKey),
-      ['6h', '1h', '15m', '0m'],
+      ['6h', '1h', '15m', '0m', 'overdue5m'],
     );
 
     const mediumAt15m = computeReminderTriggerDates(isoOffset(FIFTEEN_MINUTES_MS), 'Medium', NOW);
     assert.deepEqual(
       mediumAt15m.map((s) => s.slotKey),
-      ['0m'],
+      ['0m', 'overdue5m'],
     );
     const mediumPast15m = computeReminderTriggerDates(isoOffset(FIFTEEN_MINUTES_MS + 1), 'Medium', NOW);
     assert.deepEqual(
       mediumPast15m.map((s) => s.slotKey),
-      ['15m', '0m'],
+      ['15m', '0m', 'overdue5m'],
     );
 
     const highBoundaryCases: Array<{
@@ -268,23 +286,28 @@ describe('computeReminderTriggerDates severity truth table', () => {
     }> = [
       {
         offsetMs: TWELVE_HOURS_MS,
-        exactKeys: ['1h', '10m', '5m', '1m', '0m'],
-        plusOneMsKeys: ['12h', '1h', '10m', '5m', '1m', '0m'],
+        exactKeys: ['1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
+        plusOneMsKeys: ['12h', '1h', '30m', '10m', '5m', '1m', '0m', 'overdue5m'],
+      },
+      {
+        offsetMs: THIRTY_MINUTES_MS,
+        exactKeys: ['10m', '5m', '1m', '0m', 'overdue5m'],
+        plusOneMsKeys: ['30m', '10m', '5m', '1m', '0m', 'overdue5m'],
       },
       {
         offsetMs: TEN_MINUTES_MS,
-        exactKeys: ['5m', '1m', '0m'],
-        plusOneMsKeys: ['10m', '5m', '1m', '0m'],
+        exactKeys: ['5m', '1m', '0m', 'overdue5m'],
+        plusOneMsKeys: ['10m', '5m', '1m', '0m', 'overdue5m'],
       },
       {
         offsetMs: FIVE_MINUTES_MS,
-        exactKeys: ['1m', '0m'],
-        plusOneMsKeys: ['5m', '1m', '0m'],
+        exactKeys: ['1m', '0m', 'overdue5m'],
+        plusOneMsKeys: ['5m', '1m', '0m', 'overdue5m'],
       },
       {
         offsetMs: ONE_MINUTE_MS,
-        exactKeys: ['0m'],
-        plusOneMsKeys: ['1m', '0m'],
+        exactKeys: ['0m', 'overdue5m'],
+        plusOneMsKeys: ['1m', '0m', 'overdue5m'],
       },
     ];
 
@@ -300,6 +323,30 @@ describe('computeReminderTriggerDates severity truth table', () => {
     }
   });
 
+  it('handles overdue +2m and +5m boundary relative to due_date', () => {
+    const dueIso = NOW.toISOString();
+    const plus2m = new Date(NOW_MS + 2 * ONE_MINUTE_MS);
+    const plus5m = new Date(NOW_MS + FIVE_MINUTES_MS);
+    const plus5mMinus1ms = new Date(NOW_MS + FIVE_MINUTES_MS - 1);
+
+    for (const severity of severities) {
+      const slotsAt2m = computeReminderTriggerDates(dueIso, severity, plus2m);
+      assert.deepEqual(
+        slotsAt2m.map((s) => s.slotKey),
+        ['overdue5m'],
+      );
+      assert.equal(slotsAt2m[0].triggerDate.getTime(), NOW_MS + FIVE_MINUTES_MS);
+
+      const slotsJustBefore5m = computeReminderTriggerDates(dueIso, severity, plus5mMinus1ms);
+      assert.deepEqual(
+        slotsJustBefore5m.map((s) => s.slotKey),
+        ['overdue5m'],
+      );
+
+      assert.deepEqual(computeReminderTriggerDates(dueIso, severity, plus5m), []);
+    }
+  });
+
   it('returns empty array for invalid now date across all severities', () => {
     const invalidNow = new Date('invalid');
     for (const severity of severities) {
@@ -312,11 +359,13 @@ describe('slot identifiers and collision-free matching', () => {
   it('formats deterministic slot notification identifiers', () => {
     assert.equal(getReminderSlotNotificationId(42, '15m'), 'reminder-42-15m');
     assert.equal(getReminderSlotNotificationId(1, '0m'), 'reminder-1-0m');
+    assert.equal(getReminderSlotNotificationId(42, 'overdue5m'), 'reminder-42-overdue5m');
   });
 
   it('matches legacy and multi-slot IDs without prefix collisions', () => {
     assert.equal(isReminderNotificationForId('reminder-1', 1), true);
     assert.equal(isReminderNotificationForId('reminder-1-10m', 1), true);
+    assert.equal(isReminderNotificationForId('reminder-1-overdue5m', 1), true);
     assert.equal(isReminderNotificationForId('reminder-10', 1), false);
     assert.equal(isReminderNotificationForId('reminder-10-10m', 1), false);
 
@@ -346,6 +395,8 @@ describe('EN and PL notifications i18n parity', () => {
       'localBodyDue',
       'newReminderTitle',
       'newReminderTitleFallback',
+      'overdueTitle',
+      'overdueBody',
     ];
 
     assert.ok(enJson.notifications);

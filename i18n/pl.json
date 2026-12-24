@@ -141,6 +141,8 @@
     "localTitle": "Przypomnienie: {{title}}",
     "localBodyDue": "Termin: {{time}}",
     "newReminderTitle": "Nowe przypomnienie od {{username}}",
-    "newReminderTitleFallback": "Nowe przypomnienie"
+    "newReminderTitleFallback": "Nowe przypomnienie",
+    "overdueTitle": "Nie wykonano: {{title}}",
+    "overdueBody": "Termin tego przypomnienia minął 5 minut temu."
   }
 }

@@ -40,25 +40,29 @@ Perform Phase 1 directly as the coordinator before delegating code edits.
 
 ---
 
-## Phase 2 — Low-Cost Implementation (`flash_lite` / `flash` subagents)
+## Phase 2 — Cheapest-Agent Implementation + Parallel E2E Test Authoring (`flash_lite` / `flash`)
 
-1. **Dispatch parallel waves via `invoke_subagent` (`TypeName: "self"`):**
-   - `Model: "flash_lite"` for trivial, isolated edits (single-file tweaks, EN/PL i18n keys, `testID` additions, docs).
-   - `Model: "flash"` for feature logic, UI components, and unit tests.
+1. **Dispatch implementation AND E2E test authoring in parallel via `invoke_subagent` (`TypeName: "self"`):**
+   - **Implementation subagent(s)** (cheapest suitable model):
+     - `Model: "flash_lite"` for trivial, isolated edits (single-file tweaks, EN/PL i18n keys, `testID` additions, docs).
+     - `Model: "flash"` for feature logic, UI components, native plugins, and unit tests.
+   - **Parallel E2E test subagent (`Model: "flash"`):**
+     - Always launch a dedicated E2E test subagent **in parallel** with the implementation wave(s), scoped strictly to disjoint `e2e/tests/` and `e2e/flows/` files so it never conflicts with feature edits.
+     - Author or update the feature's Android E2E test(s) (`e2e/tests/NNN-<slug>.e2e.ts` and any affected baseline E2E tests) directly from the approved `specs/features/NNN-<slug>.md` contract.
    - Run cards in the same dependency wave concurrently when they touch disjoint files; wait for a wave to finish before starting dependent waves.
 2. **Escalation rule:**
    - If a `flash_lite` or `flash` subagent fails the same verification gate **twice**, stop retrying with that tier and escalate that card to `inherit` or `pro` to diagnose and resolve, then resume remaining cards with `flash`.
 3. **Mandatory pre-QA verification gate** (must exit 0 before Phase 3):
-   - Unit tests: `node --test ...` (run the relevant test files / suite)
+   - Unit tests: `node --test utils/__tests__/*.test.ts` (run the relevant test files / suite)
    - Typecheck: `npx tsc --noEmit`
    - Lint: `npm run lint`
    - Web bundle check: `npx expo export -c --platform web` (catches native-only module leakage into Web)
 
 ---
 
-## Phase 3 — Dual-Emulator QA (`flash` subagent)
+## Phase 3 — Automated E2E + Dual-Emulator QA (`flash` subagent)
 
-Delegate Android build, deployment, and visual verification to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`), targeting both AVDs side-by-side:
+Delegate Android build, deployment, automated E2E execution, and visual verification to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`), targeting both AVDs side-by-side:
 - **`pixel_34`** (`emulator-5554`, `411x914 dp`)
 - **`galaxy_s25_34`** (`emulator-5556`, `360x780 dp` Samsung Galaxy S25 viewport)
 
@@ -75,20 +79,21 @@ Delegate Android build, deployment, and visual verification to a `flash` subagen
    adb -s emulator-5554 install -r android/app/build/outputs/apk/release/app-release.apk
    adb -s emulator-5556 install -r android/app/build/outputs/apk/release/app-release.apk
    ```
-3. **Launch and verify runtime health on both devices:**
+3. **Run automated Android E2E tests & verify runtime health on both devices:**
+   - Run the feature's E2E test suite (`node --test e2e/tests/NNN-<slug>.e2e.ts` and any updated baseline E2E tests) and confirm all assertions pass.
    - Launch `com.wlodek14a.remindanyonefe` on each emulator (`adb -s <serial> shell monkey -p com.wlodek14a.remindanyonefe -c android.intent.category.LAUNCHER 1`).
    - Exercise the new feature flows and inspect `adb -s <serial> logcat -d` for **zero** `FATAL EXCEPTION` and **zero** `ReactNativeJS.*Error`.
 4. **Capture and inspect screenshots on both devices:**
    - Capture PNGs from both `emulator-5554` and `emulator-5556` via `adb -s <serial> exec-out screencap -p > /tmp/<avd>-<screen>.png`.
    - Visually inspect every screenshot using `read_file` to confirm layout, light/dark themes, text truncation, and brand styling on both `411x914 dp` and `360x780 dp`.
 5. **Failure gate:**
-   - **Never publish if emulator QA fails.** Fix issues with `flash`, re-run the Phase 2 verification gate, and re-verify on both emulators first.
+   - **Never publish if E2E or emulator QA fails.** Fix issues with `flash`, re-run the Phase 2 verification gate, and re-verify on both emulators first.
 
 ---
 
-## Phase 4 — Release & Clean Git Push (`flash` subagent)
+## Phase 4 — Automatic Release to Google Play & Clean Git Push (`flash` subagent)
 
-Only after Phase 2 and Phase 3 pass completely, delegate release and git push to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`):
+Immediately after Phase 2 and Phase 3 pass completely, automatically delegate release and git push to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`):
 
 1. **Publish to Google Play Internal Testing:**
    ```bash

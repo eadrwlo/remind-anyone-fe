@@ -15,7 +15,10 @@ import {
 
 export const REMINDER_LEVEL_1_CHANNEL_ID = 'reminders-level-1';
 export const REMINDER_LEVEL_2_CHANNEL_ID = 'reminders-level-2';
-export const REMINDER_LEVEL_3_CHANNEL_ID = 'reminders-level-3';
+export const LEGACY_REMINDER_LEVEL_3_CHANNEL_ID = 'reminders-level-3';
+export const REMINDER_LEVEL_3_CHANNEL_ID = 'reminders-level-3-v2';
+export const HIGH_REMINDER_COLOR = '#FF1744';
+export const HIGH_REMINDER_VIBRATION_PATTERN = [0, 500, 200, 500, 200, 800];
 export const LOCAL_REMINDER_SOURCE = 'local_reminder';
 
 const REMINDER_CHANNEL_BY_SEVERITY: Readonly<Record<ReminderSeverity, string>> = {
@@ -112,13 +115,17 @@ export async function ensureReminderNotificationChannelsAsync(): Promise<void> {
             input: {
                 name: i18n.t('notifications.channelNameHigh'),
                 importance: Notifications.AndroidImportance.MAX,
-                vibrationPattern: [0, 250, 250, 250],
-                lightColor: '#1E6DAC',
+                vibrationPattern: HIGH_REMINDER_VIBRATION_PATTERN,
+                enableVibrate: true,
+                lightColor: HIGH_REMINDER_COLOR,
             },
         },
     ];
 
     try {
+        try {
+            await Notifications.deleteNotificationChannelAsync(LEGACY_REMINDER_LEVEL_3_CHANNEL_ID);
+        } catch {}
         for (const channel of channels) {
             await Notifications.setNotificationChannelAsync(channel.id, channel.input);
         }
@@ -190,12 +197,23 @@ export async function scheduleReminderNotificationAsync(
         const scheduledIds: string[] = [];
         for (const slot of slots) {
             const identifier = getReminderSlotNotificationId(reminder.id, slot.slotKey);
+            const isOverdueSlot = slot.slotKey === 'overdue5m';
+            const slotTitle = isOverdueSlot
+                ? i18n.t('notifications.overdueTitle', { title: reminder.title })
+                : title;
+            const slotBody = isOverdueSlot
+                ? reminder.description?.trim()
+                    ? reminder.description.trim()
+                    : i18n.t('notifications.overdueBody')
+                : body;
+
             await Notifications.scheduleNotificationAsync({
                 identifier,
                 content: {
-                    title,
-                    body,
+                    title: slotTitle,
+                    body: slotBody,
                     sound: 'default',
+                    ...(reminder.severity === 'High' ? { color: HIGH_REMINDER_COLOR } : {}),
                     data: {
                         reminderId: reminder.id,
                         source: LOCAL_REMINDER_SOURCE,

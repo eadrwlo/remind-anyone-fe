@@ -2,6 +2,7 @@ export const ONE_MINUTE_MS = 60 * 1000;
 export const FIVE_MINUTES_MS = 5 * ONE_MINUTE_MS;
 export const TEN_MINUTES_MS = 10 * ONE_MINUTE_MS;
 export const FIFTEEN_MINUTES_MS = 15 * ONE_MINUTE_MS;
+export const THIRTY_MINUTES_MS = 30 * ONE_MINUTE_MS;
 export const ONE_HOUR_MS = 60 * ONE_MINUTE_MS;
 export const SIX_HOURS_MS = 6 * ONE_HOUR_MS;
 export const TWELVE_HOURS_MS = 12 * ONE_HOUR_MS;
@@ -10,7 +11,18 @@ export const LOCAL_REMINDER_ID_PREFIX = 'reminder-';
 
 export type ReminderSeverity = 'Low' | 'Medium' | 'High';
 
-export type NotificationSlotKey = '24h' | '12h' | '6h' | '1h' | '15m' | '10m' | '5m' | '1m' | '0m';
+export type NotificationSlotKey =
+  | '24h'
+  | '12h'
+  | '6h'
+  | '1h'
+  | '30m'
+  | '15m'
+  | '10m'
+  | '5m'
+  | '1m'
+  | '0m'
+  | 'overdue5m';
 
 export interface ScheduledSlot {
   slotKey: NotificationSlotKey;
@@ -34,22 +46,30 @@ type SlotDefinition = Readonly<{
   offsetMs: number;
 }>;
 
+export const OVERDUE_FIVE_MINUTES_SLOT: SlotDefinition = {
+  slotKey: 'overdue5m',
+  offsetMs: -FIVE_MINUTES_MS,
+};
+
 export const MEDIUM_REMINDER_SLOTS: readonly SlotDefinition[] = [
   { slotKey: '24h', offsetMs: ONE_DAY_MS },
   { slotKey: '6h', offsetMs: SIX_HOURS_MS },
   { slotKey: '1h', offsetMs: ONE_HOUR_MS },
   { slotKey: '15m', offsetMs: FIFTEEN_MINUTES_MS },
   { slotKey: '0m', offsetMs: 0 },
+  OVERDUE_FIVE_MINUTES_SLOT,
 ];
 
 export const HIGH_REMINDER_SLOTS: readonly SlotDefinition[] = [
   { slotKey: '24h', offsetMs: ONE_DAY_MS },
   { slotKey: '12h', offsetMs: TWELVE_HOURS_MS },
   { slotKey: '1h', offsetMs: ONE_HOUR_MS },
+  { slotKey: '30m', offsetMs: THIRTY_MINUTES_MS },
   { slotKey: '10m', offsetMs: TEN_MINUTES_MS },
   { slotKey: '5m', offsetMs: FIVE_MINUTES_MS },
   { slotKey: '1m', offsetMs: ONE_MINUTE_MS },
   { slotKey: '0m', offsetMs: 0 },
+  OVERDUE_FIVE_MINUTES_SLOT,
 ];
 
 const MULTI_SLOT_CONFIGS: Readonly<Record<'Medium' | 'High', readonly SlotDefinition[]>> = {
@@ -114,18 +134,26 @@ export function computeReminderTriggerDates(
     return [];
   }
 
-  const remainingMs = dueMs - nowMs;
-  if (remainingMs <= 0) {
+  if (dueMs + FIVE_MINUTES_MS <= nowMs) {
     return [];
   }
 
+  const overdueSlot: ScheduledSlot = {
+    slotKey: 'overdue5m',
+    offsetMs: -FIVE_MINUTES_MS,
+    triggerDate: new Date(dueMs + FIVE_MINUTES_MS),
+  };
+
   if (severity === 'Low') {
-    return [resolveLowReminderSlot(dueMs, remainingMs)];
+    if (dueMs > nowMs) {
+      return [resolveLowReminderSlot(dueMs, dueMs - nowMs), overdueSlot];
+    }
+    return [overdueSlot];
   }
 
   const slotDefs = MULTI_SLOT_CONFIGS[severity];
   if (!slotDefs) {
-    return [resolveLowReminderSlot(dueMs, remainingMs)];
+    return dueMs > nowMs ? [resolveLowReminderSlot(dueMs, dueMs - nowMs), overdueSlot] : [overdueSlot];
   }
 
   return slotDefs

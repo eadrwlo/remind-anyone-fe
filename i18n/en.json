@@ -141,6 +141,8 @@
     "localTitle": "Reminder: {{title}}",
     "localBodyDue": "Due: {{time}}",
     "newReminderTitle": "New Reminder from {{username}}",
-    "newReminderTitleFallback": "New Reminder"
+    "newReminderTitleFallback": "New Reminder",
+    "overdueTitle": "You didn't do: {{title}}",
+    "overdueBody": "This reminder was due 5 minutes ago."
   }
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Remind Anyone",
     "slug": "remind-anyone-fe",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": [
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "versionCode": 15,
+      "versionCode": 16,
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
@@ -67,7 +67,8 @@
           "microphonePermission": false
         }
       ],
-      "./plugins/withExactAlarmModule"
+      "./plugins/withExactAlarmModule",
+      "./plugins/withAndroidNotificationCategory"
     ],
     "experiments": {
       "typedRoutes": true,

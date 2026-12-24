@@ -5,25 +5,33 @@ export interface DecodedScheduledReminder {
   identifier: string;
   channelId: string;
   triggerMs: number;
+  rawText: string;
+  rawBase64: string;
   data: {
     severity: 'Low' | 'Medium' | 'High';
     source: string;
     reminderId: number;
+    slotKey?: string;
     [k: string]: unknown;
   };
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function decodeScheduledNotificationBase64(
   identifier: string,
   base64Payload: string,
 ): DecodedScheduledReminder {
-  const buf = Buffer.from(base64Payload.replace(/\s/g, ''), 'base64');
+  const normalizedBase64 = base64Payload.replace(/\s/g, '');
+  const buf = Buffer.from(normalizedBase64, 'base64');
   const text = buf.toString('utf8');
-  const channelMatch = /reminders-level-[123]/.exec(text);
+  const channelMatch = /reminders-level-[123](?:-v2)?/.exec(text);
 
   if (!channelMatch) {
     throw new Error(
-      `Scheduled notification "${identifier}" is missing a reminders-level-[1-3] channel marker`,
+      `Scheduled notification "${identifier}" is missing a reminders-level-[1-3](-v2) channel marker`,
     );
   }
 
@@ -92,6 +100,7 @@ export function decodeScheduledNotificationBase64(
     severity: 'Low' | 'Medium' | 'High';
     source: string;
     reminderId: number;
+    slotKey?: string;
     [k: string]: unknown;
   };
 
@@ -99,8 +108,30 @@ export function decodeScheduledNotificationBase64(
     identifier,
     channelId,
     triggerMs,
+    rawText: text,
+    rawBase64: normalizedBase64,
     data: payload,
   };
+}
+
+export function assertScheduledEntryHasColor(
+  entry: DecodedScheduledReminder,
+  hexColor: string,
+  argbInt32: number,
+): void {
+  const buf = Buffer.from(entry.rawBase64, 'base64');
+  const int32Buf = Buffer.alloc(4);
+  int32Buf.writeInt32BE(argbInt32, 0);
+
+  const hasBinaryColor = buf.includes(int32Buf);
+  const hasStringColor =
+    entry.rawText.toUpperCase().includes(hexColor.toUpperCase()) ||
+    entry.rawText.includes(String(argbInt32));
+
+  assert.ok(
+    hasBinaryColor || hasStringColor,
+    `Scheduled notification "${entry.identifier}" does not contain serialized color ${hexColor} (${argbInt32})`,
+  );
 }
 
 export function parseScheduledReminderEntries(
@@ -122,19 +153,27 @@ export function assertChannelConfig(
   dump: string,
   channelId: string,
   expected: {
-    importance: number;
+    importance: number | number[];
     nameIncludes?: string;
     lightColor?: number;
+    vibrationPattern?: number[];
+    vibrationContains?: number[];
   },
 ): void {
-  const channelIndex = dump.indexOf(channelId);
-  assert.notEqual(
-    channelIndex,
-    -1,
+  const channelRegex = new RegExp(
+    `${escapeRegExp(channelId)}(?![A-Za-z0-9_-])`,
+  );
+  const channelMatch = channelRegex.exec(dump);
+  assert.ok(
+    channelMatch,
     `Notification channel "${channelId}" was not found in dumpsys notification`,
   );
 
-  const nextChannelIndex = dump.indexOf('NotificationChannel', channelIndex + 1);
+  const channelIndex = channelMatch.index;
+  const nextChannelIndex = dump.indexOf(
+    'NotificationChannel',
+    channelIndex + channelId.length,
+  );
   const blockEnd =
     nextChannelIndex === -1 ? dump.length : nextChannelIndex;
   const block = dump.slice(channelIndex, blockEnd);
@@ -145,10 +184,12 @@ export function assertChannelConfig(
     importanceMatch,
     `Notification channel "${channelId}" has no importance value`,
   );
-  assert.equal(
-    Number(importanceMatch[1]),
-    expected.importance,
-    `Notification channel "${channelId}" importance expected ${expected.importance}, got ${importanceMatch[1]}`,
+  const allowedImportances = Array.isArray(expected.importance)
+    ? expected.importance
+    : [expected.importance];
+  assert.ok(
+    allowedImportances.includes(Number(importanceMatch[1])),
+    `Notification channel "${channelId}" importance expected ${allowedImportances.join(' or ')}, got ${importanceMatch[1]}`,
   );
 
   if (expected.nameIncludes !== undefined) {
@@ -171,6 +212,89 @@ export function assertChannelConfig(
       `Notification channel "${channelId}" light color expected ${expected.lightColor}, got ${lightMatch[1]}`,
     );
   }
+
+  if (
+    expected.vibrationPattern !== undefined ||
+    expected.vibrationContains !== undefined
+  ) {
+    const vibrationMatch =
+      /(?:mVibration|vibrationPattern)\s*[:=]\s*\[([^\]]+)\]/i.exec(block);
+    assert.ok(
+      vibrationMatch,
+      `Notification channel "${channelId}" has no vibration pattern`,
+    );
+    const actualPattern = vibrationMatch[1]
+      .split(',')
+      .map((part) => Number(part.trim()))
+      .filter((n) => !Number.isNaN(n));
+
+    if (expected.vibrationPattern !== undefined) {
+      assert.deepEqual(
+        actualPattern,
+        expected.vibrationPattern,
+        `Notification channel "${channelId}" vibration expected [${expected.vibrationPattern.join(', ')}], got [${actualPattern.join(', ')}]`,
+      );
+    }
+
+    if (expected.vibrationContains !== undefined) {
+      const needle = expected.vibrationContains.join(',');
+      const haystack = actualPattern.join(',');
+      assert.ok(
+        haystack.includes(needle),
+        `Notification channel "${channelId}" vibration [${actualPattern.join(', ')}] does not contain [${expected.vibrationContains.join(', ')}]`,
+      );
+    }
+  }
+}
+
+export function assertChannelAbsent(dump: string, channelId: string): void {
+  const channelRegex = new RegExp(
+    `${escapeRegExp(channelId)}(?![A-Za-z0-9_-])`,
+  );
+  assert.doesNotMatch(
+    dump,
+    channelRegex,
+    `Expected obsolete notification channel "${channelId}" to be absent`,
+  );
+}
+
+export function assertPostedNotificationCategory(
+  dump: string,
+  opts: {
+    titleIncludes: string;
+    channelId?: string;
+    category: string;
+  },
+): void {
+  const recordChunks = dump.split(/(?=NotificationRecord\()/);
+  const matchingRecords = recordChunks.filter(
+    (chunk) =>
+      chunk.startsWith('NotificationRecord(') &&
+      chunk.includes(opts.titleIncludes) &&
+      (opts.channelId === undefined || chunk.includes(opts.channelId)),
+  );
+
+  const targets =
+    matchingRecords.length > 0
+      ? matchingRecords
+      : dump.includes(opts.titleIncludes) &&
+          (opts.channelId === undefined || dump.includes(opts.channelId))
+        ? [dump]
+        : [];
+
+  assert.ok(
+    targets.length > 0,
+    `Posted notification containing "${opts.titleIncludes}"${opts.channelId ? ` on channel "${opts.channelId}"` : ''} was not found in dumpsys notification`,
+  );
+
+  const categoryRegex = new RegExp(
+    `category=${escapeRegExp(opts.category)}(?![A-Za-z0-9_-])`,
+    'i',
+  );
+  assert.ok(
+    targets.some((chunk) => categoryRegex.test(chunk)),
+    `Posted notification "${opts.titleIncludes}" did not include category=${opts.category}`,
+  );
 }
 
 export async function pollForPostedNotification(opts: {
