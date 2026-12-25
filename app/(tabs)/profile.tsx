@@ -38,7 +38,7 @@ import {
   openExactAlarmSettingsAsync,
 } from '@/services/notifications';
 import { getWebPageUrl } from '@/utils/legalLinks';
-import { parseFriendshipLimits, type FriendshipLimits } from '@/utils/friendLimits';
+import { parseReminderLimits, type ReminderLimits } from '@/utils/reminderLimits';
 
 export default function ProfileScreen() {
   const { user, signOut, updateUserPicture } = useAuth();
@@ -50,7 +50,7 @@ export default function ProfileScreen() {
   const [busyMode, setBusyMode] = useState<'uploading' | 'removing' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [exactAlarmEnabled, setExactAlarmEnabled] = useState<boolean | null>(null);
-  const [limits, setLimits] = useState<FriendshipLimits | null>(null);
+  const [limits, setLimits] = useState<ReminderLimits | null>(null);
   const [limitsLoading, setLimitsLoading] = useState(true);
 
   useFocusEffect(
@@ -58,8 +58,8 @@ export default function ProfileScreen() {
       let active = true;
       const loadLimits = async () => {
         try {
-          const response = await api.get<unknown>('/friends/limits');
-          const parsed = parseFriendshipLimits(response.data);
+          const response = await api.get<unknown>('/reminders/limits');
+          const parsed = parseReminderLimits(response.data);
           if (active && parsed) {
             setLimits(parsed);
           }
@@ -458,7 +458,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
   },
   inner: {
     width: '100%',
@@ -468,12 +468,12 @@ const styles = StyleSheet.create({
   header: {
     fontSize: 34,
     lineHeight: 38,
-    marginBottom: 20,
+    marginBottom: 12,
   },
   userCard: {
-    padding: 32,
+    padding: 18,
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 10,
   },
   avatarButton: {
     width: 96,
@@ -535,13 +535,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   themeCard: {
-    padding: 20,
-    marginBottom: 16,
+    padding: 14,
+    marginBottom: 10,
     gap: 12,
   },
   exactAlarmCard: {
-    padding: 20,
-    marginBottom: 16,
+    padding: 14,
+    marginBottom: 10,
     gap: 10,
   },
   exactAlarmHeader: {

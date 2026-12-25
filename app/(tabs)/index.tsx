@@ -304,8 +304,19 @@ export default function RemindersScreen() {
             borderWidth: 1,
             borderColor: colors.border,
           },
+          !isCompleted && { paddingLeft: 17 },
         ]}
       >
+        {!isCompleted && (
+          <View
+            testID={`reminder-priority-bar-${item.id}`}
+            accessibilityLabel={severityLabel}
+            style={[
+              styles.priorityFrameBar,
+              { backgroundColor: severityColors.bg },
+            ]}
+          />
+        )}
         <View style={styles.cardHeaderRow}>
           <View style={styles.counterpartyRow}>
             <UserAvatar
@@ -335,7 +346,7 @@ export default function RemindersScreen() {
             </View>
           </View>
 
-          {isCompleted ? (
+          {isCompleted && (
             <View
               style={[
                 styles.doneStatusPill,
@@ -352,22 +363,6 @@ export default function RemindersScreen() {
                 ]}
               >
                 {t('reminders.doneBadge')}
-              </ThemedText>
-            </View>
-          ) : (
-            <View
-              style={[
-                styles.severityTag,
-                { backgroundColor: severityColors.bg, borderRadius: radius.tag },
-              ]}
-            >
-              <ThemedText
-                style={[
-                  styles.severityTagText,
-                  { color: severityColors.text, fontFamily: fonts.body },
-                ]}
-              >
-                {severityLabel}
               </ThemedText>
             </View>
           )}
@@ -785,9 +780,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   headerBlock: {
-    paddingHorizontal: 20,
-    marginBottom: 12,
-    gap: 14,
+    paddingHorizontal: 10,
+    marginBottom: 8,
+    gap: 10,
   },
   headerTitleRow: {
     flexDirection: 'row',
@@ -806,25 +801,35 @@ const styles = StyleSheet.create({
     lineHeight: 38,
   },
   list: {
-    padding: 20,
+    paddingHorizontal: 10,
+    paddingTop: 10,
     paddingBottom: 112,
   },
   sectionHeaderText: {
     fontSize: 12,
     lineHeight: 16,
     letterSpacing: 0.7,
-    marginBottom: 10,
+    marginBottom: 6,
   },
   card: {
-    padding: 20,
-    marginBottom: 14,
+    position: 'relative',
+    overflow: 'hidden',
+    padding: 14,
+    marginBottom: 10,
+  },
+  priorityFrameBar: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 5,
   },
   cardHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   counterpartyRow: {
     flex: 1,
@@ -845,17 +850,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '600',
-  },
-  severityTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  severityTagText: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   doneStatusPill: {
     paddingHorizontal: 10,

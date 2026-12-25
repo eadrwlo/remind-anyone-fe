@@ -6,16 +6,16 @@ import { useAppTheme } from '@/context/ThemeContext';
 import {
   getQuotaProgressRatio,
   getQuotaTone,
-  type FriendshipLimits,
-} from '@/utils/friendLimits';
+  type ReminderLimits,
+} from '@/utils/reminderLimits';
 
 export interface AccountLimitsCardProps {
-  limits: FriendshipLimits | null;
+  limits: ReminderLimits | null;
   loading?: boolean;
 }
 
 /**
- * Displays the user's current plan badge and pending outgoing invitation quota usage.
+ * Displays the user's current plan badge and active reminder quota usage.
  */
 export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCardProps) {
   const { t } = useTranslation();
@@ -25,8 +25,8 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
     return null;
   }
 
-  const used = limits?.pending_outgoing_used ?? 0;
-  const limit = limits?.pending_outgoing_limit ?? 100;
+  const used = limits?.active_reminders_used ?? 0;
+  const limit = limits?.active_reminders_limit ?? 100;
   const ratio = getQuotaProgressRatio(used, limit);
   const tone = getQuotaTone(used, limit);
 
@@ -103,10 +103,10 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
                 { color: colors.text, fontFamily: fonts.body },
               ]}
             >
-              {t('profile.accountLimits.pendingInvitations')}
+              {t('profile.accountLimits.activeReminders')}
             </Text>
             <Text
-              testID="profile-limits-pending-count"
+              testID="profile-limits-reminders-count"
               style={[
                 styles.metricValue,
                 { color: colors.text, fontFamily: fonts.bodyBold },
@@ -117,7 +117,7 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
           </View>
 
           <View
-            testID="profile-limits-pending-bar"
+            testID="profile-limits-reminders-bar"
             accessibilityRole="progressbar"
             accessibilityValue={{ min: 0, max: limit, now: used }}
             style={[
@@ -129,7 +129,7 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
             ]}
           >
             <View
-              testID="profile-limits-pending-bar-fill"
+              testID="profile-limits-reminders-bar-fill"
               style={[
                 styles.progressFill,
                 {
@@ -157,8 +157,8 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
 
 const styles = StyleSheet.create({
   card: {
-    padding: 16,
-    marginBottom: 16,
+    padding: 14,
+    marginBottom: 10,
     gap: 12,
   },
   headerRow: {

@@ -177,8 +177,8 @@ export function PriorityLevelsCard() {
 
 const styles = StyleSheet.create({
   card: {
-    padding: 16,
-    marginBottom: 16,
+    padding: 14,
+    marginBottom: 10,
     gap: 12,
   },
   header: {

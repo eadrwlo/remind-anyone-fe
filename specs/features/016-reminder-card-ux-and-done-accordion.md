@@ -27,7 +27,8 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
    - User opens the Reminders tab and sees a full-width segmented swipe toggle (`Incoming` | `Outgoing`) inside a single pill track with a sliding active thumb (supporting both tap and horizontal swipe/drag gestures).
    - Active reminders (`status !== 'Completed'`) appear at the top under a `TO-DO (n)` section header.
    - Each card displays:
-     - **Top row:** User avatar + `"From: Name"` (Incoming) or `"To: Name"` (Outgoing) on the left; Severity pill (`HIGH` / `MEDIUM` / `LOW`) on the right.
+     - **Priority indicator (active cards only):** A `5px`-wide vertical frame bar flush along the rounded left edge (`testID="reminder-priority-bar-${id}"`, `accessibilityLabel` set to the localized severity label): green (`colors.success`) for `Low`, yellow/amber (`colors.warning`) for `Medium`, and red (`colors.danger`) for `High`. Completed cards omit this bright left bar.
+     - **Top row:** User avatar + `"From: Name"` (Incoming) or `"To: Name"` (Outgoing) on the left; on completed cards only, the muted `Done` pill on the right (no top-right severity text pill badge on active cards).
      - **Body:** Bold title, optional description, and a clock icon + human-readable due date (e.g., `Today, 18:00`, `Tomorrow, 09:00`, or red `Overdue • 2h ago` when past due).
      - **Footer action row (no decorative bell icon):**
        - On **Incoming (active):** Soft-green outlined pill button `[✓ Mark as done]` on the left.
@@ -37,7 +38,7 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
    - `PUT /reminders/:id` (`{ status: 'Completed' }`) runs, local notifications are cancelled, and the reminder moves out of `TO-DO` into the `Done (n)` collapsible accordion at the bottom.
 3. **Inspecting or archiving/deleting Done reminders:**
    - Completed reminders (`status === 'Completed'`) are grouped under a collapsible **`Done (n)`** accordion header with a chevron toggle.
-   - When expanded, Done cards appear visually muted (`surface` background, subtle strikethrough on title, reduced emphasis) with a small green `Done` status pill (distinct from the `Mark as done` action button) and an `Archive` pill (Incoming) or muted trash icon (Outgoing).
+   - When expanded, Done cards appear visually muted (`surface` background, subtle strikethrough on title, reduced emphasis) without a bright left priority bar, with a small green `Done` status pill in the top-right (distinct from the `Mark as done` action button) and an `Archive` pill (Incoming) or muted trash icon (Outgoing).
    - If there are 0 completed reminders on the active tab, the `Done` accordion header is hidden.
    - If there are 0 active reminders AND 0 completed reminders, the empty-state card (`reminders.empty`) is displayed. If there are 0 active reminders but >=1 completed reminders, show a compact "All caught up!" / empty active hint above the `Done (n)` accordion.
 
@@ -49,13 +50,17 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
   **When** viewing the `Incoming` / `Outgoing` selector
   **Then** it renders as a full-width segmented pill track with a sliding active thumb that switches tabs on tap or horizontal swipe while preserving `reminders-tab-incoming` and `reminders-tab-outgoing` `testID`s.
 
+- **Given** an active (To-Do) reminder (`status !== 'Completed'`)
+  **When** rendered in the list
+  **Then** it displays priority as a `5px`-wide colored left-side vertical frame bar flush along the card's rounded left edge (`testID="reminder-priority-bar-${id}"`: green for `Low`, yellow/amber for `Medium`, red for `High`) instead of a top-right severity text pill badge.
+
 - **Given** an active Incoming reminder (`status === 'Created'`)
   **When** rendered on Android, iOS, or Web
   **Then** it shows an outlined `[✓ Mark as done]` action pill (not a bare filled green circle), and does NOT render the old non-interactive bell circle (`statusCircle`).
 
 - **Given** a completed reminder (`status === 'Completed'`) on either Incoming or Outgoing
   **When** rendered in the list
-  **Then** it is placed inside the collapsible `Done (n)` section below active reminders, styled with muted emphasis, strikethrough title, and a small green `Done` pill badge that is visually distinct from the `Mark as done` button.
+  **Then** it is placed inside the collapsible `Done (n)` section below active reminders, styled with muted emphasis, strikethrough title, no bright left priority bar, and a small green `Done` pill badge in the top-right that is visually distinct from the `Mark as done` button.
 
 - **Given** the `Done (n)` accordion header is tapped
   **When** toggled
@@ -71,7 +76,7 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
 
 - **Given** the user taps `[✓ Mark as done]` on Incoming, `Archive` on a completed Incoming reminder, or Trash on an Outgoing reminder
   **When** the API call succeeds
-  **Then** existing `testID` contracts (`reminder-card-${id}`, `reminder-complete-${id}`, `reminder-archive-btn-${id}`, `reminder-delete-${id}`) continue to work and the list refreshes accurately.
+  **Then** existing `testID` contracts (`reminder-card-${id}`, `reminder-priority-bar-${id}` on active cards, `reminder-complete-${id}`, `reminder-archive-btn-${id}`, `reminder-delete-${id}`) continue to work and the list refreshes accurately.
 
 ---
 

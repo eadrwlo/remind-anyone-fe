@@ -33,7 +33,6 @@ import type {
 import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
 import { emitPendingInviteCount } from '@/utils/friendEvents';
-import { extractInvitationLimitError } from '@/utils/friendLimits';
 
 interface Friend {
   id: number;
@@ -67,8 +66,8 @@ interface InvitationSection {
   data: InvitationRowItem[];
 }
 
-const FRIEND_ROW_CARD_HEIGHT = 78;
-const FRIEND_ROW_MARGIN_BOTTOM = 12;
+const FRIEND_ROW_CARD_HEIGHT = 70;
+const FRIEND_ROW_MARGIN_BOTTOM = 8;
 const FRIEND_ROW_HEIGHT = FRIEND_ROW_CARD_HEIGHT + FRIEND_ROW_MARGIN_BOTTOM;
 
 function getApiErrorDetail(error: unknown): string | undefined {
@@ -423,14 +422,6 @@ export default function FriendsScreen() {
       setNewFriendEmail('');
       void fetchAll({ silent: true });
     } catch (e) {
-      const limitErr = extractInvitationLimitError(e);
-      if (limitErr) {
-        Alert.alert(
-          t('friends.limitReachedTitle'),
-          t('friends.limitReachedBody', { limit: limitErr.limit })
-        );
-        return;
-      }
       Alert.alert(
         t('friends.alertErrorTitle'),
         getApiErrorDetail(e) || t('friends.alertErrorBody')
@@ -779,7 +770,7 @@ export default function FriendsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
   },
   inner: {
     flex: 1,
@@ -788,8 +779,8 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   headerBlock: {
-    gap: 14,
-    marginBottom: 16,
+    gap: 10,
+    marginBottom: 10,
   },
   header: {
     fontSize: 34,
@@ -798,8 +789,8 @@ const styles = StyleSheet.create({
   inputCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    marginBottom: 20,
+    padding: 10,
+    marginBottom: 10,
     gap: 10,
   },
   input: {
@@ -815,16 +806,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    padding: 16,
+    padding: 12,
     marginBottom: FRIEND_ROW_MARGIN_BOTTOM,
   },
   friendItem: {
     height: FRIEND_ROW_CARD_HEIGHT,
   },
   incomingCard: {
-    padding: 16,
-    marginBottom: 12,
-    gap: 14,
+    padding: 12,
+    marginBottom: 8,
+    gap: 10,
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -849,7 +840,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 12,
     letterSpacing: 0.6,
-    marginBottom: 10,
+    marginBottom: 6,
     marginLeft: 2,
   },
   sectionHeaderSpaced: {
