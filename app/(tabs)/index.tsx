@@ -562,7 +562,7 @@ export default function RemindersScreen() {
                   ]}
                 >
                   <IconSymbol
-                    name="bell.and.waves.left.and.right"
+                    name="bell"
                     size={16}
                     color={colors.paper}
                   />
@@ -913,6 +913,7 @@ const styles = StyleSheet.create({
   incomingCompleteGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
     flex: 1,
   },

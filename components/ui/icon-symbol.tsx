@@ -23,6 +23,7 @@ const MAPPING = {
   'chevron.down': 'expand-more',
   'chevron.up': 'expand-less',
   'bell.and.waves.left.and.right': 'notifications-active',
+  'bell': 'notifications-none',
   'trash': 'delete',
   'plus': 'add',
   'chevron.left': 'chevron-left',

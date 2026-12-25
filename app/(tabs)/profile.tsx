@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccountLimitsCard } from '@/components/account-limits-card';
 import { AppButton } from '@/components/app-button';
 import { ExternalLink } from '@/components/external-link';
 import { PriorityLevelsCard } from '@/components/priority-levels-card';
@@ -24,6 +26,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { UserAvatar } from '@/components/user-avatar';
 import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
+import api from '@/services/api';
 import {
   pickAndPrepareProfilePictureAsync,
   removeProfilePictureAsync,
@@ -35,6 +38,7 @@ import {
   openExactAlarmSettingsAsync,
 } from '@/services/notifications';
 import { getWebPageUrl } from '@/utils/legalLinks';
+import { parseFriendshipLimits, type FriendshipLimits } from '@/utils/friendLimits';
 
 export default function ProfileScreen() {
   const { user, signOut, updateUserPicture } = useAuth();
@@ -46,6 +50,35 @@ export default function ProfileScreen() {
   const [busyMode, setBusyMode] = useState<'uploading' | 'removing' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [exactAlarmEnabled, setExactAlarmEnabled] = useState<boolean | null>(null);
+  const [limits, setLimits] = useState<FriendshipLimits | null>(null);
+  const [limitsLoading, setLimitsLoading] = useState(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const loadLimits = async () => {
+        try {
+          const response = await api.get<unknown>('/friends/limits');
+          const parsed = parseFriendshipLimits(response.data);
+          if (active && parsed) {
+            setLimits(parsed);
+          }
+        } catch {
+          // Keep the Profile screen functional if fetching limits fails.
+        } finally {
+          if (active) {
+            setLimitsLoading(false);
+          }
+        }
+      };
+
+      void loadLimits();
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   useEffect(() => {
     if (Platform.OS !== 'android') {
@@ -297,6 +330,8 @@ export default function ProfileScreen() {
           </ThemedText>
           <ThemeSegmentedControl />
         </View>
+
+        <AccountLimitsCard limits={limits} loading={limitsLoading} />
 
         <PriorityLevelsCard />
 

@@ -108,7 +108,9 @@
     "removeConfirmBody": "Remove {{name}} from your friends? You won't be able to send reminders to each other until you connect again.",
     "removeConfirmAction": "Remove",
     "cancelAction": "Cancel",
-    "actionError": "Could not complete action. Please try again."
+    "actionError": "Could not complete action. Please try again.",
+    "limitReachedTitle": "Invitation limit reached",
+    "limitReachedBody": "You have reached the limit of {{limit}} pending invitations. Cancel an older invitation or wait for one to be accepted to free up a slot."
   },
   "profile": {
     "title": "Profile",
@@ -142,7 +144,14 @@
     "priorityHighTitle": "Urgent",
     "priorityHighDesc": "Frequent alerts + strong vibration & urgent heads-up",
     "prioritySlotDue": "Due",
-    "prioritySlotOverdue5m": "+5m"
+    "prioritySlotOverdue5m": "+5m",
+    "accountLimits": {
+      "title": "Account Limits",
+      "subtitle": "Current usage for your account",
+      "freePlan": "Free plan",
+      "pendingInvitations": "Pending invitations",
+      "helper": "Cancelling or having an invitation accepted frees up a slot."
+    }
   },
   "createReminder": {
     "title": "New Reminder",

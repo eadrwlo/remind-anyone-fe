@@ -42,7 +42,7 @@
     "learnMore": "← Dowiedz się więcej o aplikacji"
   },
   "tabs": {
-    "reminders": "Zadania",
+    "reminders": "Przypomnienia",
     "friends": "Znajomi",
     "profile": "Profil"
   },
@@ -57,7 +57,7 @@
     "unknownUser": "Nieznany użytkownik",
     "todoSection": "Do zrobienia",
     "doneSection": "Zrobione",
-    "markAsDone": "Gotowe",
+    "markAsDone": "Zakończ",
     "doneBadge": "Zrobione",
     "allCaughtUp": "Wszystko zrobione!",
     "today": "Dzisiaj",
@@ -108,7 +108,9 @@
     "removeConfirmBody": "Usunąć {{name}} ze znajomych? Nie będziecie mogli wysyłać sobie przypomnień, dopóki nie połączycie się ponownie.",
     "removeConfirmAction": "Usuń",
     "cancelAction": "Anuluj",
-    "actionError": "Nie udało się wykonać akcji. Spróbuj ponownie."
+    "actionError": "Nie udało się wykonać akcji. Spróbuj ponownie.",
+    "limitReachedTitle": "Osiągnięto limit zaproszeń",
+    "limitReachedBody": "Osiągnięto limit {{limit}} oczekujących zaproszeń. Anuluj starsze zaproszenie lub poczekaj na jego akceptację, aby zwolnić miejsce."
   },
   "profile": {
     "title": "Profil",
@@ -142,7 +144,14 @@
     "priorityHighTitle": "Pilny",
     "priorityHighDesc": "Częste alerty + mocne wibracje i pilny baner",
     "prioritySlotDue": "Termin",
-    "prioritySlotOverdue5m": "+5 min"
+    "prioritySlotOverdue5m": "+5 min",
+    "accountLimits": {
+      "title": "Limity konta",
+      "subtitle": "Aktualne wykorzystanie na Twoim koncie",
+      "freePlan": "Plan darmowy",
+      "pendingInvitations": "Oczekujące zaproszenia",
+      "helper": "Anulowanie lub akceptacja zaproszenia zwalnia miejsce."
+    }
   },
   "createReminder": {
     "title": "Nowe Przypomnienie",

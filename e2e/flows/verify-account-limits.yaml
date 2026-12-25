@@ -1,0 +1,49 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- runFlow:
+    when:
+      visible:
+        id: "(profile-account-limits-card|profile-avatar-button|profile-sign-out)"
+    commands:
+      - tapOn:
+          id: "tab-friends"
+      - extendedWaitUntil:
+          visible:
+            id: "friends-tab-invitations"
+          timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 15000
+- tapOn:
+    id: "tab-profile"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "profile-limits-pending-bar"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 30000
+- assertVisible:
+    id: "profile-account-limits-card"
+- extendedWaitUntil:
+    visible:
+      id: "profile-limits-plan-badge"
+    timeout: 15000
+- assertVisible:
+    id: "profile-limits-plan-badge"
+- extendedWaitUntil:
+    visible:
+      id: "profile-limits-pending-count"
+    timeout: 15000
+- assertVisible:
+    id: "profile-limits-pending-count"
+- extendedWaitUntil:
+    visible:
+      text: "${EXPECTED_COUNT}"
+    timeout: 15000
+- assertVisible:
+    text: "${EXPECTED_COUNT}"
+- assertVisible:
+    id: "profile-limits-pending-bar"
