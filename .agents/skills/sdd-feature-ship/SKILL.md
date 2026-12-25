@@ -91,7 +91,13 @@ Delegate Android build, deployment, automated E2E execution, and visual verifica
      - For **in-app UI changes**: navigate to the modified screen/modal in both Light and Dark mode, AND verify **both English (`en-US`) and Polish (`pl-PL`)** layouts (especially on the narrower `360x780 dp` `galaxy_s25_34` emulator using `adb -s emulator-5556 shell cmd locale set-app-locales com.wlodek14a.remindanyonefe --locales pl-PL`, restoring `en-US` afterward) to catch Polish string wrapping or truncation.
      - For **notification changes**: trigger a real posted notification, expand the Android notification shade (`adb -s <serial> shell cmd statusbar expand-notifications`), and capture the rendered notification card.
    - Visually inspect every screenshot using `read_file` to confirm colors, icons, typography, layout, light/dark themes, EN/PL copy fit, text truncation, and brand styling on both `411x914 dp` and `360x780 dp`. Copy key verification screenshots into the conversation's artifact directory and embed them in `walkthrough.md`.
-5. **Failure gate:**
+5. **Stop/kill emulators after QA finishes (Mandatory):**
+   - Always shut down all emulators booted/used for QA once screenshots and logs are captured (whether QA passes or fails) to free RAM/CPU:
+     ```bash
+     adb -s emulator-5554 emu kill 2>/dev/null || true
+     adb -s emulator-5556 emu kill 2>/dev/null || true
+     ```
+6. **Failure gate:**
    - **Never publish if E2E or emulator QA fails.** Fix issues with `flash`, re-run the Phase 2 verification gate, and re-verify on both emulators first.
 
 ---
