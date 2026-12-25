@@ -1,6 +1,10 @@
 export const DEFAULT_API_URL =
   'https://remindanyone-109055600533.us-central1.run.app';
 
+/** Valid 16x16 JPEG Data URI so Android Image renders cleanly in E2E tests. */
+export const E2E_SAMPLE_JPEG_DATA_URI =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYwLjMxLjEwMgD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAABgEBAAAAAAAAAAAAAAAAAAAABhABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABAAEAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AJsAsE3/2Q==';
+
 export interface E2eReminder {
   id: number;
   title: string;
@@ -11,6 +15,8 @@ export interface E2eReminder {
   creator_id: number;
   recipient_id: number;
   last_reminded_at?: string | null;
+  has_attachment_photo?: boolean;
+  has_completion_photo?: boolean;
 }
 
 export interface CreateReminderInput {
@@ -19,6 +25,7 @@ export interface CreateReminderInput {
   due_date: string;
   severity: 'Low' | 'Medium' | 'High';
   recipient_id: number;
+  attachment_photo?: string | null;
 }
 
 function joinUrl(baseUrl: string, path: string): string {
@@ -62,6 +69,12 @@ export function createE2eApiClient(baseUrl?: string): {
   createReminder(
     token: string,
     input: CreateReminderInput,
+  ): Promise<E2eReminder>;
+  updateReminderStatus(
+    token: string,
+    reminderId: number,
+    status: 'Created' | 'Completed',
+    completionPhoto?: string | null,
   ): Promise<E2eReminder>;
   deleteReminder(token: string, id: number): Promise<void>;
   cleanupCreatedReminders(token: string): Promise<void>;
@@ -198,6 +211,33 @@ export function createE2eApiClient(baseUrl?: string): {
       }
       createdReminderIds.add(data.id);
       createdByToken.set(data.id, token);
+      return data as E2eReminder;
+    },
+
+    async updateReminderStatus(
+      token: string,
+      reminderId: number,
+      status: 'Created' | 'Completed',
+      completionPhoto?: string | null,
+    ): Promise<E2eReminder> {
+      const response = await apiFetch(
+        `/reminders/${encodeURIComponent(String(reminderId))}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            status,
+            ...(completionPhoto ? { completion_photo: completionPhoto } : {}),
+          }),
+        },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        `Updating reminder ${reminderId} failed`,
+      );
+      if (!data || typeof data.id !== 'number') {
+        throw new Error('Unexpected update-reminder response');
+      }
       return data as E2eReminder;
     },
 

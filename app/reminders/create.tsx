@@ -2,15 +2,31 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { type ThemeColors } from '@/constants/theme';
 import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
+import {
+  pickAndPrepareReminderPhotoAsync,
+  seedReminderPhotoCache,
+  type ReminderPhotoSource,
+} from '@/services/reminderPhoto';
 import { isDueDateInFuture } from '@/utils/reminderValidation';
 
 interface Friend {
@@ -59,6 +75,8 @@ export default function CreateReminderScreen() {
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loading, setLoading] = useState(false);
+  const [attachmentPhoto, setAttachmentPhoto] = useState<string | null>(null);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
 
   const router = useRouter();
   const { colors, radius, fonts } = useAppTheme();
@@ -108,6 +126,44 @@ export default function CreateReminderScreen() {
     }
   };
 
+  const handlePickPhoto = async (source: ReminderPhotoSource) => {
+    if (pickingPhoto || loading) {
+      return;
+    }
+
+    setPickingPhoto(true);
+    try {
+      const result = await pickAndPrepareReminderPhotoAsync(source);
+      if (result.status === 'cancelled') {
+        return;
+      }
+
+      if (result.status === 'permission_denied') {
+        const msg = t(
+          result.source === 'camera'
+            ? 'profile.cameraPermissionDenied'
+            : 'profile.galleryPermissionDenied',
+        );
+        Alert.alert(t('profile.permissionDeniedTitle'), msg);
+        return;
+      }
+
+      if (result.status === 'too_large') {
+        Alert.alert(t('createReminder.alertError'), t('createReminder.photoTooLarge'));
+        return;
+      }
+
+      if (result.status === 'error') {
+        Alert.alert(t('createReminder.alertError'), t('createReminder.photoError'));
+        return;
+      }
+
+      setAttachmentPhoto(result.dataUri);
+    } finally {
+      setPickingPhoto(false);
+    }
+  };
+
   const createReminder = async () => {
     if (!title || !selectedFriendId) {
       Alert.alert(t('createReminder.alertError'), t('createReminder.alertFillFields'));
@@ -121,13 +177,17 @@ export default function CreateReminderScreen() {
 
     try {
       setLoading(true);
-      await api.post('/reminders/', {
+      const res = await api.post('/reminders/', {
         title,
         description,
         due_date: date.toISOString(),
         severity,
         recipient_id: selectedFriendId,
+        ...(attachmentPhoto ? { attachment_photo: attachmentPhoto } : {}),
       });
+      if (attachmentPhoto && typeof res.data?.id === 'number') {
+        seedReminderPhotoCache(res.data.id, 'attachment', attachmentPhoto);
+      }
       router.back();
     } catch (e: any) {
       Alert.alert(t('createReminder.alertError'), e.response?.data?.detail || t('createReminder.alertFailed'));
@@ -204,6 +264,93 @@ export default function CreateReminderScreen() {
             onChangeText={setDescription}
             multiline
           />
+
+          <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
+            {t('createReminder.attachPhotoLabel')}
+          </ThemedText>
+
+          {attachmentPhoto ? (
+            <View
+              style={[
+                styles.photoPreviewWrap,
+                {
+                  borderRadius: radius.input,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                },
+              ]}
+            >
+              <Image
+                source={{ uri: attachmentPhoto }}
+                resizeMode="cover"
+                style={styles.photoPreview}
+              />
+              <TouchableOpacity
+                testID="create-reminder-photo-remove"
+                accessibilityRole="button"
+                accessibilityLabel={t('createReminder.removePhoto')}
+                onPress={() => setAttachmentPhoto(null)}
+                activeOpacity={0.85}
+                style={styles.removePhotoBtn}
+              >
+                <IconSymbol name="xmark" size={16} color="#ffffff" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.photoButtonsRow}>
+              {Platform.OS !== 'web' && (
+                <TouchableOpacity
+                  testID="create-reminder-photo-camera"
+                  accessibilityRole="button"
+                  accessibilityLabel={t('createReminder.takePhoto')}
+                  disabled={pickingPhoto || loading}
+                  onPress={() => void handlePickPhoto('camera')}
+                  activeOpacity={0.82}
+                  style={[
+                    styles.photoBtn,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderRadius: radius.pill,
+                      opacity: pickingPhoto || loading ? 0.6 : 1,
+                    },
+                  ]}
+                >
+                  <IconSymbol name="camera.fill" size={16} color={colors.accentSolid} />
+                  <ThemedText style={[styles.photoBtnText, { fontFamily: fonts.body }]}>
+                    {t('createReminder.takePhoto')}
+                  </ThemedText>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                testID="create-reminder-photo-gallery"
+                accessibilityRole="button"
+                accessibilityLabel={t('createReminder.chooseFromGallery')}
+                disabled={pickingPhoto || loading}
+                onPress={() => void handlePickPhoto('gallery')}
+                activeOpacity={0.82}
+                style={[
+                  styles.photoBtn,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderRadius: radius.pill,
+                    opacity: pickingPhoto || loading ? 0.6 : 1,
+                  },
+                ]}
+              >
+                {pickingPhoto ? (
+                  <ActivityIndicator size="small" color={colors.accentSolid} />
+                ) : (
+                  <IconSymbol name="photo.fill" size={16} color={colors.accentSolid} />
+                )}
+                <ThemedText style={[styles.photoBtnText, { fontFamily: fonts.body }]}>
+                  {t('createReminder.chooseFromGallery')}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
+          )}
 
           <ThemedText style={[styles.label, { fontFamily: fonts.bodyBold }]}>
             {t('createReminder.dueDateLabel')}
@@ -450,5 +597,46 @@ const styles = StyleSheet.create({
   pastDateError: {
     fontSize: 13,
     marginBottom: 14,
+  },
+  photoButtonsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 18,
+  },
+  photoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+  },
+  photoBtnText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  photoPreviewWrap: {
+    position: 'relative',
+    width: '100%',
+    height: 160,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginBottom: 18,
+  },
+  photoPreview: {
+    width: '100%',
+    height: '100%',
+  },
+  removePhotoBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.66)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

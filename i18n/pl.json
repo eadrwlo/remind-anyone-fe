@@ -71,7 +71,14 @@
     "remindedJustNow": "Przypomniano przed chwilą",
     "remindedAgoMinutes": "Przypomniano {{count}} min temu",
     "remindCooldownError": "Niedawno wysłano przypomnienie. Spróbuj ponownie za kilka minut.",
-    "remindFailedError": "Nie udało się wysłać przypomnienia. Spróbuj ponownie."
+    "remindFailedError": "Nie udało się wysłać przypomnienia. Spróbuj ponownie.",
+    "doneWithPhoto": "Dowód",
+    "attachmentPhotoBadge": "Zdjęcie",
+    "proofPhotoBadge": "Dowód wykonania",
+    "photoViewerClose": "Zamknij zdjęcie",
+    "photoLoadError": "Nie udało się wczytać zdjęcia",
+    "chooseProofSourceTitle": "Dodaj zdjęcie jako dowód",
+    "chooseProofSourceBody": "Dołącz zdjęcie potwierdzające wykonanie."
   },
   "friends": {
     "title": "Moi Znajomi",
@@ -125,7 +132,13 @@
     "alertError": "Błąd",
     "alertFillFields": "Proszę wypełnić wszystkie pola",
     "alertFailed": "Nie udało się utworzyć",
-    "alertPastDate": "Data i czas przypomnienia muszą być w przyszłości"
+    "alertPastDate": "Data i czas przypomnienia muszą być w przyszłości",
+    "attachPhotoLabel": "Zdjęcie (opcjonalnie)",
+    "takePhoto": "Zrób zdjęcie",
+    "chooseFromGallery": "Galeria",
+    "removePhoto": "Usuń zdjęcie",
+    "photoTooLarge": "Zdjęcie jest za duże nawet po kompresji. Wybierz inne.",
+    "photoError": "Nie udało się przetworzyć zdjęcia."
   },
   "theme": {
     "label": "Motyw",

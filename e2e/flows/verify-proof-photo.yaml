@@ -1,0 +1,54 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-reminders"
+- tapOn:
+    id: "reminders-tab-outgoing"
+- tapOn:
+    id: "reminders-tab-incoming"
+- extendedWaitUntil:
+    visible:
+      id: "reminders-list"
+    timeout: 15000
+- swipe:
+    from:
+      id: "reminders-list"
+    direction: DOWN
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "reminders-done-toggle"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 30000
+- tapOn:
+    id: "reminders-done-toggle"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "reminder-card-${REMINDER_ID}"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 80
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: "reminder-proof-thumb-${REMINDER_ID}"
+    timeout: 15000
+- assertVisible:
+    id: "reminder-proof-thumb-${REMINDER_ID}"
+- tapOn:
+    id: "reminder-proof-thumb-${REMINDER_ID}"
+- extendedWaitUntil:
+    visible:
+      id: "reminder-photo-viewer-modal"
+    timeout: 15000
+- assertVisible:
+    id: "reminder-photo-viewer-close"
+- tapOn:
+    id: "reminder-photo-viewer-close"
+- extendedWaitUntil:
+    notVisible:
+      id: "reminder-photo-viewer-modal"
+    timeout: 10000

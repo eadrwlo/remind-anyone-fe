@@ -2,9 +2,20 @@ import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, Platform, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ReminderPhotoThumbnail } from '@/components/reminder-photo-thumbnail';
+import { ReminderPhotoViewerModal } from '@/components/reminder-photo-viewer-modal';
 import { SegmentedSwipeToggle } from '@/components/segmented-swipe-toggle';
 import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
@@ -19,6 +30,11 @@ import {
   cancelReminderNotificationAsync,
   syncReminderNotificationsFromListAsync,
 } from '@/services/notifications';
+import {
+  pickAndPrepareReminderPhotoAsync,
+  seedReminderPhotoCache,
+  type ReminderPhotoSource,
+} from '@/services/reminderPhoto';
 import { getUserDisplayName } from '@/utils/profilePicture';
 import { onRemindersRefresh } from '@/utils/reminderEvents';
 import {
@@ -44,6 +60,8 @@ interface Reminder {
   creator_id: number;
   recipient_id: number;
   last_reminded_at?: string | null;
+  has_attachment_photo?: boolean;
+  has_completion_photo?: boolean;
   creator?: ReminderUserSummary | null;
   recipient?: ReminderUserSummary | null;
 }
@@ -67,6 +85,8 @@ export default function RemindersScreen() {
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
   const [doneExpanded, setDoneExpanded] = useState(false);
   const [remindingIds, setRemindingIds] = useState<Record<number, boolean>>({});
+  const [completingPhotoIds, setCompletingPhotoIds] = useState<Record<number, boolean>>({});
+  const [viewerPhoto, setViewerPhoto] = useState<{ uri: string; label: string } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const { user } = useAuth();
   const userId = user?.id;
@@ -130,6 +150,87 @@ export default function RemindersScreen() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const runCompleteWithPhoto = async (item: Reminder, source: ReminderPhotoSource) => {
+    if (completingPhotoIds[item.id]) return;
+
+    const result = await pickAndPrepareReminderPhotoAsync(source);
+    if (result.status === 'cancelled') {
+      return;
+    }
+
+    if (result.status === 'permission_denied') {
+      const msg = t(
+        result.source === 'camera'
+          ? 'profile.cameraPermissionDenied'
+          : 'profile.galleryPermissionDenied',
+      );
+      Alert.alert(t('profile.permissionDeniedTitle'), msg);
+      return;
+    }
+
+    if (result.status === 'too_large') {
+      Alert.alert(t('createReminder.alertError'), t('createReminder.photoTooLarge'));
+      return;
+    }
+
+    if (result.status === 'error') {
+      Alert.alert(t('createReminder.alertError'), t('createReminder.photoError'));
+      return;
+    }
+
+    setCompletingPhotoIds((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      await api.put(`/reminders/${item.id}`, {
+        status: 'Completed',
+        completion_photo: result.dataUri,
+      });
+      seedReminderPhotoCache(item.id, 'completion', result.dataUri);
+      await cancelReminderNotificationAsync(item.id);
+      void fetchReminders();
+    } catch (e) {
+      console.error(e);
+      Alert.alert(t('createReminder.alertError'), t('createReminder.photoError'));
+    } finally {
+      setCompletingPhotoIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }
+  };
+
+  const completeWithPhoto = (item: Reminder) => {
+    if (completingPhotoIds[item.id]) return;
+
+    if (Platform.OS === 'web') {
+      void runCompleteWithPhoto(item, 'gallery');
+      return;
+    }
+
+    Alert.alert(
+      t('reminders.chooseProofSourceTitle'),
+      t('reminders.chooseProofSourceBody'),
+      [
+        {
+          text: t('createReminder.takePhoto'),
+          onPress: () => {
+            void runCompleteWithPhoto(item, 'camera');
+          },
+        },
+        {
+          text: t('createReminder.chooseFromGallery'),
+          onPress: () => {
+            void runCompleteWithPhoto(item, 'gallery');
+          },
+        },
+        {
+          text: t('profile.cancel'),
+          style: 'cancel',
+        },
+      ],
+    );
   };
 
   const deleteReminder = async (id: number) => {
@@ -308,34 +409,98 @@ export default function RemindersScreen() {
           </View>
         )}
 
+        {(item.has_attachment_photo || (isCompleted && item.has_completion_photo)) && (
+          <View style={styles.photoStrip}>
+            {item.has_attachment_photo && (
+              <ReminderPhotoThumbnail
+                reminderId={item.id}
+                kind="attachment"
+                badgeLabel={t('reminders.attachmentPhotoBadge')}
+                testID={`reminder-attachment-thumb-${item.id}`}
+                onPress={(uri) =>
+                  setViewerPhoto({ uri, label: t('reminders.attachmentPhotoBadge') })
+                }
+              />
+            )}
+            {isCompleted && item.has_completion_photo && (
+              <ReminderPhotoThumbnail
+                reminderId={item.id}
+                kind="completion"
+                badgeLabel={t('reminders.proofPhotoBadge')}
+                testID={`reminder-proof-thumb-${item.id}`}
+                onPress={(uri) =>
+                  setViewerPhoto({ uri, label: t('reminders.proofPhotoBadge') })
+                }
+              />
+            )}
+          </View>
+        )}
+
         <View style={styles.actionsRow}>
           {activeTab === 'received' && !isCompleted && (
-            <TouchableOpacity
-              testID={`reminder-complete-${item.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Mark reminder ${item.id} completed`}
-              onPress={() => void markCompleted(item.id)}
-              activeOpacity={0.85}
-              style={[
-                styles.markDonePill,
-                {
-                  backgroundColor: colors.isDark ? 'rgba(74, 222, 128, 0.14)' : '#ECFDF3',
-                  borderWidth: 1,
-                  borderColor: colors.success,
-                  borderRadius: radius.pill,
-                },
-              ]}
-            >
-              <IconSymbol name="checkmark.circle" size={18} color={colors.success} />
-              <ThemedText
+            <View style={styles.incomingCompleteGroup}>
+              <TouchableOpacity
+                testID={`reminder-complete-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Mark reminder ${item.id} completed`}
+                disabled={!!completingPhotoIds[item.id]}
+                onPress={() => void markCompleted(item.id)}
+                activeOpacity={0.85}
                 style={[
-                  styles.markDoneText,
-                  { color: colors.success, fontFamily: fonts.bodyBold },
+                  styles.markDonePill,
+                  {
+                    backgroundColor: colors.isDark ? 'rgba(74, 222, 128, 0.14)' : '#ECFDF3',
+                    borderWidth: 1,
+                    borderColor: colors.success,
+                    borderRadius: radius.pill,
+                    opacity: completingPhotoIds[item.id] ? 0.6 : 1,
+                  },
                 ]}
               >
-                {t('reminders.markAsDone')}
-              </ThemedText>
-            </TouchableOpacity>
+                <IconSymbol name="checkmark.circle" size={18} color={colors.success} />
+                <ThemedText
+                  style={[
+                    styles.markDoneText,
+                    { color: colors.success, fontFamily: fonts.bodyBold },
+                  ]}
+                >
+                  {t('reminders.markAsDone')}
+                </ThemedText>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                testID={`reminder-complete-with-photo-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={t('reminders.doneWithPhoto')}
+                disabled={!!completingPhotoIds[item.id]}
+                onPress={() => completeWithPhoto(item)}
+                activeOpacity={0.85}
+                style={[
+                  styles.proofBtnPill,
+                  {
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    borderRadius: radius.pill,
+                    opacity: completingPhotoIds[item.id] ? 0.6 : 1,
+                  },
+                ]}
+              >
+                {completingPhotoIds[item.id] ? (
+                  <ActivityIndicator size="small" color={colors.accentSolid} />
+                ) : (
+                  <IconSymbol name="camera.fill" size={16} color={colors.accentSolid} />
+                )}
+                <ThemedText
+                  style={[
+                    styles.proofBtnText,
+                    { color: colors.text, fontFamily: fonts.bodyBold },
+                  ]}
+                >
+                  {t('reminders.doneWithPhoto')}
+                </ThemedText>
+              </TouchableOpacity>
+            </View>
           )}
 
           {activeTab === 'sent' && !isCompleted && reRemind && (
@@ -564,7 +729,7 @@ export default function RemindersScreen() {
               </View>
             ) : null
           }
-          extraData={{ activeTab, doneExpanded, remindingIds, nowMs }}
+          extraData={{ activeTab, doneExpanded, remindingIds, completingPhotoIds, nowMs }}
         />
 
         <TouchableOpacity
@@ -584,6 +749,13 @@ export default function RemindersScreen() {
           <IconSymbol name="plus" size={28} color={colors.paper} />
         </TouchableOpacity>
       </View>
+
+      <ReminderPhotoViewerModal
+        visible={viewerPhoto !== null}
+        uri={viewerPhoto?.uri ?? null}
+        label={viewerPhoto?.label}
+        onClose={() => setViewerPhoto(null)}
+      />
     </ThemedView>
   );
 }
@@ -707,6 +879,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
   },
+  photoStrip: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 2,
+    marginBottom: 14,
+  },
+  incomingCompleteGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   markDonePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -715,6 +899,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   markDoneText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  proofBtnPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  proofBtnText: {
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '600',

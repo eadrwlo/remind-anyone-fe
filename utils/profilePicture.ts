@@ -101,9 +101,10 @@ function isStrictValidBase64(payload: string): boolean {
   return decodedBytes > 0;
 }
 
-/** Validates an image Data URI against allowed MIME types, strict base64 syntax, and 200 KB cap. */
-export function validateProfilePictureDataUri(
+/** Validates an image Data URI against allowed MIME types, strict base64 syntax, and a byte cap. */
+export function validateImageDataUri(
   uri: string | null | undefined,
+  maxBytes: number,
 ): ProfilePictureValidationResult {
   if (typeof uri !== 'string' || uri.trim().length === 0) {
     return { valid: false, reason: 'empty' };
@@ -122,7 +123,7 @@ export function validateProfilePictureDataUri(
   }
 
   const byteLength = getUtf8ByteLength(uri);
-  if (byteLength > MAX_PROFILE_PICTURE_BYTES) {
+  if (byteLength > maxBytes) {
     return { valid: false, reason: 'too_large' };
   }
 
@@ -131,6 +132,13 @@ export function validateProfilePictureDataUri(
     byteLength,
     mimeType,
   };
+}
+
+/** Validates an image Data URI against allowed MIME types, strict base64 syntax, and 200 KB cap. */
+export function validateProfilePictureDataUri(
+  uri: string | null | undefined,
+): ProfilePictureValidationResult {
+  return validateImageDataUri(uri, MAX_PROFILE_PICTURE_BYTES);
 }
 
 /** Derives a single uppercased avatar initial from full name, username, or '?'. */

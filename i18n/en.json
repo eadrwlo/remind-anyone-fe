@@ -71,7 +71,14 @@
     "remindedJustNow": "Reminded just now",
     "remindedAgoMinutes": "Reminded {{count}}m ago",
     "remindCooldownError": "Already reminded recently. Try again in a few minutes.",
-    "remindFailedError": "Failed to send reminder. Please try again."
+    "remindFailedError": "Failed to send reminder. Please try again.",
+    "doneWithPhoto": "Proof",
+    "attachmentPhotoBadge": "Photo",
+    "proofPhotoBadge": "Done proof",
+    "photoViewerClose": "Close photo",
+    "photoLoadError": "Could not load photo",
+    "chooseProofSourceTitle": "Add completion proof photo",
+    "chooseProofSourceBody": "Attach a photo showing this reminder is done."
   },
   "friends": {
     "title": "My Friends",
@@ -125,7 +132,13 @@
     "alertError": "Error",
     "alertFillFields": "Please fill all required fields",
     "alertFailed": "Failed to create reminder",
-    "alertPastDate": "Due date and time must be in the future"
+    "alertPastDate": "Due date and time must be in the future",
+    "attachPhotoLabel": "Photo (optional)",
+    "takePhoto": "Take photo",
+    "chooseFromGallery": "Gallery",
+    "removePhoto": "Remove photo",
+    "photoTooLarge": "Photo is too large even after compression. Try another photo.",
+    "photoError": "Could not process this photo."
   },
   "theme": {
     "label": "Theme",
