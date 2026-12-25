@@ -10,7 +10,7 @@ Covers listing a user's friends and manually adding friends by email or username
 
 ## API Endpoints & Data Contracts
 - `GET /friends/`
-  - Response: `Friend[]` where `Friend` has `{ id: number, email: string, username: string, full_name?: string }`
+  - Response: `Friend[]` where `Friend` has `{ id: number, email: string, username: string, full_name?: string | null, picture?: string | null }`
 - `POST /friends/`
   - Request body: `{ friend_email_or_username: string }`
   - Error response: may include `{ detail: string }`
@@ -19,8 +19,8 @@ Covers listing a user's friends and manually adding friends by email or username
 
 ### 1. Listing Friends (`app/(tabs)/friends.tsx`)
 - **Given** the user navigates to the Friends tab
-- **When** the screen mounts
-- **Then** `GET /friends/` is called and the returned friends are rendered in a `FlatList`, each showing an initial avatar badge (`username || email || '?'`), `username`, and `email`.
+- **When** the screen focuses
+- **Then** `GET /friends/` is called and the returned friends are rendered in a `FlatList`, each showing the friend's profile photo via `UserAvatar` (falling back to a cobalt initial badge when `picture` is missing or blank), `username`, and `email`.
 - **Given** `GET /friends/` returns an empty list
 - **Then** an empty-state card (`friends.empty`) is displayed.
 

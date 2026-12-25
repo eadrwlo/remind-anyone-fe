@@ -24,7 +24,7 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
 ## User Flows
 
 1. **Viewing active reminders (Incoming or Outgoing):**
-   - User opens the Reminders tab and sees `Incoming` | `Outgoing` pill tabs.
+   - User opens the Reminders tab and sees a full-width segmented swipe toggle (`Incoming` | `Outgoing`) inside a single pill track with a sliding active thumb (supporting both tap and horizontal swipe/drag gestures).
    - Active reminders (`status !== 'Completed'`) appear at the top under a `TO-DO (n)` section header.
    - Each card displays:
      - **Top row:** User avatar + `"From: Name"` (Incoming) or `"To: Name"` (Outgoing) on the left; Severity pill (`HIGH` / `MEDIUM` / `LOW`) on the right.
@@ -44,6 +44,10 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
 ---
 
 ## Acceptance Criteria
+
+- **Given** the user is on the Reminders screen
+  **When** viewing the `Incoming` / `Outgoing` selector
+  **Then** it renders as a full-width segmented pill track with a sliding active thumb that switches tabs on tap or horizontal swipe while preserving `reminders-tab-incoming` and `reminders-tab-outgoing` `testID`s.
 
 - **Given** an active Incoming reminder (`status === 'Created'`)
   **When** rendered on Android, iOS, or Web

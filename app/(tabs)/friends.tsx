@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,12 +9,14 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
+import { UserAvatar } from '@/components/user-avatar';
 
 interface Friend {
   id: number;
   email: string;
   username: string;
-  full_name?: string;
+  full_name?: string | null;
+  picture?: string | null;
 }
 
 export default function FriendsScreen() {
@@ -24,18 +27,20 @@ export default function FriendsScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  useEffect(() => {
-    fetchFriends();
-  }, []);
-
-  const fetchFriends = async () => {
+  const fetchFriends = useCallback(async () => {
     try {
       const response = await api.get('/friends/');
       setFriends(response.data);
     } catch (e) {
       console.error(e);
     }
-  };
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchFriends();
+    }, [fetchFriends])
+  );
 
   const addFriend = async () => {
     if (!newFriendEmail) return;
@@ -112,16 +117,16 @@ export default function FriendsScreen() {
                 },
               ]}
             >
-              <View style={[styles.avatarBadge, { backgroundColor: colors.accentSolid }]}>
-                <ThemedText
-                  style={[
-                    styles.avatarInitial,
-                    { color: colors.paper, fontFamily: fonts.display },
-                  ]}
-                >
-                  {(item.username || item.email || '?').charAt(0).toUpperCase()}
-                </ThemedText>
-              </View>
+              <UserAvatar
+                uri={item.picture}
+                name={item.full_name}
+                username={item.username || item.email}
+                size={44}
+                borderWidth={1}
+                borderColor={colors.border}
+                imageTestID={`friend-avatar-image-${item.id}`}
+                placeholderTestID={`friend-avatar-placeholder-${item.id}`}
+              />
               <View style={styles.itemMeta}>
                 <ThemedText type="defaultSemiBold">{item.username}</ThemedText>
                 <ThemedText style={[styles.emailText, { color: colors.textMuted }]}>
@@ -192,18 +197,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
   },
-  avatarBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  avatarInitial: {
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '600',
-  },
+
   itemMeta: {
     flex: 1,
   },

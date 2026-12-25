@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Platform, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SegmentedSwipeToggle } from '@/components/segmented-swipe-toggle';
 import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -469,66 +470,17 @@ export default function RemindersScreen() {
             </View>
           </View>
 
-          <View style={styles.tabs}>
-            <TouchableOpacity
-              testID="reminders-tab-incoming"
-              style={[
-                styles.tab,
-                {
-                  borderRadius: radius.pill,
-                  borderWidth: 1,
-                  borderColor: activeTab === 'received' ? colors.primaryBtnBg : colors.border,
-                  backgroundColor: activeTab === 'received' ? colors.primaryBtnBg : colors.panel,
-                },
-              ]}
-              onPress={() => {
-                setActiveTab('received');
-                setDoneExpanded(false);
-              }}
-              activeOpacity={0.85}
-            >
-              <ThemedText
-                style={[
-                  styles.tabText,
-                  {
-                    fontFamily: fonts.body,
-                    color: activeTab === 'received' ? colors.primaryBtnText : colors.text,
-                  },
-                ]}
-              >
-                {t('reminders.incoming')}
-              </ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="reminders-tab-outgoing"
-              style={[
-                styles.tab,
-                {
-                  borderRadius: radius.pill,
-                  borderWidth: 1,
-                  borderColor: activeTab === 'sent' ? colors.primaryBtnBg : colors.border,
-                  backgroundColor: activeTab === 'sent' ? colors.primaryBtnBg : colors.panel,
-                },
-              ]}
-              onPress={() => {
-                setActiveTab('sent');
-                setDoneExpanded(false);
-              }}
-              activeOpacity={0.85}
-            >
-              <ThemedText
-                style={[
-                  styles.tabText,
-                  {
-                    fontFamily: fonts.body,
-                    color: activeTab === 'sent' ? colors.primaryBtnText : colors.text,
-                  },
-                ]}
-              >
-                {t('reminders.outgoing')}
-              </ThemedText>
-            </TouchableOpacity>
-          </View>
+          <SegmentedSwipeToggle
+            leftLabel={t('reminders.incoming')}
+            rightLabel={t('reminders.outgoing')}
+            leftTestID="reminders-tab-incoming"
+            rightTestID="reminders-tab-outgoing"
+            value={activeTab === 'received' ? 'left' : 'right'}
+            onChange={(next) => {
+              setActiveTab(next === 'left' ? 'received' : 'sent');
+              setDoneExpanded(false);
+            }}
+          />
         </View>
 
         <FlatList
@@ -666,19 +618,6 @@ const styles = StyleSheet.create({
   screenTitle: {
     fontSize: 34,
     lineHeight: 38,
-  },
-  tabs: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  tab: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '500',
-    letterSpacing: -0.2,
   },
   list: {
     padding: 20,
