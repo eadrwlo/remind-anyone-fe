@@ -22,7 +22,7 @@ import {
   PlayWorldClouds,
   PlayWorldHeroArt,
 } from '@/components/play-world';
-import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAppTheme } from '@/context/ThemeContext';
 import { getWebPageUrl } from '@/utils/legalLinks';
@@ -148,7 +148,6 @@ export default function WelcomeScreen() {
                 },
               ]}
             >
-              <StyleToggle compact />
               <ThemeToggle compact />
             </View>
           </View>

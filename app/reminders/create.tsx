@@ -27,6 +27,7 @@ import {
   seedReminderPhotoCache,
   type ReminderPhotoSource,
 } from '@/services/reminderPhoto';
+import { extractReminderLimitError } from '@/utils/reminderLimits';
 import { isDueDateInFuture } from '@/utils/reminderValidation';
 
 interface Friend {
@@ -75,6 +76,7 @@ export default function CreateReminderScreen() {
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loading, setLoading] = useState(false);
+  const [limitError, setLimitError] = useState<string | null>(null);
   const [attachmentPhoto, setAttachmentPhoto] = useState<string | null>(null);
   const [pickingPhoto, setPickingPhoto] = useState(false);
 
@@ -164,14 +166,25 @@ export default function CreateReminderScreen() {
     }
   };
 
+  const showAlertMessage = (alertTitle: string, alertBody: string) => {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && typeof window.alert === 'function') {
+        window.alert(`${alertTitle}\n\n${alertBody}`);
+      }
+    } else {
+      Alert.alert(alertTitle, alertBody);
+    }
+  };
+
   const createReminder = async () => {
+    setLimitError(null);
     if (!title || !selectedFriendId) {
-      Alert.alert(t('createReminder.alertError'), t('createReminder.alertFillFields'));
+      showAlertMessage(t('createReminder.alertError'), t('createReminder.alertFillFields'));
       return;
     }
 
     if (!isDueDateInFuture(date, new Date())) {
-      Alert.alert(t('createReminder.alertError'), t('createReminder.alertPastDate'));
+      showAlertMessage(t('createReminder.alertError'), t('createReminder.alertPastDate'));
       return;
     }
 
@@ -189,8 +202,22 @@ export default function CreateReminderScreen() {
         seedReminderPhotoCache(res.data.id, 'attachment', attachmentPhoto);
       }
       router.back();
-    } catch (e: any) {
-      Alert.alert(t('createReminder.alertError'), e.response?.data?.detail || t('createReminder.alertFailed'));
+    } catch (e: unknown) {
+      const limitErr = extractReminderLimitError(e);
+      if (limitErr) {
+        const limitTitle = t('createReminder.limitReachedTitle');
+        const limitBody = t('createReminder.limitReachedBody', { limit: limitErr.limit });
+        setLimitError(`${limitTitle}: ${limitBody}`);
+        showAlertMessage(limitTitle, limitBody);
+        return;
+      }
+
+      const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      const fallbackMessage =
+        typeof detail === 'string' && detail.trim().length > 0
+          ? detail
+          : t('createReminder.alertFailed');
+      showAlertMessage(t('createReminder.alertError'), fallbackMessage);
     } finally {
       setLoading(false);
     }
@@ -501,6 +528,31 @@ export default function CreateReminderScreen() {
 
           <View style={styles.spacer} />
 
+          {limitError && (
+            <View
+              testID="create-reminder-limit-error"
+              style={[
+                styles.limitErrorBanner,
+                {
+                  backgroundColor: colors.isDark
+                    ? 'rgba(248, 113, 113, 0.14)'
+                    : 'rgba(185, 28, 28, 0.08)',
+                  borderColor: colors.danger,
+                  borderRadius: radius.input,
+                },
+              ]}
+            >
+              <ThemedText
+                style={[
+                  styles.limitErrorText,
+                  { color: colors.danger, fontFamily: fonts.bodyBold },
+                ]}
+              >
+                {limitError}
+              </ThemedText>
+            </View>
+          )}
+
           <AppButton
             testID="create-reminder-submit"
             title={loading ? t('createReminder.creating') : t('createReminder.send')}
@@ -582,6 +634,16 @@ const styles = StyleSheet.create({
   },
   spacer: {
     height: 12,
+  },
+  limitErrorBanner: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  limitErrorText: {
+    fontSize: 13,
+    lineHeight: 19,
   },
   dateBtn: {
     paddingHorizontal: 16,

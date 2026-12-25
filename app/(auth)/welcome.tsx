@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/app-button';
 import { ExternalLink } from '@/components/external-link';
 import { PlayCardEmblem, PlayWorldClouds } from '@/components/play-world';
-import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAuth } from '@/context/AuthContext';
 import { useAppTheme } from '@/context/ThemeContext';
@@ -205,7 +205,6 @@ export default function WelcomeScreen() {
               },
             ]}
           >
-            <StyleToggle compact />
             <ThemeToggle compact />
           </View>
         </View>

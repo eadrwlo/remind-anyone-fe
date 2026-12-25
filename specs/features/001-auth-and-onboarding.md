@@ -39,7 +39,7 @@ Handles onboarding on the Welcome screen, Google Sign-In on Web and Android/nati
 - **Given** an unauthenticated user opens `/(auth)/welcome` on Web (desktop or mobile web)
 - **When** the screen renders
 - **Then** it preserves the scrolling landing page layout and never imports native `@react-native-google-signin/google-signin`, displaying:
-  - A floating header capsule with `StyleToggle` and `ThemeToggle`.
+  - A floating header capsule with `ThemeToggle`.
   - A centered introduction card with the app logo (`assets/images/logo.png`), desktop-only (`width >= 768`) `REMIND ANYONE` tag, tagline (`welcome.desktop.tagline`), and a primary `Get Started` button that navigates to `/(auth)/login` via `router.replace('/(auth)/login')`.
   - A 3-card shuffled capability deck (`01` bell, `02` friends, `03` send) showing one animated front card (`fadeAnim`, `slideAnim`) and two tilted peeking back cards (`back1`, `back2`).
   - A Web footer with brand summary, Product links (`aboutApp`, `androidApp` with a "Coming Soon" badge), and Legal & Support links (`privacyPolicy`, `deleteAccount`, and `mailto:adrianwlodarczykco@gmail.com`).
@@ -51,7 +51,7 @@ Handles onboarding on the Welcome screen, Google Sign-In on Web and Android/nati
 - **Given** an unauthenticated user opens `/(auth)/welcome` on native mobile (Android / iOS)
 - **When** the screen renders
 - **Then** instead of stacking the intro card and 3-card deck vertically, it displays:
-  - A top floating capsule with `<StyleToggle compact />` and `<ThemeToggle compact />` respecting `insets.top`.
+  - A top floating capsule with `<ThemeToggle compact />` respecting `insets.top`.
   - A 2-option segmented switcher pill (`welcome.tabs.login` / `welcome.tabs.about`) with high contrast in both Cinema (`sana`) and Frontier (`sofi`) styles across Light and Dark modes.
   - Default active tab `'login'`; when navigated with query parameter `?tab=about` (`useLocalSearchParams<{ tab?: string }>`), opens directly on the `'about'` tab.
   - Content centered in a `flexGrow: 1` `ScrollView` safety net that fits comfortably on a `360 × 780 dp` viewport at normal font scale without requiring vertical scrolling.

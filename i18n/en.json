@@ -78,7 +78,9 @@
     "photoViewerClose": "Close photo",
     "photoLoadError": "Could not load photo",
     "chooseProofSourceTitle": "Add completion proof photo",
-    "chooseProofSourceBody": "Attach a photo showing this reminder is done."
+    "chooseProofSourceBody": "Attach a photo showing this reminder is done.",
+    "showMore": "Show more",
+    "showLess": "Show less"
   },
   "friends": {
     "title": "My Friends",
@@ -108,9 +110,7 @@
     "removeConfirmBody": "Remove {{name}} from your friends? You won't be able to send reminders to each other until you connect again.",
     "removeConfirmAction": "Remove",
     "cancelAction": "Cancel",
-    "actionError": "Could not complete action. Please try again.",
-    "limitReachedTitle": "Invitation limit reached",
-    "limitReachedBody": "You have reached the limit of {{limit}} pending invitations. Cancel an older invitation or wait for one to be accepted to free up a slot."
+    "actionError": "Could not complete action. Please try again."
   },
   "profile": {
     "title": "Profile",
@@ -149,8 +149,8 @@
       "title": "Account Limits",
       "subtitle": "Current usage for your account",
       "freePlan": "Free plan",
-      "pendingInvitations": "Pending invitations",
-      "helper": "Cancelling or having an invitation accepted frees up a slot."
+      "activeReminders": "Active reminders",
+      "helper": "Completing or deleting an active reminder frees up a slot."
     }
   },
   "createReminder": {
@@ -176,7 +176,9 @@
     "chooseFromGallery": "Gallery",
     "removePhoto": "Remove photo",
     "photoTooLarge": "Photo is too large even after compression. Try another photo.",
-    "photoError": "Could not process this photo."
+    "photoError": "Could not process this photo.",
+    "limitReachedTitle": "Active reminder limit reached",
+    "limitReachedBody": "You have reached the limit of {{limit}} active reminders. Wait for one to be completed or delete an active reminder to free up a slot."
   },
   "theme": {
     "label": "Theme",

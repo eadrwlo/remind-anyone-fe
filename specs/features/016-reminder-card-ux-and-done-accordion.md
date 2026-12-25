@@ -28,9 +28,11 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
    - Active reminders (`status !== 'Completed'`) appear at the top under a `TO-DO (n)` section header.
    - Each card displays:
      - **Priority indicator (active cards only):** A `5px`-wide vertical frame bar flush along the rounded left edge (`testID="reminder-priority-bar-${id}"`, `accessibilityLabel` set to the localized severity label): green (`colors.success`) for `Low`, yellow/amber (`colors.warning`) for `Medium`, and red (`colors.danger`) for `High`. Completed cards omit this bright left bar.
-     - **Top row:** User avatar + `"From: Name"` (Incoming) or `"To: Name"` (Outgoing) on the left; on completed cards only, the muted `Done` pill on the right (no top-right severity text pill badge on active cards).
-     - **Body:** Bold title, optional description, and a clock icon + human-readable due date (e.g., `Today, 18:00`, `Tomorrow, 09:00`, or red `Overdue • 2h ago` when past due).
-     - **Footer action row (no decorative bell icon):**
+     - **Top row:** User avatar + `"From: Name"` (Incoming) or `"To: Name"` (Outgoing) on the left; on the right (`cardHeaderRight`), completed cards show the muted `Done` pill next to the card collapse/expand chevron (`chevron.up` when expanded, `chevron.down` when collapsed) — active cards show the chevron alone (no top-right severity text pill badge).
+     - **Body & Collapsing:** Cards default to expanded so actions remain immediately accessible. Tapping the counterparty header row, top-right chevron (`testID="reminder-collapse-toggle-${id}"`, `accessibilityRole="button"`, `accessibilityState={{ expanded }}`), or title toggles the card between expanded and collapsed states.
+       - When **expanded**, the card shows the full title, optional description (long descriptions—exceeding 85 characters, containing more than 2 lines via line breaks, or wrapping past 2 lines via `onTextLayout`—are collapsed by default to 2 lines with `numberOfLines={2}` and `ellipsizeMode="tail"`, with a compact `"Show more"` / `"Show less"` toggle rendered below in `colors.accent`; tapping either the toggle or the description text toggles between collapsed and expanded), photo thumbnails, a clock icon + human-readable due date (e.g., `Today, 18:00`, `Tomorrow, 09:00`, or red `Overdue • 2h ago` when past due), and the footer action row.
+       - When **collapsed**, the card stays compact: keeping the priority bar (active cards), counterparty header row (avatar + From/To + `Done` pill if completed + `chevron.down`), 1-line clamped title (`numberOfLines={1}`, `ellipsizeMode="tail"`), and due-date row (active cards), while hiding the description, photo thumbnails, and footer action row.
+     - **Footer action row (no decorative bell icon, visible when expanded):**
        - On **Incoming (active):** Soft-green outlined pill button `[✓ Mark as done]` on the left.
        - On **Outgoing (active):** Subtle muted trash icon button on the right (left slot reserved for `FEAT-017` "Remind again" pill).
 2. **Completing an incoming reminder:**
@@ -74,9 +76,17 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
   **When** rendered
   **Then** it displays a concise human-friendly timestamp without seconds (e.g., `Today, 18:00`, `Tomorrow, 09:00`, or localized short date + `HH:mm`).
 
+- **Given** a reminder has a long description (exceeding 85 characters, containing more than 2 lines via line breaks, or wrapping past 2 lines via `onTextLayout`)
+  **When** rendered in the list
+  **Then** the description is collapsed by default to 2 lines (`numberOfLines={2}`, `ellipsizeMode="tail"`), a compact `"Show more"` / `"Show less"` toggle (`testID="reminder-desc-toggle-${id}"`, `accessibilityRole="button"`, `accessibilityState={{ expanded }}`) is rendered below it in `colors.accent`, and tapping the toggle or the description text itself toggles smoothly between collapsed (2 lines) and expanded (full text).
+
 - **Given** the user taps `[✓ Mark as done]` on Incoming, `Archive` on a completed Incoming reminder, or Trash on an Outgoing reminder
   **When** the API call succeeds
   **Then** existing `testID` contracts (`reminder-card-${id}`, `reminder-priority-bar-${id}` on active cards, `reminder-complete-${id}`, `reminder-archive-btn-${id}`, `reminder-delete-${id}`) continue to work and the list refreshes accurately.
+
+- **Given** a reminder card is rendered (defaulting to expanded so actions remain immediately accessible)
+  **When** the user taps the card's counterparty header row, top-right chevron (`testID="reminder-collapse-toggle-${id}"`, `accessibilityRole="button"`, `accessibilityState={{ expanded }}`), or title
+  **Then** the card collapses to a compact view keeping the priority bar (active cards), counterparty header row (avatar + From/To + `Done` pill if completed + `chevron.down`), 1-line clamped title, and due-date row (active cards), while hiding the description, photo thumbnails, and footer action row; tapping again expands the card back to its full view.
 
 ---
 
@@ -104,6 +114,8 @@ Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following 
   - `reminders.tomorrow` (`"Tomorrow"` / `"Jutro"`)
   - `reminders.overdue` (`"Overdue"` / `"Zaległe"`)
   - `reminders.agoMinutes` / `reminders.agoHours` / `reminders.agoDays` (concise relative overdue units)
+  - `reminders.showMore` (`"Show more"` / `"Pokaż więcej"`)
+  - `reminders.showLess` (`"Show less"` / `"Pokaż mniej"`)
 - **Privacy / GDPR:** No new permissions or data collection.
 
 ---

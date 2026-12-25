@@ -4,138 +4,144 @@ import { describe, it } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const {
-  parseFriendshipLimits,
-  extractInvitationLimitError,
+  parseReminderLimits,
+  extractReminderLimitError,
   getQuotaProgressRatio,
   getQuotaTone,
-} = require('../friendLimits.ts') as typeof import('../friendLimits');
+} = require('../reminderLimits.ts') as typeof import('../reminderLimits');
 
-describe('parseFriendshipLimits', () => {
-  it('parses a valid payload with null friends_limit', () => {
-    const parsed = parseFriendshipLimits({
+describe('parseReminderLimits', () => {
+  it('parses a valid payload with upgrade_available=false', () => {
+    const parsed = parseReminderLimits({
       tier: 'free',
-      pending_outgoing_used: 12,
-      pending_outgoing_limit: 100,
-      friends_used: 5,
-      friends_limit: null,
+      active_reminders_used: 12,
+      active_reminders_limit: 100,
+      total_reminders_created: 28,
       upgrade_available: false,
     });
 
     assert.deepEqual(parsed, {
       tier: 'free',
-      pending_outgoing_used: 12,
-      pending_outgoing_limit: 100,
-      friends_used: 5,
-      friends_limit: null,
+      active_reminders_used: 12,
+      active_reminders_limit: 100,
+      total_reminders_created: 28,
       upgrade_available: false,
     });
   });
 
-  it('parses a valid payload with numeric friends_limit and upgrade_available=true', () => {
-    const parsed = parseFriendshipLimits({
-      tier: 'pro',
-      pending_outgoing_used: 0,
-      pending_outgoing_limit: 500,
-      friends_used: 42,
-      friends_limit: 1000,
-      upgrade_available: true,
+  it('parses a valid payload with omitted upgrade_available defaulting to false and trims tier', () => {
+    const parsed = parseReminderLimits({
+      tier: ' pro ',
+      active_reminders_used: 0,
+      active_reminders_limit: 500,
+      total_reminders_created: 42,
     });
 
     assert.deepEqual(parsed, {
       tier: 'pro',
-      pending_outgoing_used: 0,
-      pending_outgoing_limit: 500,
-      friends_used: 42,
-      friends_limit: 1000,
+      active_reminders_used: 0,
+      active_reminders_limit: 500,
+      total_reminders_created: 42,
+      upgrade_available: false,
+    });
+  });
+
+  it('parses a valid payload with upgrade_available=true', () => {
+    const parsed = parseReminderLimits({
+      tier: 'free',
+      active_reminders_used: 100,
+      active_reminders_limit: 100,
+      total_reminders_created: 150,
+      upgrade_available: true,
+    });
+
+    assert.deepEqual(parsed, {
+      tier: 'free',
+      active_reminders_used: 100,
+      active_reminders_limit: 100,
+      total_reminders_created: 150,
       upgrade_available: true,
     });
   });
 
-  it('returns null for non-objects, missing fields, or invalid numeric values', () => {
-    assert.equal(parseFriendshipLimits(null), null);
-    assert.equal(parseFriendshipLimits(undefined), null);
-    assert.equal(parseFriendshipLimits('free'), null);
-    assert.equal(parseFriendshipLimits([]), null);
+  it('returns null for non-objects, missing fields, or invalid numeric/boolean values', () => {
+    assert.equal(parseReminderLimits(null), null);
+    assert.equal(parseReminderLimits(undefined), null);
+    assert.equal(parseReminderLimits('free'), null);
+    assert.equal(parseReminderLimits([]), null);
 
     assert.equal(
-      parseFriendshipLimits({
-        tier: '',
-        pending_outgoing_used: 0,
-        pending_outgoing_limit: 100,
-        friends_used: 0,
-        friends_limit: null,
+      parseReminderLimits({
+        tier: '   ',
+        active_reminders_used: 0,
+        active_reminders_limit: 100,
+        total_reminders_created: 0,
         upgrade_available: false,
       }),
       null,
     );
 
     assert.equal(
-      parseFriendshipLimits({
+      parseReminderLimits({
         tier: 'free',
-        pending_outgoing_used: '12',
-        pending_outgoing_limit: 100,
-        friends_used: 0,
-        friends_limit: null,
+        active_reminders_used: '12',
+        active_reminders_limit: 100,
+        total_reminders_created: 0,
         upgrade_available: false,
       }),
       null,
     );
 
     assert.equal(
-      parseFriendshipLimits({
+      parseReminderLimits({
         tier: 'free',
-        pending_outgoing_used: -1,
-        pending_outgoing_limit: 100,
-        friends_used: 0,
-        friends_limit: null,
+        active_reminders_used: -1,
+        active_reminders_limit: 100,
+        total_reminders_created: 0,
         upgrade_available: false,
       }),
       null,
     );
 
     assert.equal(
-      parseFriendshipLimits({
+      parseReminderLimits({
         tier: 'free',
-        pending_outgoing_used: 12,
-        pending_outgoing_limit: Number.NaN,
-        friends_used: 0,
-        friends_limit: null,
+        active_reminders_used: 12,
+        active_reminders_limit: Number.NaN,
+        total_reminders_created: 0,
         upgrade_available: false,
       }),
       null,
     );
 
     assert.equal(
-      parseFriendshipLimits({
+      parseReminderLimits({
         tier: 'free',
-        pending_outgoing_used: 12,
-        pending_outgoing_limit: 100,
-        friends_used: Number.POSITIVE_INFINITY,
-        friends_limit: null,
+        active_reminders_used: 12,
+        active_reminders_limit: 100,
+        total_reminders_created: Number.POSITIVE_INFINITY,
         upgrade_available: false,
       }),
       null,
     );
 
     assert.equal(
-      parseFriendshipLimits({
+      parseReminderLimits({
         tier: 'free',
-        pending_outgoing_used: 12,
-        pending_outgoing_limit: 100,
-        friends_used: 5,
-        friends_limit: -10,
+        active_reminders_used: 12,
+        active_reminders_limit: 100,
+        total_reminders_created: -5,
         upgrade_available: false,
       }),
       null,
     );
 
     assert.equal(
-      parseFriendshipLimits({
+      parseReminderLimits({
         tier: 'free',
-        pending_outgoing_used: 12,
-        pending_outgoing_limit: 100,
-        friends_used: 5,
-        friends_limit: null,
+        active_reminders_used: 12,
+        active_reminders_limit: 100,
+        total_reminders_created: 20,
         upgrade_available: 'false',
       }),
       null,
@@ -143,17 +149,17 @@ describe('parseFriendshipLimits', () => {
   });
 });
 
-describe('extractInvitationLimitError', () => {
-  it('extracts structured 429 PENDING_INVITATION_LIMIT_REACHED detail', () => {
+describe('extractReminderLimitError', () => {
+  it('extracts structured 429 ACTIVE_REMINDER_LIMIT_REACHED detail', () => {
     const err = {
       isAxiosError: true,
       response: {
         status: 429,
         data: {
           detail: {
-            message: 'You have reached the limit of 100 pending invitations.',
-            code: 'PENDING_INVITATION_LIMIT_REACHED',
-            resource: 'pending_outgoing',
+            message: 'You have reached the limit of 100 active reminders.',
+            code: 'ACTIVE_REMINDER_LIMIT_REACHED',
+            resource: 'active_reminders',
             used: 100,
             limit: 100,
             upgrade_available: false,
@@ -162,24 +168,23 @@ describe('extractInvitationLimitError', () => {
       },
     };
 
-    assert.deepEqual(extractInvitationLimitError(err), {
-      code: 'PENDING_INVITATION_LIMIT_REACHED',
+    assert.deepEqual(extractReminderLimitError(err), {
+      code: 'ACTIVE_REMINDER_LIMIT_REACHED',
+      resource: 'active_reminders',
       used: 100,
       limit: 100,
-      resource: 'pending_outgoing',
-      upgradeAvailable: false,
-      message: 'You have reached the limit of 100 pending invitations.',
+      message: 'You have reached the limit of 100 active reminders.',
+      upgrade_available: false,
     });
   });
 
-  it('extracts structured 429 detail when message is omitted and upgrade_available is true', () => {
+  it('uses safe defaults when optional fields are omitted and upgrade_available is true', () => {
     const err = {
       response: {
         status: 429,
         data: {
           detail: {
-            code: 'PENDING_INVITATION_LIMIT_REACHED',
-            resource: 'pending_outgoing',
+            code: 'ACTIVE_REMINDER_LIMIT_REACHED',
             used: 100,
             limit: 100,
             upgrade_available: true,
@@ -188,12 +193,13 @@ describe('extractInvitationLimitError', () => {
       },
     };
 
-    assert.deepEqual(extractInvitationLimitError(err), {
-      code: 'PENDING_INVITATION_LIMIT_REACHED',
+    assert.deepEqual(extractReminderLimitError(err), {
+      code: 'ACTIVE_REMINDER_LIMIT_REACHED',
+      resource: 'active_reminders',
       used: 100,
       limit: 100,
-      resource: 'pending_outgoing',
-      upgradeAvailable: true,
+      message: '',
+      upgrade_available: true,
     });
   });
 
@@ -203,22 +209,22 @@ describe('extractInvitationLimitError', () => {
         status: 400,
         data: {
           detail: {
-            code: 'PENDING_INVITATION_LIMIT_REACHED',
+            code: 'ACTIVE_REMINDER_LIMIT_REACHED',
             used: 100,
             limit: 100,
-            resource: 'pending_outgoing',
+            resource: 'active_reminders',
             upgrade_available: false,
           },
         },
       },
     };
 
-    assert.equal(extractInvitationLimitError(err), null);
+    assert.equal(extractReminderLimitError(err), null);
   });
 
   it('returns null for 429 responses with string detail or unrelated code', () => {
     assert.equal(
-      extractInvitationLimitError({
+      extractReminderLimitError({
         response: {
           status: 429,
           data: {
@@ -230,7 +236,7 @@ describe('extractInvitationLimitError', () => {
     );
 
     assert.equal(
-      extractInvitationLimitError({
+      extractReminderLimitError({
         response: {
           status: 429,
           data: {
@@ -246,9 +252,9 @@ describe('extractInvitationLimitError', () => {
   });
 
   it('returns null for non-Axios or empty errors', () => {
-    assert.equal(extractInvitationLimitError(null), null);
-    assert.equal(extractInvitationLimitError(undefined), null);
-    assert.equal(extractInvitationLimitError(new Error('Network error')), null);
+    assert.equal(extractReminderLimitError(null), null);
+    assert.equal(extractReminderLimitError(undefined), null);
+    assert.equal(extractReminderLimitError(new Error('Network error')), null);
   });
 });
 

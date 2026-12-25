@@ -19,6 +19,14 @@ export interface E2eReminder {
   has_completion_photo?: boolean;
 }
 
+export interface E2eReminderLimits {
+  tier: string;
+  active_reminders_used: number;
+  active_reminders_limit: number;
+  total_reminders_created: number;
+  upgrade_available: boolean;
+}
+
 export interface E2eUser {
   id: number;
   email?: string;
@@ -110,6 +118,7 @@ export function createE2eApiClient(baseUrl?: string): {
   ): Promise<{ ok: boolean }>;
   removeFriend(token: string, friendId: number): Promise<{ ok: boolean }>;
   listFriends(token: string): Promise<E2eUser[]>;
+  getReminderLimits(token: string): Promise<E2eReminderLimits>;
   listReminders(token: string): Promise<E2eReminder[]>;
   createReminder(
     token: string,
@@ -374,6 +383,29 @@ export function createE2eApiClient(baseUrl?: string): {
         throw new Error('Unexpected /friends/ response');
       }
       return data as E2eUser[];
+    },
+
+    async getReminderLimits(token: string): Promise<E2eReminderLimits> {
+      const response = await apiFetch(
+        '/reminders/limits',
+        { method: 'GET' },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        'Fetching reminder limits failed',
+      );
+      if (
+        !data ||
+        typeof data.tier !== 'string' ||
+        typeof data.active_reminders_used !== 'number' ||
+        typeof data.active_reminders_limit !== 'number' ||
+        typeof data.total_reminders_created !== 'number' ||
+        typeof data.upgrade_available !== 'boolean'
+      ) {
+        throw new Error('Unexpected /reminders/limits response');
+      }
+      return data as E2eReminderLimits;
     },
 
     async listReminders(token: string): Promise<E2eReminder[]> {

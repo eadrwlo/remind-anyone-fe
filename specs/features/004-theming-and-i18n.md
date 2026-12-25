@@ -42,13 +42,13 @@ Remind Anyone supports two independent visual axes—**Color Mode** (`light` / `
 
 ## 3. Switcher Controls & Screen Placement
 
-- `ThemeToggle` and `StyleToggle` (pill buttons, supporting `compact` mode) are rendered on:
+- `ThemeToggle` (pill button, supporting `compact` mode) is rendered on:
   - `app/(auth)/welcome.tsx`
+  - `app/(auth)/welcome.web.tsx`
   - `app/(auth)/login.tsx`
   - `app/(auth)/login.web.tsx`
   - `app/(tabs)/index.tsx` (Reminders)
-- `ThemeSegmentedControl` and `StyleSegmentedControl` are rendered on:
-  - `app/(tabs)/profile.tsx`
+- The Cinema / Frontier visual style switcher (`StyleSegmentedControl`) is rendered ONLY on `app/(tabs)/profile.tsx` (alongside `ThemeSegmentedControl`). No `StyleToggle` is rendered on welcome, login, or reminders screens.
 
 ## 4. Persistence (`utils/storage.ts`)
 
@@ -90,8 +90,8 @@ Remind Anyone supports two independent visual axes—**Color Mode** (`light` / `
 - **When** `ThemePreferenceProvider` mounts
 - **Then** `designStyle` defaults to `'sana'` (`DEFAULT_DESIGN_STYLE`).
 
-- **Given** the user taps `StyleToggle` or selects an option in `StyleSegmentedControl`
-- **When** `cycleDesignStyle()` or `setDesignStyle(styleId)` runs
+- **Given** the user selects Cinema (`sana`) or Frontier (`sofi`) in `StyleSegmentedControl` on `app/(tabs)/profile.tsx` (the only screen exposing the visual style switcher; no `StyleToggle` is rendered on welcome, login, or reminders)
+- **When** `setDesignStyle(styleId)` runs
 - **Then** `designStyle` switches between `'sana'` and `'sofi'`, `tokens` (`colors`, `radius`, `fonts`, `typography`) update across the app, and `design_style` is persisted via `utils/storage.ts`.
 
 - **Given** `theme_preference` and `design_style` were previously persisted

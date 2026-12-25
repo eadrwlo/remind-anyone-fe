@@ -9,7 +9,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '@/components/app-button';
 import { ExternalLink } from '@/components/external-link';
 import { PlayWorldClouds } from '@/components/play-world';
-import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useAppTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { getWebPageUrl } from '@/utils/legalLinks';
@@ -62,7 +62,6 @@ export default function LoginScreen() {
       <PlayWorldClouds cloudColor={colors.art.cloud} />
 
       <View style={styles.topRightToggle}>
-        <StyleToggle compact />
         <ThemeToggle compact />
       </View>
 

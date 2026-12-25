@@ -78,7 +78,9 @@
     "photoViewerClose": "Zamknij zdjęcie",
     "photoLoadError": "Nie udało się wczytać zdjęcia",
     "chooseProofSourceTitle": "Dodaj zdjęcie jako dowód",
-    "chooseProofSourceBody": "Dołącz zdjęcie potwierdzające wykonanie."
+    "chooseProofSourceBody": "Dołącz zdjęcie potwierdzające wykonanie.",
+    "showMore": "Pokaż więcej",
+    "showLess": "Pokaż mniej"
   },
   "friends": {
     "title": "Moi Znajomi",
@@ -108,9 +110,7 @@
     "removeConfirmBody": "Usunąć {{name}} ze znajomych? Nie będziecie mogli wysyłać sobie przypomnień, dopóki nie połączycie się ponownie.",
     "removeConfirmAction": "Usuń",
     "cancelAction": "Anuluj",
-    "actionError": "Nie udało się wykonać akcji. Spróbuj ponownie.",
-    "limitReachedTitle": "Osiągnięto limit zaproszeń",
-    "limitReachedBody": "Osiągnięto limit {{limit}} oczekujących zaproszeń. Anuluj starsze zaproszenie lub poczekaj na jego akceptację, aby zwolnić miejsce."
+    "actionError": "Nie udało się wykonać akcji. Spróbuj ponownie."
   },
   "profile": {
     "title": "Profil",
@@ -149,8 +149,8 @@
       "title": "Limity konta",
       "subtitle": "Aktualne wykorzystanie na Twoim koncie",
       "freePlan": "Plan darmowy",
-      "pendingInvitations": "Oczekujące zaproszenia",
-      "helper": "Anulowanie lub akceptacja zaproszenia zwalnia miejsce."
+      "activeReminders": "Aktywne przypomnienia",
+      "helper": "Ukończenie lub usunięcie aktywnego przypomnienia zwalnia miejsce."
     }
   },
   "createReminder": {
@@ -176,7 +176,9 @@
     "chooseFromGallery": "Galeria",
     "removePhoto": "Usuń zdjęcie",
     "photoTooLarge": "Zdjęcie jest za duże nawet po kompresji. Wybierz inne.",
-    "photoError": "Nie udało się przetworzyć zdjęcia."
+    "photoError": "Nie udało się przetworzyć zdjęcia.",
+    "limitReachedTitle": "Osiągnięto limit aktywnych przypomnień",
+    "limitReachedBody": "Osiągnięto limit {{limit}} aktywnych przypomnień. Poczekaj na ukończenie jednego z nich lub usuń aktywne przypomnienie, aby zwolnić miejsce."
   },
   "theme": {
     "label": "Motyw",

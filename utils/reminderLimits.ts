@@ -1,19 +1,18 @@
-export interface FriendshipLimits {
+export interface ReminderLimits {
   tier: string;
-  pending_outgoing_used: number;
-  pending_outgoing_limit: number;
-  friends_used: number;
-  friends_limit: number | null;
+  active_reminders_used: number;
+  active_reminders_limit: number;
+  total_reminders_created: number;
   upgrade_available: boolean;
 }
 
-export interface InvitationLimitErrorInfo {
-  code: 'PENDING_INVITATION_LIMIT_REACHED';
+export interface ReminderLimitErrorInfo {
+  code: string;
+  resource: string;
   used: number;
   limit: number;
-  resource: string;
-  upgradeAvailable: boolean;
-  message?: string;
+  message: string;
+  upgrade_available: boolean;
 }
 
 export type QuotaTone = 'normal' | 'warning' | 'danger';
@@ -27,41 +26,32 @@ function isNonNegativeFiniteNumber(value: unknown): value is number {
 }
 
 /**
- * Safely parses a raw API payload into a validated `FriendshipLimits` object.
+ * Safely parses a raw API payload into a validated `ReminderLimits` object.
  * Returns `null` when required fields are missing or have invalid types/ranges.
  */
-export function parseFriendshipLimits(raw: unknown): FriendshipLimits | null {
-  if (!isRecord(raw)) {
+export function parseReminderLimits(data: unknown): ReminderLimits | null {
+  if (!isRecord(data)) {
     return null;
   }
 
   const {
     tier,
-    pending_outgoing_used,
-    pending_outgoing_limit,
-    friends_used,
-    friends_limit,
+    active_reminders_used,
+    active_reminders_limit,
+    total_reminders_created,
     upgrade_available,
-  } = raw;
+  } = data;
 
   if (typeof tier !== 'string' || tier.trim().length === 0) {
     return null;
   }
 
   if (
-    !isNonNegativeFiniteNumber(pending_outgoing_used) ||
-    !isNonNegativeFiniteNumber(pending_outgoing_limit) ||
-    !isNonNegativeFiniteNumber(friends_used)
+    !isNonNegativeFiniteNumber(active_reminders_used) ||
+    !isNonNegativeFiniteNumber(active_reminders_limit) ||
+    !isNonNegativeFiniteNumber(total_reminders_created)
   ) {
     return null;
-  }
-
-  let parsedFriendsLimit: number | null = null;
-  if (friends_limit !== null && friends_limit !== undefined) {
-    if (!isNonNegativeFiniteNumber(friends_limit)) {
-      return null;
-    }
-    parsedFriendsLimit = friends_limit;
   }
 
   if (upgrade_available !== undefined && typeof upgrade_available !== 'boolean') {
@@ -70,24 +60,23 @@ export function parseFriendshipLimits(raw: unknown): FriendshipLimits | null {
 
   return {
     tier: tier.trim(),
-    pending_outgoing_used,
-    pending_outgoing_limit,
-    friends_used,
-    friends_limit: parsedFriendsLimit,
+    active_reminders_used,
+    active_reminders_limit,
+    total_reminders_created,
     upgrade_available: upgrade_available ?? false,
   };
 }
 
 /**
- * Extracts structured HTTP 429 pending-invitation quota details from an Axios-like error.
+ * Extracts structured HTTP 429 active-reminder quota details from an Axios-like error.
  * Returns `null` for non-429 errors, string details, or unrelated error codes.
  */
-export function extractInvitationLimitError(err: unknown): InvitationLimitErrorInfo | null {
-  if (!isRecord(err)) {
+export function extractReminderLimitError(error: unknown): ReminderLimitErrorInfo | null {
+  if (!isRecord(error)) {
     return null;
   }
 
-  const response = err.response;
+  const response = error.response;
   if (!isRecord(response) || response.status !== 429) {
     return null;
   }
@@ -98,7 +87,7 @@ export function extractInvitationLimitError(err: unknown): InvitationLimitErrorI
   }
 
   const detail = data.detail;
-  if (!isRecord(detail) || detail.code !== 'PENDING_INVITATION_LIMIT_REACHED') {
+  if (!isRecord(detail) || detail.code !== 'ACTIVE_REMINDER_LIMIT_REACHED') {
     return null;
   }
 
@@ -107,25 +96,21 @@ export function extractInvitationLimitError(err: unknown): InvitationLimitErrorI
   const resource =
     typeof detail.resource === 'string' && detail.resource.trim().length > 0
       ? detail.resource.trim()
-      : 'pending_outgoing';
-  const upgradeAvailable =
-    typeof detail.upgrade_available === 'boolean'
-      ? detail.upgrade_available
-      : typeof detail.upgradeAvailable === 'boolean'
-        ? detail.upgradeAvailable
-        : false;
+      : 'active_reminders';
+  const upgrade_available =
+    typeof detail.upgrade_available === 'boolean' ? detail.upgrade_available : false;
   const message =
     typeof detail.message === 'string' && detail.message.trim().length > 0
       ? detail.message.trim()
-      : undefined;
+      : '';
 
   return {
-    code: 'PENDING_INVITATION_LIMIT_REACHED',
+    code: detail.code,
+    resource,
     used,
     limit,
-    resource,
-    upgradeAvailable,
-    ...(message !== undefined ? { message } : {}),
+    message,
+    upgrade_available,
   };
 }
 
