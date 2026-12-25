@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAppTheme } from '@/context/ThemeContext';
 import { fetchReminderPhotoAsync, getCachedReminderPhoto } from '@/services/reminderPhoto';
@@ -12,22 +11,26 @@ export interface ReminderPhotoThumbnailProps {
   reminderId: number;
   kind: ReminderPhotoKind;
   badgeLabel: string;
+  size?: number;
+  isProof?: boolean;
   testID?: string;
   onPress: (uri: string) => void;
 }
 
 /**
- * Lazy-loading rounded thumbnail for a reminder attachment or completion proof photo.
+ * Lazy-loading square micro-thumbnail for a reminder attachment or completion proof photo.
  */
 export function ReminderPhotoThumbnail({
   reminderId,
   kind,
   badgeLabel,
+  size = 52,
+  isProof = false,
   testID,
   onPress,
 }: ReminderPhotoThumbnailProps): React.JSX.Element {
   const { t } = useTranslation();
-  const { colors, radius, fonts } = useAppTheme();
+  const { colors, radius } = useAppTheme();
 
   const [photoUri, setPhotoUri] = useState<string | null>(() =>
     getCachedReminderPhoto(reminderId, kind),
@@ -74,7 +77,9 @@ export function ReminderPhotoThumbnail({
   const cardStyle = [
     styles.card,
     {
-      borderRadius: radius.input,
+      width: size,
+      height: size,
+      borderRadius: Math.min(radius.input, 12),
       borderColor: colors.border,
       backgroundColor: colors.surface,
     },
@@ -87,14 +92,23 @@ export function ReminderPhotoThumbnail({
         accessibilityRole="button"
         accessibilityLabel={badgeLabel}
         onPress={() => onPress(photoUri)}
-        activeOpacity={0.88}
+        activeOpacity={0.85}
         style={cardStyle}
       >
         <Image source={{ uri: photoUri }} resizeMode="cover" style={styles.thumbImage} />
-        <View style={[styles.badge, { borderRadius: radius.pill }]}>
-          <Text style={[styles.badgeText, { fontFamily: fonts.bodyBold }]} numberOfLines={1}>
-            {badgeLabel}
-          </Text>
+        <View
+          style={[
+            styles.cornerBadge,
+            {
+              backgroundColor: isProof ? colors.success : 'rgba(0, 0, 0, 0.55)',
+            },
+          ]}
+        >
+          <IconSymbol
+            name={isProof ? 'checkmark.circle.fill' : 'photo.fill'}
+            size={isProof ? 12 : 10}
+            color="#ffffff"
+          />
         </View>
       </TouchableOpacity>
     );
@@ -103,7 +117,9 @@ export function ReminderPhotoThumbnail({
   if (loading && !hasError) {
     return (
       <View
-        testID={testID ? `${testID}-loading` : undefined}
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={badgeLabel}
         style={[cardStyle, styles.centerState]}
       >
         <ActivityIndicator size="small" color={colors.accentSolid} />
@@ -113,25 +129,18 @@ export function ReminderPhotoThumbnail({
 
   return (
     <View
-      testID={testID ? `${testID}-error` : undefined}
-      style={[cardStyle, styles.errorRow]}
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${badgeLabel}: ${t('reminders.photoLoadError')}`}
+      style={[cardStyle, styles.centerState]}
     >
-      <IconSymbol name="photo.fill" size={16} color={colors.textMuted} />
-      <ThemedText
-        numberOfLines={1}
-        style={[styles.errorText, { color: colors.textMuted, fontFamily: fonts.body }]}
-      >
-        {t('reminders.photoLoadError')}
-      </ThemedText>
+      <IconSymbol name="photo.fill" size={Math.round(size * 0.4)} color={colors.textMuted} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
-    minWidth: 0,
-    height: 112,
     borderWidth: 1,
     overflow: 'hidden',
     position: 'relative',
@@ -140,34 +149,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  errorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-  },
-  errorText: {
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
   thumbImage: {
     width: '100%',
     height: '100%',
   },
-  badge: {
+  cornerBadge: {
     position: 'absolute',
-    left: 8,
-    bottom: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.66)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    maxWidth: '88%',
-  },
-  badgeText: {
-    color: '#ffffff',
-    fontSize: 11,
-    lineHeight: 14,
+    bottom: 3,
+    right: 3,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -19,6 +19,25 @@ export interface E2eReminder {
   has_completion_photo?: boolean;
 }
 
+export interface E2eUser {
+  id: number;
+  email?: string;
+  username: string;
+  full_name?: string | null;
+  picture?: string | null;
+}
+
+export interface E2eFriendInvitation {
+  user: E2eUser;
+  status: 'Pending' | 'Accepted';
+  created_at: string;
+}
+
+export interface E2eFriendInvitationsResponse {
+  incoming: E2eFriendInvitation[];
+  outgoing: E2eFriendInvitation[];
+}
+
 export interface CreateReminderInput {
   title: string;
   description?: string;
@@ -63,8 +82,34 @@ export function createE2eApiClient(baseUrl?: string): {
   createdReminderIds: Set<number>;
   loginTestUser(): Promise<string>;
   loginSender(): Promise<string>;
+  loginUser(username: string): Promise<string>;
   getMe(token: string): Promise<{ id: number; username: string }>;
-  ensureFriendship(senderToken: string, friendIdentifier?: string): Promise<void>;
+  ensureFriendship(
+    senderToken: string,
+    friendIdentifier?: string,
+    recipientToken?: string,
+  ): Promise<void>;
+  sendFriendInvitation(
+    token: string,
+    identifier: string,
+  ): Promise<E2eFriendInvitation>;
+  listFriendInvitations(
+    token: string,
+  ): Promise<E2eFriendInvitationsResponse>;
+  acceptFriendInvitation(
+    token: string,
+    senderId: number,
+  ): Promise<E2eFriendInvitation>;
+  declineFriendInvitation(
+    token: string,
+    senderId: number,
+  ): Promise<{ ok: boolean }>;
+  cancelFriendInvitation(
+    token: string,
+    recipientId: number,
+  ): Promise<{ ok: boolean }>;
+  removeFriend(token: string, friendId: number): Promise<{ ok: boolean }>;
+  listFriends(token: string): Promise<E2eUser[]>;
   listReminders(token: string): Promise<E2eReminder[]>;
   createReminder(
     token: string,
@@ -101,6 +146,29 @@ export function createE2eApiClient(baseUrl?: string): {
     return fetch(joinUrl(resolvedBaseUrl, path), { ...init, headers });
   }
 
+  async function loginWithTokenEndpoint(
+    username: string,
+    password: string,
+    errorPrefix: string,
+  ): Promise<string> {
+    const body = new URLSearchParams({ username, password }).toString();
+    const headers = new Headers({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
+    const response = await fetch(joinUrl(resolvedBaseUrl, '/auth/token'), {
+      method: 'POST',
+      headers,
+      body,
+    });
+    const data = await requireJson(response, `${errorPrefix} failed`);
+    if (!data || typeof data.access_token !== 'string') {
+      throw new Error(
+        `${errorPrefix} response did not contain access_token`,
+      );
+    }
+    return data.access_token;
+  }
+
   return {
     baseUrl: resolvedBaseUrl,
     createdReminderIds,
@@ -118,21 +186,11 @@ export function createE2eApiClient(baseUrl?: string): {
     },
 
     async loginSender(): Promise<string> {
-      const body =
-        'username=test_sender&password=dev';
-      const headers = new Headers({
-        'Content-Type': 'application/x-www-form-urlencoded',
-      });
-      const response = await fetch(joinUrl(resolvedBaseUrl, '/auth/token'), {
-        method: 'POST',
-        headers,
-        body,
-      });
-      const data = await requireJson(response, 'Sender login failed');
-      if (!data || typeof data.access_token !== 'string') {
-        throw new Error('Sender login response did not contain access_token');
-      }
-      return data.access_token;
+      return loginWithTokenEndpoint('test_sender', 'dev', 'Sender login');
+    },
+
+    async loginUser(username: string): Promise<string> {
+      return loginWithTokenEndpoint(username, 'e2e', `User (${username}) login`);
     },
 
     async getMe(
@@ -153,9 +211,10 @@ export function createE2eApiClient(baseUrl?: string): {
     async ensureFriendship(
       senderToken: string,
       friendIdentifier = 'testuser',
+      recipientToken?: string,
     ): Promise<void> {
       const response = await apiFetch(
-        '/friends/',
+        '/friends/invitations',
         {
           method: 'POST',
           body: JSON.stringify({
@@ -165,13 +224,156 @@ export function createE2eApiClient(baseUrl?: string): {
         senderToken,
       );
 
-      if (response.ok) return;
-      if (response.status >= 400 && response.status < 500) return;
+      const acceptPendingInvite = async (): Promise<void> => {
+        const effectiveRecipientToken =
+          recipientToken ??
+          (friendIdentifier === 'testuser'
+            ? await this.loginTestUser()
+            : undefined);
+        if (!effectiveRecipientToken) return;
+        const sender = await this.getMe(senderToken);
+        await this.acceptFriendInvitation(effectiveRecipientToken, sender.id);
+      };
+
+      if (response.ok) {
+        const data = (await readJson(response)) as
+          | { status?: string }
+          | undefined;
+        if (data?.status === 'Pending') {
+          await acceptPendingInvite();
+        }
+        return;
+      }
 
       const body = await response.text();
+      if (response.status === 400 && body.includes('Already friends')) {
+        return;
+      }
+
+      if (response.status === 409) {
+        await acceptPendingInvite();
+        return;
+      }
+
       throw new Error(
         `Ensuring friendship failed: ${response.status} ${response.statusText}${body ? ` - ${body.slice(0, 200)}` : ''}`,
       );
+    },
+
+    async sendFriendInvitation(
+      token: string,
+      identifier: string,
+    ): Promise<E2eFriendInvitation> {
+      const response = await apiFetch(
+        '/friends/invitations',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            friend_email_or_username: identifier,
+          }),
+        },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        'Sending friend invitation failed',
+      );
+      return data as E2eFriendInvitation;
+    },
+
+    async listFriendInvitations(
+      token: string,
+    ): Promise<E2eFriendInvitationsResponse> {
+      const response = await apiFetch(
+        '/friends/invitations',
+        { method: 'GET' },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        'Listing friend invitations failed',
+      );
+      if (
+        !data ||
+        !Array.isArray(data.incoming) ||
+        !Array.isArray(data.outgoing)
+      ) {
+        throw new Error('Unexpected /friends/invitations response');
+      }
+      return data as E2eFriendInvitationsResponse;
+    },
+
+    async acceptFriendInvitation(
+      token: string,
+      senderId: number,
+    ): Promise<E2eFriendInvitation> {
+      const response = await apiFetch(
+        `/friends/invitations/${encodeURIComponent(String(senderId))}/accept`,
+        { method: 'POST' },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        `Accepting friend invitation from ${senderId} failed`,
+      );
+      return data as E2eFriendInvitation;
+    },
+
+    async declineFriendInvitation(
+      token: string,
+      senderId: number,
+    ): Promise<{ ok: boolean }> {
+      const response = await apiFetch(
+        `/friends/invitations/${encodeURIComponent(String(senderId))}/decline`,
+        { method: 'POST' },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        `Declining friend invitation from ${senderId} failed`,
+      );
+      return data as { ok: boolean };
+    },
+
+    async cancelFriendInvitation(
+      token: string,
+      recipientId: number,
+    ): Promise<{ ok: boolean }> {
+      const response = await apiFetch(
+        `/friends/invitations/${encodeURIComponent(String(recipientId))}`,
+        { method: 'DELETE' },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        `Canceling friend invitation to ${recipientId} failed`,
+      );
+      return data as { ok: boolean };
+    },
+
+    async removeFriend(
+      token: string,
+      friendId: number,
+    ): Promise<{ ok: boolean }> {
+      const response = await apiFetch(
+        `/friends/${encodeURIComponent(String(friendId))}`,
+        { method: 'DELETE' },
+        token,
+      );
+      const data = await requireJson(
+        response,
+        `Removing friend ${friendId} failed`,
+      );
+      return data as { ok: boolean };
+    },
+
+    async listFriends(token: string): Promise<E2eUser[]> {
+      const response = await apiFetch('/friends/', { method: 'GET' }, token);
+      const data = await requireJson(response, 'Listing friends failed');
+      if (!Array.isArray(data)) {
+        throw new Error('Unexpected /friends/ response');
+      }
+      return data as E2eUser[];
     },
 
     async listReminders(token: string): Promise<E2eReminder[]> {

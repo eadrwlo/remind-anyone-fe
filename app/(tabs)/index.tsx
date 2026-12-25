@@ -287,6 +287,11 @@ export default function RemindersScreen() {
         : null;
     const isReminding = !!remindingIds[item.id];
 
+    const hasAttachmentPhoto = !!item.has_attachment_photo;
+    const hasProofPhoto = isCompleted && !!item.has_completion_photo;
+    const hasAnyPhoto = hasAttachmentPhoto || hasProofPhoto;
+    const thumbSize = hasAttachmentPhoto && hasProofPhoto ? 46 : 52;
+
     return (
       <View
         key={item.id}
@@ -368,73 +373,80 @@ export default function RemindersScreen() {
           )}
         </View>
 
-        <ThemedText
-          type="subtitle"
-          style={[
-            styles.title,
-            { fontFamily: fonts.bodyBold },
-            isCompleted && {
-              textDecorationLine: 'line-through',
-              color: colors.textMuted,
-            },
-          ]}
-        >
-          {item.title}
-        </ThemedText>
-
-        {item.description ? (
-          <ThemedText style={[styles.desc, { color: colors.textMuted }]}>
-            {item.description}
-          </ThemedText>
-        ) : null}
-
-        {!isCompleted && (
-          <View style={styles.dueRow}>
-            <IconSymbol
-              name="clock"
-              size={14}
-              color={dueInfo.isOverdue ? colors.danger : colors.textMuted}
-            />
+        <View style={styles.cardBodyRow}>
+          <View style={styles.cardBodyLeft}>
             <ThemedText
+              type="subtitle"
               style={[
-                styles.date,
-                {
-                  color: dueInfo.isOverdue ? colors.danger : colors.textMuted,
-                  fontFamily: dueInfo.isOverdue ? fonts.bodyBold : fonts.body,
+                styles.title,
+                { fontFamily: fonts.bodyBold },
+                isCompleted && {
+                  textDecorationLine: 'line-through',
+                  color: colors.textMuted,
                 },
               ]}
             >
-              {dueInfo.label}
+              {item.title}
             </ThemedText>
-          </View>
-        )}
 
-        {(item.has_attachment_photo || (isCompleted && item.has_completion_photo)) && (
-          <View style={styles.photoStrip}>
-            {item.has_attachment_photo && (
-              <ReminderPhotoThumbnail
-                reminderId={item.id}
-                kind="attachment"
-                badgeLabel={t('reminders.attachmentPhotoBadge')}
-                testID={`reminder-attachment-thumb-${item.id}`}
-                onPress={(uri) =>
-                  setViewerPhoto({ uri, label: t('reminders.attachmentPhotoBadge') })
-                }
-              />
-            )}
-            {isCompleted && item.has_completion_photo && (
-              <ReminderPhotoThumbnail
-                reminderId={item.id}
-                kind="completion"
-                badgeLabel={t('reminders.proofPhotoBadge')}
-                testID={`reminder-proof-thumb-${item.id}`}
-                onPress={(uri) =>
-                  setViewerPhoto({ uri, label: t('reminders.proofPhotoBadge') })
-                }
-              />
+            {item.description ? (
+              <ThemedText style={[styles.desc, { color: colors.textMuted }]}>
+                {item.description}
+              </ThemedText>
+            ) : null}
+
+            {!isCompleted && (
+              <View style={styles.dueRow}>
+                <IconSymbol
+                  name="clock"
+                  size={14}
+                  color={dueInfo.isOverdue ? colors.danger : colors.textMuted}
+                />
+                <ThemedText
+                  style={[
+                    styles.date,
+                    {
+                      color: dueInfo.isOverdue ? colors.danger : colors.textMuted,
+                      fontFamily: dueInfo.isOverdue ? fonts.bodyBold : fonts.body,
+                    },
+                  ]}
+                >
+                  {dueInfo.label}
+                </ThemedText>
+              </View>
             )}
           </View>
-        )}
+
+          {hasAnyPhoto && (
+            <View style={styles.microThumbCluster}>
+              {hasAttachmentPhoto && (
+                <ReminderPhotoThumbnail
+                  reminderId={item.id}
+                  kind="attachment"
+                  badgeLabel={t('reminders.attachmentPhotoBadge')}
+                  size={thumbSize}
+                  testID={`reminder-attachment-thumb-${item.id}`}
+                  onPress={(uri) =>
+                    setViewerPhoto({ uri, label: t('reminders.attachmentPhotoBadge') })
+                  }
+                />
+              )}
+              {hasProofPhoto && (
+                <ReminderPhotoThumbnail
+                  reminderId={item.id}
+                  kind="completion"
+                  badgeLabel={t('reminders.proofPhotoBadge')}
+                  size={thumbSize}
+                  isProof
+                  testID={`reminder-proof-thumb-${item.id}`}
+                  onPress={(uri) =>
+                    setViewerPhoto({ uri, label: t('reminders.proofPhotoBadge') })
+                  }
+                />
+              )}
+            </View>
+          )}
+        </View>
 
         <View style={styles.actionsRow}>
           {activeTab === 'received' && !isCompleted && (
@@ -853,6 +865,23 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.3,
   },
+  cardBodyRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    marginBottom: 10,
+  },
+  cardBodyLeft: {
+    flex: 1,
+    minWidth: 0,
+  },
+  microThumbCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+    paddingTop: 2,
+  },
   title: {
     fontSize: 18,
     lineHeight: 23,
@@ -867,7 +896,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 16,
+    marginBottom: 6,
   },
   date: {
     fontSize: 13,
@@ -878,12 +907,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 4,
-  },
-  photoStrip: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 2,
-    marginBottom: 14,
   },
   incomingCompleteGroup: {
     flexDirection: 'row',

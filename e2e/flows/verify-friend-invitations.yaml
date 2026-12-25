@@ -1,0 +1,49 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-friends"
+- extendedWaitUntil:
+    visible:
+      id: "friends-tab-invitations"
+    timeout: 15000
+- tapOn:
+    id: "friends-tab-invitations"
+- extendedWaitUntil:
+    visible:
+      id: "friend-invite-accept-${INVITER_ID}"
+    timeout: 15000
+- assertVisible:
+    id: "friend-invite-accept-${INVITER_ID}"
+- assertVisible:
+    id: "friend-invite-decline-${INVITER_ID}"
+- tapOn:
+    id: "friend-invite-accept-${INVITER_ID}"
+- extendedWaitUntil:
+    notVisible:
+      id: "friend-invite-accept-${INVITER_ID}"
+    timeout: 15000
+- tapOn:
+    id: "friends-tab-friends"
+- scrollUntilVisible:
+    element:
+      id: "friend-card-${INVITER_ID}"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 80
+    timeout: 30000
+- assertVisible:
+    id: "friend-card-${INVITER_ID}"
+- assertVisible:
+    id: "friend-remove-${INVITER_ID}"
+- tapOn:
+    id: "friend-remove-${INVITER_ID}"
+- extendedWaitUntil:
+    visible:
+      text: "(?i)^remove$"
+    timeout: 10000
+- tapOn:
+    text: "(?i)^remove$"
+- extendedWaitUntil:
+    notVisible:
+      id: "friend-card-${INVITER_ID}"
+    timeout: 15000

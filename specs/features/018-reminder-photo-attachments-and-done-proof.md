@@ -46,8 +46,8 @@ Both photos are compressed client-side to preserve legibility (including handwri
 
 4. **Lazy Photo Loading & Full-Screen Viewer (`GET /reminders/{id}/photo/{kind}`):**
    - **WHEN** `GET /reminders/` is called, the backend SHALL return `has_attachment_photo: bool` and `has_completion_photo: bool` on every `ReminderRead` item and SHALL NOT include raw photo base64 strings in `GET /reminders/`.
-   - **WHEN** a card has `has_attachment_photo === true`, it SHALL render a lazy-loaded rounded photo thumbnail (`testID="reminder-attachment-thumb-${id}"`) fetched via `GET /reminders/{id}/photo/attachment` and cached in memory.
-   - **WHEN** a completed card has `has_completion_photo === true`, it SHALL render a lazy-loaded rounded proof thumbnail (`testID="reminder-proof-thumb-${id}"`) with a `"Proof"` badge fetched via `GET /reminders/{id}/photo/completion`.
+   - **WHEN** a card has `has_attachment_photo === true`, it SHALL render a compact side micro-thumbnail (`52×52` when single, `46×46` when paired, `testID="reminder-attachment-thumb-${id}"`) tucked on the right side of the card body (adding zero extra vertical card height), lazy-fetched via `GET /reminders/{id}/photo/attachment` and cached in memory.
+   - **WHEN** a completed card has `has_completion_photo === true`, it SHALL render a compact side micro-thumbnail (`46×46`, `testID="reminder-proof-thumb-${id}"`) with a small green check badge in the corner, lazy-fetched via `GET /reminders/{id}/photo/completion`.
    - **WHEN** the user taps either thumbnail, a full-screen photo viewer modal (`testID="reminder-photo-viewer-modal"`) SHALL open showing the full image (`resizeMode="contain"`) and a close button (`testID="reminder-photo-viewer-close"`).
    - **WHEN** `GET /reminders/{id}/photo/{kind}` (`kind` in `attachment | completion`) is called:
      - **IF** reminder does not exist or photo is null → `404 Not Found`.

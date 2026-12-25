@@ -31,10 +31,12 @@ Perform Phase 1 directly as the coordinator before delegating code edits.
    - Write unambiguous **EARS** requirements (`[WHILE ...] [IF ...] WHEN ..., the <system> SHALL ...`) and truth tables for multi-condition logic.
    - Specify **EN/PL i18n parity** (all user-facing keys in both locales).
    - Include **Privacy/GDPR & no-contacts check** (confirm no device contacts access or unintended PII collection/leakage).
-4. **Pre-verify real codebase targets and write `plans/NNN-<slug>.md`:**
+4. **Generate & present UI mockup before coding (mandatory for UI features):**
+   - Whenever a feature adds or modifies UI, use `image-generator` to create a clean visual mockup (or 2–3 options when layout trade-offs exist) grounded in `STYLE-RULES.md`, and get user approval before starting Phase 2 implementation.
+5. **Pre-verify real codebase targets and write `plans/NNN-<slug>.md`:**
    - Inspect actual files, exports, imports, types, and installed SDK/package versions in `remind-anyone-fe` (and sibling `../remind-anyone-be-fastapi` if backend changes apply). Never cite unverified paths or APIs.
    - Document architecture, exact files to touch, data/API contracts, and test strategy in `plans/NNN-<slug>.md`.
-5. **Slice into dependency-ordered atomic task cards in `tasks/NNN-<slug>/`:**
+6. **Slice into dependency-ordered atomic task cards in `tasks/NNN-<slug>/`:**
    - Create `tasks/NNN-<slug>/README.md` (dependency graph, wave order, global acceptance check) and `T-01-<name>.md`, `T-02-<name>.md`, etc.
    - Scope each card to **1-2 files**, listing exact target paths, required behavior, and an explicit verification gate command.
 
