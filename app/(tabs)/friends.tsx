@@ -201,7 +201,7 @@ export default function FriendsScreen() {
 
           <SegmentedSwipeToggle
             leftLabel={t('friends.tabFriends', { count: friends.length })}
-            rightLabel={t('friends.tabInvitations', { count: incoming.length })}
+            rightLabel={t('friends.tabInvitations', { count: incoming.length + outgoing.length })}
             leftTestID="friends-tab-friends"
             rightTestID="friends-tab-invitations"
             value={activeSection === 'friends' ? 'left' : 'right'}

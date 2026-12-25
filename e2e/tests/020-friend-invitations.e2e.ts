@@ -169,4 +169,46 @@ describe('FEAT-020 Friend invitations and removal', { concurrency: 1 }, () => {
       );
     }
   });
+
+  it('shows total pending count on Invitations toggle when only sent invitation exists', async () => {
+    pmClear();
+    pmGrant(POST_NOTIFICATIONS);
+    runMaestroFlow('e2e/flows/login-dev.yaml');
+
+    try {
+      const invitation = await api.sendFriendInvitation(
+        testUserToken,
+        INVITER_USERNAME,
+      );
+      assert.equal(
+        invitation.status,
+        'Pending',
+        `Expected new outgoing invitation from ${testUserUsername} to ${INVITER_USERNAME} to be Pending`,
+      );
+
+      runMaestroFlow('e2e/flows/verify-sent-invitation-count.yaml', {
+        RECIPIENT_ID: String(inviterId),
+      });
+
+      const invitationsAfter = await api.listFriendInvitations(testUserToken);
+      assert.equal(
+        invitationsAfter.incoming.length,
+        0,
+        `Expected no incoming invitations, found ${invitationsAfter.incoming.length}`,
+      );
+      assert.equal(
+        invitationsAfter.outgoing.length,
+        0,
+        `Expected outgoing invitations to be empty after cancelling, found ${invitationsAfter.outgoing.length}`,
+      );
+    } finally {
+      await ensureCleanFriendState(
+        api,
+        inviterToken,
+        inviterId,
+        testUserToken,
+        testUserId,
+      );
+    }
+  });
 });

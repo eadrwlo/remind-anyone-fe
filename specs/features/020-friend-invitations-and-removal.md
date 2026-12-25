@@ -40,7 +40,7 @@ Replace instant auto-adding of friends with a consent-based **Friend Invitation 
    - **WHEN** `POST /reminders/` is called, the backend SHALL allow sending reminders ONLY if an `Accepted` friendship exists in either direction (`400` if `Pending`, `Removed`, or nonexistent).
 
 4. **Frontend Option 2 UI (`Friends` | `Invitations` Swipe Toggle):**
-   - **WHILE** on the Friends tab (`app/(tabs)/friends.tsx`), the user SHALL see a full-width `SegmentedSwipeToggle` switching between `Friends (n)` (`testID="friends-tab-friends"`) and `Invitations (n)` (`testID="friends-tab-invitations"`).
+   - **WHILE** on the Friends tab (`app/(tabs)/friends.tsx`), the user SHALL see a full-width `SegmentedSwipeToggle` switching between `Friends (n)` (`testID="friends-tab-friends"`) and `Invitations (n)` (`testID="friends-tab-invitations"`, displaying `incoming.length + outgoing.length` — total pending invitations shown in that tab), whereas the Friends bottom `tabBarBadge` in `app/(tabs)/_layout.tsx` displays strictly `incoming.length` (actionable incoming requests only).
    - **WHILE** on the `Friends` segment:
      - Shows the Invite input card (`Email or Username` + `Invite` button, `testID="friends-invite-input"` / `testID="friends-invite-submit"`).
      - Lists accepted friends with `UserAvatar` (44px), `username`, `email`, and a subtle Remove friend button (`testID="friend-remove-${id}"`) that prompts a confirmation alert before calling `DELETE /friends/${id}`.

@@ -1,0 +1,32 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-friends"
+- extendedWaitUntil:
+    visible:
+      id: "friends-tab-invitations"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Invitations (1)"
+    timeout: 15000
+- assertVisible:
+    text: "Invitations (1)"
+- tapOn:
+    id: "friends-tab-invitations"
+- extendedWaitUntil:
+    visible:
+      id: "friend-invite-cancel-${RECIPIENT_ID}"
+    timeout: 15000
+- tapOn:
+    id: "friend-invite-cancel-${RECIPIENT_ID}"
+- extendedWaitUntil:
+    notVisible:
+      id: "friend-invite-cancel-${RECIPIENT_ID}"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      text: "Invitations (0)"
+    timeout: 15000
+- assertVisible:
+    text: "Invitations (0)"
