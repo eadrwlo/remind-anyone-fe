@@ -85,12 +85,12 @@ Delegate Android build, deployment, automated E2E execution, and visual verifica
    - Run the feature's E2E test suite (`node --test e2e/tests/NNN-<slug>.e2e.ts` and any updated baseline E2E tests) and confirm all assertions pass.
    - Launch `com.wlodek14a.remindanyonefe` on each emulator (`adb -s <serial> shell monkey -p com.wlodek14a.remindanyonefe -c android.intent.category.LAUNCHER 1`).
    - Exercise the new feature flows and inspect `adb -s <serial> logcat -d` for **zero** `FATAL EXCEPTION` and **zero** `ReactNativeJS.*Error`.
-4. **Capture and visually inspect screenshots of the ACTUAL changed feature surface on both devices (Mandatory):**
+4. **Capture and visually inspect screenshots of the ACTUAL changed feature surface on both devices and BOTH languages (EN & PL) (Mandatory):**
    - Never rely solely on metadata/log checks (e.g. `dumpsys` alone) or screenshots of unrelated screens (such as Login).
    - Always capture PNGs of the **exact UI/system surface changed by the feature** via `adb -s <serial> exec-out screencap -p > /tmp/<avd>-<feature>.png`:
-     - For **in-app UI changes**: navigate to the modified screen/modal in both Light and Dark mode.
+     - For **in-app UI changes**: navigate to the modified screen/modal in both Light and Dark mode, AND verify **both English (`en-US`) and Polish (`pl-PL`)** layouts (especially on the narrower `360x780 dp` `galaxy_s25_34` emulator using `adb -s emulator-5556 shell cmd locale set-app-locales com.wlodek14a.remindanyonefe --locales pl-PL`, restoring `en-US` afterward) to catch Polish string wrapping or truncation.
      - For **notification changes**: trigger a real posted notification, expand the Android notification shade (`adb -s <serial> shell cmd statusbar expand-notifications`), and capture the rendered notification card.
-   - Visually inspect every screenshot using `read_file` to confirm colors, icons, typography, layout, light/dark themes, text truncation, and brand styling on both `411x914 dp` and `360x780 dp`. Copy key verification screenshots into the conversation's artifact directory and embed them in `walkthrough.md`.
+   - Visually inspect every screenshot using `read_file` to confirm colors, icons, typography, layout, light/dark themes, EN/PL copy fit, text truncation, and brand styling on both `411x914 dp` and `360x780 dp`. Copy key verification screenshots into the conversation's artifact directory and embed them in `walkthrough.md`.
 5. **Failure gate:**
    - **Never publish if E2E or emulator QA fails.** Fix issues with `flash`, re-run the Phase 2 verification gate, and re-verify on both emulators first.
 

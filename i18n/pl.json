@@ -57,7 +57,7 @@
     "unknownUser": "Nieznany użytkownik",
     "todoSection": "Do zrobienia",
     "doneSection": "Zrobione",
-    "markAsDone": "Oznacz jako zrobione",
+    "markAsDone": "Gotowe",
     "doneBadge": "Zrobione",
     "allCaughtUp": "Wszystko zrobione!",
     "today": "Dzisiaj",
@@ -82,7 +82,7 @@
   },
   "friends": {
     "title": "Moi Znajomi",
-    "placeholder": "Email lub Nazwa Użytkownika",
+    "placeholder": "Email lub login",
     "adding": "Dodawanie...",
     "add": "Dodaj",
     "alertSuccessTitle": "Sukces",

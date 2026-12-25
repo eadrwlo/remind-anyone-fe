@@ -471,6 +471,7 @@ export default function RemindersScreen() {
               >
                 <IconSymbol name="checkmark.circle" size={18} color={colors.success} />
                 <ThemedText
+                  numberOfLines={1}
                   style={[
                     styles.markDoneText,
                     { color: colors.success, fontFamily: fonts.bodyBold },
@@ -504,6 +505,7 @@ export default function RemindersScreen() {
                   <IconSymbol name="camera.fill" size={16} color={colors.accentSolid} />
                 )}
                 <ThemedText
+                  numberOfLines={1}
                   style={[
                     styles.proofBtnText,
                     { color: colors.text, fontFamily: fonts.bodyBold },
@@ -911,15 +913,16 @@ const styles = StyleSheet.create({
   incomingCompleteGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
+    flex: 1,
   },
   markDonePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 8,
+    flexShrink: 1,
   },
   markDoneText: {
     fontSize: 13,
@@ -932,6 +935,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
+    flexShrink: 0,
   },
   proofBtnText: {
     fontSize: 13,
