@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
 import { ExternalLink } from '@/components/external-link';
+import { PriorityLevelsCard } from '@/components/priority-levels-card';
 import { ProfilePhotoSheet } from '@/components/profile-photo-sheet';
 import { StyleSegmentedControl, ThemeSegmentedControl } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
@@ -296,6 +297,8 @@ export default function ProfileScreen() {
           </ThemedText>
           <ThemeSegmentedControl />
         </View>
+
+        <PriorityLevelsCard />
 
         {Platform.OS === 'android' && (
           <View

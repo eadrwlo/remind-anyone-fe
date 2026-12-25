@@ -1,0 +1,40 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "tab-profile"
+- scrollUntilVisible:
+    element:
+      id: "profile-priority-levels-card"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 30000
+- assertVisible:
+    id: "profile-priority-levels-card"
+- scrollUntilVisible:
+    element:
+      id: "profile-priority-row-Low"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 15000
+- assertVisible:
+    id: "profile-priority-row-Low"
+- scrollUntilVisible:
+    element:
+      id: "profile-priority-row-Medium"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 15000
+- assertVisible:
+    id: "profile-priority-row-Medium"
+- scrollUntilVisible:
+    element:
+      id: "profile-priority-row-High"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 15000
+- assertVisible:
+    id: "profile-priority-row-High"

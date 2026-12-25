@@ -77,6 +77,35 @@ const MULTI_SLOT_CONFIGS: Readonly<Record<'Medium' | 'High', readonly SlotDefini
   High: HIGH_REMINDER_SLOTS,
 };
 
+export const LOW_REMINDER_FALLBACK_SLOTS: readonly NotificationSlotKey[] = ['24h', '1h', '0m'];
+
+export interface PriorityLevelGuide {
+  severity: ReminderSeverity;
+  slotKeys: readonly NotificationSlotKey[];
+  isSingleFallback: boolean;
+}
+
+/** Returns UI guide metadata for each priority level derived directly from scheduling constants. */
+export function getPriorityLevelGuides(): readonly PriorityLevelGuide[] {
+  return [
+    {
+      severity: 'Low',
+      slotKeys: LOW_REMINDER_FALLBACK_SLOTS,
+      isSingleFallback: true,
+    },
+    {
+      severity: 'Medium',
+      slotKeys: MEDIUM_REMINDER_SLOTS.map((s) => s.slotKey),
+      isSingleFallback: false,
+    },
+    {
+      severity: 'High',
+      slotKeys: HIGH_REMINDER_SLOTS.map((s) => s.slotKey),
+      isSingleFallback: false,
+    },
+  ];
+}
+
 export function getReminderNotificationId(reminderId: number): string {
   return `${LOCAL_REMINDER_ID_PREFIX}${reminderId}`;
 }

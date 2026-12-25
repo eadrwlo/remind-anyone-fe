@@ -10,6 +10,9 @@ const require = createRequire(import.meta.url);
 const {
   FIFTEEN_MINUTES_MS,
   FIVE_MINUTES_MS,
+  HIGH_REMINDER_SLOTS,
+  LOW_REMINDER_FALLBACK_SLOTS,
+  MEDIUM_REMINDER_SLOTS,
   ONE_DAY_MS,
   ONE_HOUR_MS,
   ONE_MINUTE_MS,
@@ -20,6 +23,7 @@ const {
   TWELVE_HOURS_MS,
   computeReminderTriggerDate,
   computeReminderTriggerDates,
+  getPriorityLevelGuides,
   getReminderNotificationId,
   getReminderSlotNotificationId,
   isReminderNotificationForId,
@@ -411,6 +415,67 @@ describe('EN and PL notifications i18n parity', () => {
       assert.ok((enJson.notifications[key] as string).trim().length > 0);
       assert.equal(typeof plJson.notifications[key], 'string');
       assert.ok((plJson.notifications[key] as string).trim().length > 0);
+    }
+  });
+});
+
+describe('FEAT-021 priority level guides & i18n parity', () => {
+  it('derives Low, Medium, and High guide slots directly from scheduling constants', () => {
+    const guides = getPriorityLevelGuides();
+    assert.deepEqual(guides, [
+      {
+        severity: 'Low',
+        slotKeys: LOW_REMINDER_FALLBACK_SLOTS,
+        isSingleFallback: true,
+      },
+      {
+        severity: 'Medium',
+        slotKeys: MEDIUM_REMINDER_SLOTS.map((s) => s.slotKey),
+        isSingleFallback: false,
+      },
+      {
+        severity: 'High',
+        slotKeys: HIGH_REMINDER_SLOTS.map((s) => s.slotKey),
+        isSingleFallback: false,
+      },
+    ]);
+  });
+
+  it('defines matching non-empty profile.priority* keys in en.json and pl.json', () => {
+    const rootDir = path.resolve(import.meta.dirname, '..', '..');
+    const enJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'en.json'), 'utf8')) as {
+      profile?: Record<string, unknown>;
+    };
+    const plJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'pl.json'), 'utf8')) as {
+      profile?: Record<string, unknown>;
+    };
+
+    const expectedPriorityKeys = [
+      'priorityGuideTitle',
+      'priorityGuideSubtitle',
+      'priorityLowTitle',
+      'priorityLowDesc',
+      'priorityMediumTitle',
+      'priorityMediumDesc',
+      'priorityHighTitle',
+      'priorityHighDesc',
+      'prioritySlotDue',
+      'prioritySlotOverdue5m',
+    ];
+
+    assert.ok(enJson.profile);
+    assert.ok(plJson.profile);
+
+    const enPriorityKeys = Object.keys(enJson.profile).filter((k) => k.startsWith('priority')).sort();
+    const plPriorityKeys = Object.keys(plJson.profile).filter((k) => k.startsWith('priority')).sort();
+    assert.deepEqual(enPriorityKeys, [...expectedPriorityKeys].sort());
+    assert.deepEqual(plPriorityKeys, [...expectedPriorityKeys].sort());
+
+    for (const key of expectedPriorityKeys) {
+      assert.equal(typeof enJson.profile[key], 'string');
+      assert.ok((enJson.profile[key] as string).trim().length > 0);
+      assert.equal(typeof plJson.profile[key], 'string');
+      assert.ok((plJson.profile[key] as string).trim().length > 0);
     }
   });
 });

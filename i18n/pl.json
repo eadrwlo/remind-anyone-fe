@@ -132,7 +132,17 @@
     "exactAlarmAction": "Otwórz ustawienia alarmów",
     "exactAlarmNotNow": "Nie teraz",
     "exactAlarmEnabled": "Włączone",
-    "exactAlarmDisabled": "Wyłączone"
+    "exactAlarmDisabled": "Wyłączone",
+    "priorityGuideTitle": "Poziomy priorytetu",
+    "priorityGuideSubtitle": "Jak często dany priorytet powiadamia Ciebie i Twoich znajomych",
+    "priorityLowTitle": "Łagodny",
+    "priorityLowDesc": "1 powiadomienie przed terminem (standardowy alert)",
+    "priorityMediumTitle": "Zbalansowany",
+    "priorityMediumDesc": "Regularne przypomnienia + po terminie (wysoki priorytet)",
+    "priorityHighTitle": "Pilny",
+    "priorityHighDesc": "Częste alerty + mocne wibracje i pilny baner",
+    "prioritySlotDue": "Termin",
+    "prioritySlotOverdue5m": "+5 min"
   },
   "createReminder": {
     "title": "Nowe Przypomnienie",

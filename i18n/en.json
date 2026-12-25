@@ -132,7 +132,17 @@
     "exactAlarmAction": "Open Alarm Settings",
     "exactAlarmNotNow": "Not now",
     "exactAlarmEnabled": "Enabled",
-    "exactAlarmDisabled": "Disabled"
+    "exactAlarmDisabled": "Disabled",
+    "priorityGuideTitle": "Priority levels",
+    "priorityGuideSubtitle": "How often each priority notifies you and your friends",
+    "priorityLowTitle": "Gentle",
+    "priorityLowDesc": "1 notification before due time (standard alert)",
+    "priorityMediumTitle": "Balanced",
+    "priorityMediumDesc": "Regular check-ins + overdue follow-up (high priority)",
+    "priorityHighTitle": "Urgent",
+    "priorityHighDesc": "Frequent alerts + strong vibration & urgent heads-up",
+    "prioritySlotDue": "Due",
+    "prioritySlotOverdue5m": "+5m"
   },
   "createReminder": {
     "title": "New Reminder",
