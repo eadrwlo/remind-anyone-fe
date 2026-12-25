@@ -54,7 +54,24 @@
     "from": "From:",
     "to": "To:",
     "archive": "Archive",
-    "unknownUser": "Unknown user"
+    "unknownUser": "Unknown user",
+    "todoSection": "To-Do",
+    "doneSection": "Done",
+    "markAsDone": "Mark as done",
+    "doneBadge": "Done",
+    "allCaughtUp": "All caught up!",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "overdue": "Overdue",
+    "agoMinutes": "{{count}}m ago",
+    "agoHours": "{{count}}h ago",
+    "agoDays": "{{count}}d ago",
+    "remindAgain": "Remind again",
+    "reminding": "Sending...",
+    "remindedJustNow": "Reminded just now",
+    "remindedAgoMinutes": "Reminded {{count}}m ago",
+    "remindCooldownError": "Already reminded recently. Try again in a few minutes.",
+    "remindFailedError": "Failed to send reminder. Please try again."
   },
   "friends": {
     "title": "My Friends",
@@ -144,6 +161,8 @@
     "newReminderTitle": "New Reminder from {{username}}",
     "newReminderTitleFallback": "New Reminder",
     "overdueTitle": "You didn't do: {{title}}",
-    "overdueBody": "This reminder was due 5 minutes ago."
+    "overdueBody": "This reminder was due 5 minutes ago.",
+    "nudgeTitle": "Reminder nudge from {{username}}",
+    "nudgeTitleFallback": "Reminder nudge"
   }
 }

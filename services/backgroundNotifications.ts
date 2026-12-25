@@ -58,9 +58,16 @@ if (Platform.OS === 'android') {
               if (status === 'granted') {
                 await ensureReminderNotificationChannelsAsync();
 
+                const isNudge = parsed.announceKind === 'nudge';
                 const title = parsed.creatorUsername
-                  ? i18n.t('notifications.newReminderTitle', { username: parsed.creatorUsername })
-                  : i18n.t('notifications.newReminderTitleFallback');
+                  ? i18n.t(isNudge ? 'notifications.nudgeTitle' : 'notifications.newReminderTitle', {
+                      username: parsed.creatorUsername,
+                    })
+                  : i18n.t(
+                      isNudge
+                        ? 'notifications.nudgeTitleFallback'
+                        : 'notifications.newReminderTitleFallback',
+                    );
                 const isHigh = parsed.reminder.severity === 'High';
 
                 await Notifications.scheduleNotificationAsync({

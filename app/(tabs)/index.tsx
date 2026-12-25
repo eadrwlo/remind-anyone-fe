@@ -1,7 +1,8 @@
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, Platform, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StyleToggle, ThemeToggle } from '@/components/theme-toggle';
@@ -19,6 +20,11 @@ import {
 } from '@/services/notifications';
 import { getUserDisplayName } from '@/utils/profilePicture';
 import { onRemindersRefresh } from '@/utils/reminderEvents';
+import {
+  formatReminderDueDate,
+  getReRemindState,
+  partitionRemindersByStatus,
+} from '@/utils/reminderFormatting';
 
 interface ReminderUserSummary {
   id: number;
@@ -36,6 +42,7 @@ interface Reminder {
   status: 'Created' | 'Completed';
   creator_id: number;
   recipient_id: number;
+  last_reminded_at?: string | null;
   creator?: ReminderUserSummary | null;
   recipient?: ReminderUserSummary | null;
 }
@@ -57,11 +64,14 @@ export default function RemindersScreen() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
+  const [doneExpanded, setDoneExpanded] = useState(false);
+  const [remindingIds, setRemindingIds] = useState<Record<number, boolean>>({});
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const { user } = useAuth();
   const userId = user?.id;
   const router = useRouter();
   const { colors, radius, fonts } = useAppTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
   const fetchReminders = useCallback(async (options?: { silent?: boolean }) => {
@@ -72,6 +82,7 @@ export default function RemindersScreen() {
       }
       const response = await api.get('/reminders/');
       setReminders(response.data);
+      setNowMs(Date.now());
       if (userId != null) {
         void syncReminderNotificationsFromListAsync(response.data, userId);
       }
@@ -84,8 +95,16 @@ export default function RemindersScreen() {
     }
   }, [userId]);
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 60_000);
+    return () => clearInterval(interval);
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
+      setNowMs(Date.now());
       void fetchReminders();
       const unsubscribe = onRemindersRefresh(() => {
         void fetchReminders({ silent: true });
@@ -99,11 +118,14 @@ export default function RemindersScreen() {
     return r.creator_id === user?.id;
   });
 
+  const { active: activeReminders, completed: completedReminders } =
+    partitionRemindersByStatus(filteredReminders);
+
   const markCompleted = async (id: number) => {
     try {
       await api.put(`/reminders/${id}`, { status: 'Completed' });
       await cancelReminderNotificationAsync(id);
-      fetchReminders();
+      void fetchReminders();
     } catch (e) {
       console.error(e);
     }
@@ -113,86 +135,148 @@ export default function RemindersScreen() {
     try {
       await api.delete(`/reminders/${id}`);
       await cancelReminderNotificationAsync(id);
-      fetchReminders();
+      void fetchReminders();
     } catch (e) {
       console.error(e);
     }
   };
 
-  const renderItem = ({ item }: { item: Reminder }) => {
+  const remindAgain = async (item: Reminder) => {
+    if (remindingIds[item.id]) return;
+
+    if (Platform.OS !== 'web') {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    setRemindingIds((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      const res = await api.post<Reminder>(`/reminders/${item.id}/remind`);
+      setReminders((prev) => prev.map((r) => (r.id === item.id ? res.data : r)));
+      setNowMs(Date.now());
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 409) {
+        void fetchReminders({ silent: true });
+      } else if (status === 429) {
+        void fetchReminders({ silent: true });
+        Alert.alert(t('createReminder.alertError'), t('reminders.remindCooldownError'));
+      } else {
+        Alert.alert(t('createReminder.alertError'), t('reminders.remindFailedError'));
+      }
+    } finally {
+      setRemindingIds((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+    }
+  };
+
+  const renderCard = (item: Reminder, isCompleted: boolean) => {
     const severityColors = getSeverityBadgeStyle(item.severity, colors);
     const severityLabel = t(`createReminder.severity${item.severity}`);
     const counterparty = activeTab === 'received' ? item.creator : item.recipient;
     const prefixLabel = activeTab === 'received' ? t('reminders.from') : t('reminders.to');
     const displayName = getUserDisplayName(counterparty, t('reminders.unknownUser'));
+    const dueInfo = formatReminderDueDate(item.due_date, nowMs, t, i18n.language);
+    const reRemind =
+      activeTab === 'sent' && !isCompleted
+        ? getReRemindState(item.last_reminded_at, nowMs)
+        : null;
+    const isReminding = !!remindingIds[item.id];
 
     return (
       <View
+        key={item.id}
         testID={`reminder-card-${item.id}`}
         style={[
           styles.card,
           {
-            backgroundColor: colors.panel,
+            backgroundColor: isCompleted ? colors.surface : colors.panel,
             borderRadius: radius.panel,
             borderWidth: 1,
             borderColor: colors.border,
           },
         ]}
       >
-        <View style={styles.cardTopRow}>
-          <View
-            style={[
-              styles.severityTag,
-              { backgroundColor: severityColors.bg, borderRadius: radius.tag },
-            ]}
-          >
-            <ThemedText
+        <View style={styles.cardHeaderRow}>
+          <View style={styles.counterpartyRow}>
+            <UserAvatar
+              uri={counterparty?.picture}
+              name={counterparty?.full_name}
+              username={counterparty?.username}
+              size={28}
+              borderWidth={1}
+              borderColor={colors.border}
+            />
+            <View style={styles.counterpartyTextWrap}>
+              <ThemedText
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[styles.counterpartyText, { color: colors.textMuted }]}
+              >
+                {prefixLabel}{' '}
+                <ThemedText
+                  style={[
+                    styles.counterpartyName,
+                    { color: isCompleted ? colors.textMuted : colors.text, fontFamily: fonts.bodyBold },
+                  ]}
+                >
+                  {displayName}
+                </ThemedText>
+              </ThemedText>
+            </View>
+          </View>
+
+          {isCompleted ? (
+            <View
               style={[
-                styles.severityTagText,
-                { color: severityColors.text, fontFamily: fonts.body },
+                styles.doneStatusPill,
+                {
+                  backgroundColor: colors.isDark ? 'rgba(74, 222, 128, 0.16)' : '#DCFCE7',
+                  borderRadius: radius.pill,
+                },
               ]}
             >
-              {severityLabel}
-            </ThemedText>
-          </View>
-          {item.status === 'Completed' && (
-            <IconSymbol
-              name="checkmark.circle.fill"
-              size={22}
-              color={colors.success}
-            />
+              <ThemedText
+                style={[
+                  styles.doneStatusPillText,
+                  { color: colors.success, fontFamily: fonts.bodyBold },
+                ]}
+              >
+                {t('reminders.doneBadge')}
+              </ThemedText>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.severityTag,
+                { backgroundColor: severityColors.bg, borderRadius: radius.tag },
+              ]}
+            >
+              <ThemedText
+                style={[
+                  styles.severityTagText,
+                  { color: severityColors.text, fontFamily: fonts.body },
+                ]}
+              >
+                {severityLabel}
+              </ThemedText>
+            </View>
           )}
         </View>
 
-        <View style={styles.counterpartyRow}>
-          <UserAvatar
-            uri={counterparty?.picture}
-            name={counterparty?.full_name}
-            username={counterparty?.username}
-            size={30}
-            borderWidth={1}
-            borderColor={colors.border}
-          />
-          <View style={styles.counterpartyTextWrap}>
-            <ThemedText
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              style={[styles.counterpartyText, { color: colors.textMuted }]}
-            >
-              {prefixLabel}{' '}
-              <ThemedText
-                style={[
-                  styles.counterpartyName,
-                  { color: colors.text, fontFamily: fonts.bodyBold },
-                ]}
-              >
-                {displayName}
-              </ThemedText>
-            </ThemedText>
-          </View>
-        </View>
-
-        <ThemedText type="subtitle" style={styles.title}>
+        <ThemedText
+          type="subtitle"
+          style={[
+            styles.title,
+            { fontFamily: fonts.bodyBold },
+            isCompleted && {
+              textDecorationLine: 'line-through',
+              color: colors.textMuted,
+            },
+          ]}
+        >
           {item.title}
         </ThemedText>
 
@@ -202,70 +286,170 @@ export default function RemindersScreen() {
           </ThemedText>
         ) : null}
 
-        <ThemedText style={[styles.date, { color: colors.textMuted }]}>
-          {t('reminders.due')}
-          {new Date(item.due_date).toLocaleString()}
-        </ThemedText>
+        {!isCompleted && (
+          <View style={styles.dueRow}>
+            <IconSymbol
+              name="clock"
+              size={14}
+              color={dueInfo.isOverdue ? colors.danger : colors.textMuted}
+            />
+            <ThemedText
+              style={[
+                styles.date,
+                {
+                  color: dueInfo.isOverdue ? colors.danger : colors.textMuted,
+                  fontFamily: dueInfo.isOverdue ? fonts.bodyBold : fonts.body,
+                },
+              ]}
+            >
+              {dueInfo.label}
+            </ThemedText>
+          </View>
+        )}
 
         <View style={styles.actionsRow}>
-          <View style={[styles.statusCircle, { backgroundColor: colors.surface }]}>
-            <IconSymbol name="bell.fill" size={18} color={colors.accent} />
-          </View>
-
-          <View style={styles.actionButtons}>
-            {activeTab === 'received' && item.status !== 'Completed' && (
-              <TouchableOpacity
-                testID={`reminder-complete-${item.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Mark reminder ${item.id} completed`}
-                onPress={() => markCompleted(item.id)}
-                style={styles.actionBtn}
-              >
-                <IconSymbol name="checkmark.circle" size={26} color={colors.success} />
-              </TouchableOpacity>
-            )}
-
-            {activeTab === 'received' && item.status === 'Completed' && (
-              <TouchableOpacity
-                testID={`reminder-archive-btn-${item.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={t('reminders.archive')}
-                onPress={() => deleteReminder(item.id)}
-                activeOpacity={0.85}
+          {activeTab === 'received' && !isCompleted && (
+            <TouchableOpacity
+              testID={`reminder-complete-${item.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Mark reminder ${item.id} completed`}
+              onPress={() => void markCompleted(item.id)}
+              activeOpacity={0.85}
+              style={[
+                styles.markDonePill,
+                {
+                  backgroundColor: colors.isDark ? 'rgba(74, 222, 128, 0.14)' : '#ECFDF3',
+                  borderWidth: 1,
+                  borderColor: colors.success,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <IconSymbol name="checkmark.circle" size={18} color={colors.success} />
+              <ThemedText
                 style={[
-                  styles.archiveBtn,
-                  {
-                    backgroundColor: colors.surface,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    borderRadius: radius.pill,
-                  },
+                  styles.markDoneText,
+                  { color: colors.success, fontFamily: fonts.bodyBold },
                 ]}
               >
-                <IconSymbol name="archivebox" size={16} color={colors.textMuted} />
-                <ThemedText
+                {t('reminders.markAsDone')}
+              </ThemedText>
+            </TouchableOpacity>
+          )}
+
+          {activeTab === 'sent' && !isCompleted && reRemind && (
+            <>
+              {reRemind.inCooldown ? (
+                <View
+                  testID={`reminder-reremind-cooldown-${item.id}`}
                   style={[
-                    styles.archiveBtnText,
-                    { color: colors.textMuted, fontFamily: fonts.body },
+                    styles.reRemindCooldownPill,
+                    {
+                      backgroundColor: colors.surface,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      borderRadius: radius.pill,
+                    },
                   ]}
                 >
-                  {t('reminders.archive')}
-                </ThemedText>
-              </TouchableOpacity>
-            )}
+                  <IconSymbol name="checkmark.circle.fill" size={16} color={colors.textMuted} />
+                  <ThemedText
+                    style={[
+                      styles.reRemindCooldownText,
+                      { color: colors.textMuted, fontFamily: fonts.body },
+                    ]}
+                  >
+                    {reRemind.elapsedMinutes < 1
+                      ? t('reminders.remindedJustNow')
+                      : t('reminders.remindedAgoMinutes', { count: reRemind.elapsedMinutes })}
+                  </ThemedText>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  testID={`reminder-reremind-${item.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reminders.remindAgain')}
+                  disabled={isReminding}
+                  onPress={() => void remindAgain(item)}
+                  activeOpacity={0.85}
+                  style={[
+                    styles.reRemindPill,
+                    {
+                      backgroundColor: colors.accentSolid,
+                      borderRadius: radius.pill,
+                      opacity: isReminding ? 0.7 : 1,
+                    },
+                  ]}
+                >
+                  <IconSymbol
+                    name="bell.and.waves.left.and.right"
+                    size={16}
+                    color={colors.paper}
+                  />
+                  <ThemedText
+                    style={[
+                      styles.reRemindText,
+                      { color: colors.paper, fontFamily: fonts.bodyBold },
+                    ]}
+                  >
+                    {isReminding ? t('reminders.reminding') : t('reminders.remindAgain')}
+                  </ThemedText>
+                </TouchableOpacity>
+              )}
 
-            {activeTab === 'sent' && (
               <TouchableOpacity
                 testID={`reminder-delete-${item.id}`}
                 accessibilityRole="button"
                 accessibilityLabel={`Delete reminder ${item.id}`}
-                onPress={() => deleteReminder(item.id)}
-                style={styles.actionBtn}
+                onPress={() => void deleteReminder(item.id)}
+                style={styles.trashBtn}
               >
-                <IconSymbol name="trash" size={26} color={colors.danger} />
+                <IconSymbol name="trash" size={20} color={colors.textMuted} />
               </TouchableOpacity>
-            )}
-          </View>
+            </>
+          )}
+
+          {isCompleted && activeTab === 'received' && (
+            <TouchableOpacity
+              testID={`reminder-archive-btn-${item.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t('reminders.archive')}
+              onPress={() => void deleteReminder(item.id)}
+              activeOpacity={0.85}
+              style={[
+                styles.archiveBtn,
+                styles.rightAlignedAction,
+                {
+                  backgroundColor: colors.panel,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <IconSymbol name="archivebox" size={16} color={colors.textMuted} />
+              <ThemedText
+                style={[
+                  styles.archiveBtnText,
+                  { color: colors.textMuted, fontFamily: fonts.body },
+                ]}
+              >
+                {t('reminders.archive')}
+              </ThemedText>
+            </TouchableOpacity>
+          )}
+
+          {isCompleted && activeTab === 'sent' && (
+            <TouchableOpacity
+              testID={`reminder-delete-${item.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete reminder ${item.id}`}
+              onPress={() => void deleteReminder(item.id)}
+              style={[styles.trashBtn, styles.rightAlignedAction]}
+            >
+              <IconSymbol name="trash" size={20} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -297,7 +481,10 @@ export default function RemindersScreen() {
                   backgroundColor: activeTab === 'received' ? colors.primaryBtnBg : colors.panel,
                 },
               ]}
-              onPress={() => setActiveTab('received')}
+              onPress={() => {
+                setActiveTab('received');
+                setDoneExpanded(false);
+              }}
               activeOpacity={0.85}
             >
               <ThemedText
@@ -323,7 +510,10 @@ export default function RemindersScreen() {
                   backgroundColor: activeTab === 'sent' ? colors.primaryBtnBg : colors.panel,
                 },
               ]}
-              onPress={() => setActiveTab('sent')}
+              onPress={() => {
+                setActiveTab('sent');
+                setDoneExpanded(false);
+              }}
               activeOpacity={0.85}
             >
               <ThemedText
@@ -343,13 +533,25 @@ export default function RemindersScreen() {
 
         <FlatList
           testID="reminders-list"
-          data={filteredReminders}
-          renderItem={renderItem}
+          data={activeReminders}
+          renderItem={({ item }) => renderCard(item, false)}
           keyExtractor={(item) => item.id.toString()}
           refreshControl={
             <RefreshControl refreshing={loading} onRefresh={() => void fetchReminders()} />
           }
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            activeReminders.length > 0 ? (
+              <ThemedText
+                style={[
+                  styles.sectionHeaderText,
+                  { color: colors.textMuted, fontFamily: fonts.bodyBold },
+                ]}
+              >
+                {`${t('reminders.todoSection').toUpperCase()} (${activeReminders.length})`}
+              </ThemedText>
+            ) : null
+          }
           ListEmptyComponent={
             <View
               style={[
@@ -363,11 +565,54 @@ export default function RemindersScreen() {
               ]}
             >
               <ThemedText style={[styles.empty, { color: colors.textMuted }]}>
-                {t('reminders.empty')}
+                {completedReminders.length > 0
+                  ? t('reminders.allCaughtUp')
+                  : t('reminders.empty')}
               </ThemedText>
             </View>
           }
-          extraData={activeTab}
+          ListFooterComponent={
+            completedReminders.length > 0 ? (
+              <View style={styles.doneAccordionWrap}>
+                <TouchableOpacity
+                  testID="reminders-done-toggle"
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: doneExpanded }}
+                  onPress={() => setDoneExpanded((prev) => !prev)}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.doneToggleHeader,
+                    {
+                      backgroundColor: colors.panel,
+                      borderColor: colors.border,
+                      borderRadius: radius.panel,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    style={[
+                      styles.doneToggleText,
+                      { color: colors.textMuted, fontFamily: fonts.bodyBold },
+                    ]}
+                  >
+                    {`${t('reminders.doneSection')} (${completedReminders.length})`}
+                  </ThemedText>
+                  <IconSymbol
+                    name={doneExpanded ? 'chevron.up' : 'chevron.down'}
+                    size={18}
+                    color={colors.textMuted}
+                  />
+                </TouchableOpacity>
+
+                {doneExpanded && (
+                  <View testID="reminders-done-section" style={styles.doneList}>
+                    {completedReminders.map((item) => renderCard(item, true))}
+                  </View>
+                )}
+              </View>
+            ) : null
+          }
+          extraData={{ activeTab, doneExpanded, remindingIds, nowMs }}
         />
 
         <TouchableOpacity
@@ -437,23 +682,31 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 20,
-    paddingBottom: 96,
+    paddingBottom: 112,
+  },
+  sectionHeaderText: {
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.7,
+    marginBottom: 10,
   },
   card: {
-    padding: 22,
+    padding: 20,
     marginBottom: 14,
   },
-  cardTopRow: {
+  cardHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
     marginBottom: 12,
   },
   counterpartyRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 10,
   },
   counterpartyTextWrap: {
     flex: 1,
@@ -479,9 +732,19 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
+  doneStatusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  doneStatusPillText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+  },
   title: {
-    fontSize: 20,
-    lineHeight: 25,
+    fontSize: 18,
+    lineHeight: 23,
     marginBottom: 6,
   },
   desc: {
@@ -489,30 +752,63 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
   },
+  dueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 16,
+  },
   date: {
     fontSize: 13,
     lineHeight: 18,
-    marginBottom: 16,
   },
   actionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: 4,
   },
-  statusCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  actionButtons: {
+  markDonePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  actionBtn: {
-    padding: 6,
-    marginLeft: 8,
+  markDoneText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  reRemindPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  reRemindText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  reRemindCooldownPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  reRemindCooldownText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
+  },
+  trashBtn: {
+    padding: 8,
+  },
+  rightAlignedAction: {
+    marginLeft: 'auto',
   },
   archiveBtn: {
     flexDirection: 'row',
@@ -520,12 +816,31 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    marginLeft: 8,
   },
   archiveBtnText: {
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
+  },
+  doneAccordionWrap: {
+    marginTop: 8,
+  },
+  doneToggleHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  doneToggleText: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  doneList: {
+    gap: 0,
   },
   fab: {
     position: 'absolute',

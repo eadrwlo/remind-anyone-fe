@@ -397,6 +397,8 @@ describe('EN and PL notifications i18n parity', () => {
       'newReminderTitleFallback',
       'overdueTitle',
       'overdueBody',
+      'nudgeTitle',
+      'nudgeTitleFallback',
     ];
 
     assert.ok(enJson.notifications);

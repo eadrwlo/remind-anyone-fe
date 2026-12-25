@@ -32,6 +32,7 @@ describe('parseBackgroundNotificationPayload', () => {
     assert.deepEqual(result, {
       kind: 'upsert',
       announce: true,
+      announceKind: 'created',
       creatorUsername: 'alice',
       reminder: {
         id: 123,
@@ -61,6 +62,7 @@ describe('parseBackgroundNotificationPayload', () => {
     assert.deepEqual(result, {
       kind: 'upsert',
       announce: true,
+      announceKind: 'created',
       reminder: {
         id: 45,
         title: 'Call dentist',
@@ -130,6 +132,73 @@ describe('parseBackgroundNotificationPayload', () => {
         severity: 'Low',
         status: 'Completed',
         creator_id: 7,
+        recipient_id: 42,
+      },
+    });
+  });
+
+  it('parses reminder_nudged payload with announce=true, announceKind=nudge, and creatorUsername', () => {
+    const viaDataString = parseBackgroundNotificationPayload({
+      notification: null,
+      data: {
+        dataString: JSON.stringify({
+          type: 'reminder_nudged',
+          reminderId: 321,
+          title: 'Take medication',
+          description: 'Please confirm',
+          due_date: '2026-12-20T18:00:00Z',
+          severity: 'High',
+          status: 'Created',
+          creator_id: 7,
+          recipient_id: 42,
+          creatorUsername: 'alice',
+        }),
+      },
+    });
+
+    assert.deepEqual(viaDataString, {
+      kind: 'upsert',
+      announce: true,
+      announceKind: 'nudge',
+      creatorUsername: 'alice',
+      reminder: {
+        id: 321,
+        title: 'Take medication',
+        description: 'Please confirm',
+        due_date: '2026-12-20T18:00:00Z',
+        severity: 'High',
+        status: 'Created',
+        creator_id: 7,
+        recipient_id: 42,
+      },
+    });
+
+    const viaDirectData = parseBackgroundNotificationPayload({
+      notification: null,
+      data: {
+        type: 'reminder_nudged',
+        reminderId: 654,
+        title: 'Call dentist',
+        due_date: '2026-12-25T09:00:00Z',
+        severity: 'Medium',
+        creator_id: 8,
+        recipient_id: 42,
+        creatorUsername: 'bob',
+      },
+    });
+
+    assert.deepEqual(viaDirectData, {
+      kind: 'upsert',
+      announce: true,
+      announceKind: 'nudge',
+      creatorUsername: 'bob',
+      reminder: {
+        id: 654,
+        title: 'Call dentist',
+        due_date: '2026-12-25T09:00:00Z',
+        severity: 'Medium',
+        status: 'Created',
+        creator_id: 8,
         recipient_id: 42,
       },
     });

@@ -1,0 +1,110 @@
+# Feature Spec: Reminder Card UX Redesign & Collapsible Done Accordion (Option A)
+
+## Metadata
+
+- **Feature ID:** `FEAT-016`
+- **Status:** `Implemented`
+- **Owner:** `remind-anyone-fe`
+- **Last Updated:** `2026-12-25`
+
+---
+
+## Goal & Non-Goals
+
+### Goal
+Redesign the reminder card and list layout in `app/(tabs)/index.tsx` (following **Option A — Action Pills & Collapsible Done Accordion**) to eliminate confusing duplicate checkmarks, remove the non-interactive decorative bell icon, make due dates human-readable, and cleanly separate active (`To-Do`) reminders from completed (`Done`) reminders on both Incoming and Outgoing tabs.
+
+### Non-Goals
+- Implementing the Outgoing "Remind again" backend call and button action (covered independently in `FEAT-017`, though the card footer layout reserves the left action slot cleanly for it).
+- Implementing alternative card layout presets (Options B & C are saved in `ai-sessions-important-notes/2026-12-25-reminder-card-ux-alternatives.md` for future consideration).
+- Changing backend API endpoints or reminder data models.
+
+---
+
+## User Flows
+
+1. **Viewing active reminders (Incoming or Outgoing):**
+   - User opens the Reminders tab and sees `Incoming` | `Outgoing` pill tabs.
+   - Active reminders (`status !== 'Completed'`) appear at the top under a `TO-DO (n)` section header.
+   - Each card displays:
+     - **Top row:** User avatar + `"From: Name"` (Incoming) or `"To: Name"` (Outgoing) on the left; Severity pill (`HIGH` / `MEDIUM` / `LOW`) on the right.
+     - **Body:** Bold title, optional description, and a clock icon + human-readable due date (e.g., `Today, 18:00`, `Tomorrow, 09:00`, or red `Overdue • 2h ago` when past due).
+     - **Footer action row (no decorative bell icon):**
+       - On **Incoming (active):** Soft-green outlined pill button `[✓ Mark as done]` on the left.
+       - On **Outgoing (active):** Subtle muted trash icon button on the right (left slot reserved for `FEAT-017` "Remind again" pill).
+2. **Completing an incoming reminder:**
+   - User taps `[✓ Mark as done]` on an active Incoming reminder.
+   - `PUT /reminders/:id` (`{ status: 'Completed' }`) runs, local notifications are cancelled, and the reminder moves out of `TO-DO` into the `Done (n)` collapsible accordion at the bottom.
+3. **Inspecting or archiving/deleting Done reminders:**
+   - Completed reminders (`status === 'Completed'`) are grouped under a collapsible **`Done (n)`** accordion header with a chevron toggle.
+   - When expanded, Done cards appear visually muted (`surface` background, subtle strikethrough on title, reduced emphasis) with a small green `Done` status pill (distinct from the `Mark as done` action button) and an `Archive` pill (Incoming) or muted trash icon (Outgoing).
+   - If there are 0 completed reminders on the active tab, the `Done` accordion header is hidden.
+   - If there are 0 active reminders AND 0 completed reminders, the empty-state card (`reminders.empty`) is displayed. If there are 0 active reminders but >=1 completed reminders, show a compact "All caught up!" / empty active hint above the `Done (n)` accordion.
+
+---
+
+## Acceptance Criteria
+
+- **Given** an active Incoming reminder (`status === 'Created'`)
+  **When** rendered on Android, iOS, or Web
+  **Then** it shows an outlined `[✓ Mark as done]` action pill (not a bare filled green circle), and does NOT render the old non-interactive bell circle (`statusCircle`).
+
+- **Given** a completed reminder (`status === 'Completed'`) on either Incoming or Outgoing
+  **When** rendered in the list
+  **Then** it is placed inside the collapsible `Done (n)` section below active reminders, styled with muted emphasis, strikethrough title, and a small green `Done` pill badge that is visually distinct from the `Mark as done` button.
+
+- **Given** the `Done (n)` accordion header is tapped
+  **When** toggled
+  **Then** completed reminders collapse or expand smoothly, updating the chevron direction and accessible state (`accessibilityState={{ expanded }}`).
+
+- **Given** an active reminder whose `due_date` is in the past
+  **When** rendered
+  **Then** the due-date row displays an overdue indicator (e.g., `Overdue • 2h ago` / `Zaległe • 2 godz. temu`) styled in `colors.danger`.
+
+- **Given** an active reminder whose `due_date` is today, tomorrow, or a future date
+  **When** rendered
+  **Then** it displays a concise human-friendly timestamp without seconds (e.g., `Today, 18:00`, `Tomorrow, 09:00`, or localized short date + `HH:mm`).
+
+- **Given** the user taps `[✓ Mark as done]` on Incoming, `Archive` on a completed Incoming reminder, or Trash on an Outgoing reminder
+  **When** the API call succeeds
+  **Then** existing `testID` contracts (`reminder-card-${id}`, `reminder-complete-${id}`, `reminder-archive-btn-${id}`, `reminder-delete-${id}`) continue to work and the list refreshes accurately.
+
+---
+
+## API & Data Contract
+
+- **Endpoints:** Unchanged (`GET /reminders/`, `PUT /reminders/:id`, `DELETE /reminders/:id`).
+- **Local State:** Component state for `doneExpanded` (boolean, default `false` or collapsed when active items exist, or `true` when only done items exist).
+
+---
+
+## UI, Platform (Web vs Android) & i18n Impact
+
+- **UI / Styling:**
+  - Complies with `STYLE-RULES.md`: preserves `#1E6DAC` cobalt accent, works in both `light` and `dark` themes and both `Cinema` (`sana`) and `Frontier` (`sofi`) styles.
+  - Ensure bottom list padding (`paddingBottom: 108`) prevents the floating `+` FAB from overlapping the last Done card's delete/archive button.
+  - Add clean icon mappings in `components/ui/icon-symbol.tsx`: `clock` (`schedule`), `chevron.down` (`expand-more`), `chevron.up` (`expand-less`), and distinguish outlined vs filled check icons (`checkmark.circle` -> `check-circle-outline`, `checkmark.circle.fill` -> `check-circle`).
+- **Web vs Android:** Uses standard React Native `SectionList` or `FlatList` + footer/section layout compatible with both static Web export and Android.
+- **Localization (`i18n`):** Add matching keys in both `i18n/en.json` and `i18n/pl.json`:
+  - `reminders.todoSection` (`"To-Do"` / `"Do zrobienia"`)
+  - `reminders.doneSection` (`"Done"` / `"Zrobione"`)
+  - `reminders.markAsDone` (`"Mark as done"` / `"Oznacz jako zrobione"`)
+  - `reminders.doneBadge` (`"Done"` / `"Zrobione"`)
+  - `reminders.allCaughtUp` (`"All caught up!"` / `"Wszystko zrobione!"`)
+  - `reminders.today` (`"Today"` / `"Dzisiaj"`)
+  - `reminders.tomorrow` (`"Tomorrow"` / `"Jutro"`)
+  - `reminders.overdue` (`"Overdue"` / `"Zaległe"`)
+  - `reminders.agoMinutes` / `reminders.agoHours` / `reminders.agoDays` (concise relative overdue units)
+- **Privacy / GDPR:** No new permissions or data collection.
+
+---
+
+## Verification Checklist
+
+- [ ] Feature behavior satisfies all `Given / When / Then` acceptance criteria.
+- [ ] Unit tests cover relative due-date / overdue formatting helper in `utils/__tests__/`.
+- [ ] `i18n/en.json` and `i18n/pl.json` have matching keys for all new/changed copy.
+- [ ] Light and dark themes (and Cinema/Frontier styles) verified on Web and Android.
+- [ ] Existing E2E / `testID` selectors preserved.
+- [ ] `npx tsc --noEmit` passes with zero errors.
+- [ ] No secrets or untracked credentials introduced.

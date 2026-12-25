@@ -54,7 +54,24 @@
     "from": "Od:",
     "to": "Do:",
     "archive": "Archiwizuj",
-    "unknownUser": "Nieznany użytkownik"
+    "unknownUser": "Nieznany użytkownik",
+    "todoSection": "Do zrobienia",
+    "doneSection": "Zrobione",
+    "markAsDone": "Oznacz jako zrobione",
+    "doneBadge": "Zrobione",
+    "allCaughtUp": "Wszystko zrobione!",
+    "today": "Dzisiaj",
+    "tomorrow": "Jutro",
+    "overdue": "Zaległe",
+    "agoMinutes": "{{count}} min temu",
+    "agoHours": "{{count}} godz. temu",
+    "agoDays": "{{count}} dn. temu",
+    "remindAgain": "Przypomnij",
+    "reminding": "Wysyłanie...",
+    "remindedJustNow": "Przypomniano przed chwilą",
+    "remindedAgoMinutes": "Przypomniano {{count}} min temu",
+    "remindCooldownError": "Niedawno wysłano przypomnienie. Spróbuj ponownie za kilka minut.",
+    "remindFailedError": "Nie udało się wysłać przypomnienia. Spróbuj ponownie."
   },
   "friends": {
     "title": "Moi Znajomi",
@@ -144,6 +161,8 @@
     "newReminderTitle": "Nowe przypomnienie od {{username}}",
     "newReminderTitleFallback": "Nowe przypomnienie",
     "overdueTitle": "Nie wykonano: {{title}}",
-    "overdueBody": "Termin tego przypomnienia minął 5 minut temu."
+    "overdueBody": "Termin tego przypomnienia minął 5 minut temu.",
+    "nudgeTitle": "Przypomnienie od {{username}}",
+    "nudgeTitleFallback": "Przypomnienie"
   }
 }

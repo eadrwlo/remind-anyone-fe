@@ -10,6 +10,7 @@ export interface E2eReminder {
   status: 'Created' | 'Completed';
   creator_id: number;
   recipient_id: number;
+  last_reminded_at?: string | null;
 }
 
 export interface CreateReminderInput {

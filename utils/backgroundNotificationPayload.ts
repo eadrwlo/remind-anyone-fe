@@ -10,6 +10,7 @@ export type ParsedBackgroundNotification =
   | {
       kind: 'upsert';
       announce: boolean;
+      announceKind?: 'created' | 'nudge';
       reminder: SchedulableReminder;
       creatorUsername?: string;
     }
@@ -124,11 +125,18 @@ export function parseBackgroundNotificationPayload(payload: unknown): ParsedBack
       recipient_id: recipientId,
     };
 
-    const announce = type === 'reminder_created' || type === undefined;
+    const announceKind: 'created' | 'nudge' | undefined =
+      type === 'reminder_nudged'
+        ? 'nudge'
+        : type === 'reminder_created' || type === undefined
+          ? 'created'
+          : undefined;
+    const announce = announceKind !== undefined;
 
     return {
       kind: 'upsert',
       announce,
+      ...(announceKind ? { announceKind } : {}),
       reminder,
       ...(creatorUsername ? { creatorUsername } : {}),
     };
