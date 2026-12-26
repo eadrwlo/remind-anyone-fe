@@ -205,6 +205,14 @@
     "legalTitle": "Informacje i wsparcie",
     "contact": "Kontakt"
   },
+  "googlePlay": {
+    "badge": "Google Play",
+    "title": "Pobierz Remind Anyone na Androida",
+    "subtitle": "Zeskanuj kod QR telefonem lub otwórz stronę w Google Play.",
+    "cta": "Pobierz z Google Play",
+    "scanHint": "Zeskanuj, aby pobrać",
+    "qrAlt": "Kod QR do pobrania Remind Anyone z Google Play"
+  },
   "notifications": {
     "channelName": "Alerty przypomnień",
     "channelNameMedium": "Przypomnienia średniego priorytetu",

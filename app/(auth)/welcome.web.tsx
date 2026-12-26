@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '@/components/app-button';
 import { ExternalLink } from '@/components/external-link';
+import { GOOGLE_PLAY_URL, GooglePlayCard } from '@/components/google-play-card';
 import {
   PlayCardEmblem,
   PlayWorldClouds,
@@ -529,6 +530,21 @@ export default function WelcomeScreen() {
           </View>
         </View>
 
+        {/* ─── Chapter 2.5: Google Play QR & Download (Web only) ──────── */}
+        {Platform.OS === 'web' && (
+          <View
+            style={[
+              styles.googlePlaySection,
+              {
+                paddingHorizontal: sideInset,
+                paddingBottom: isDesktop ? 56 : 32,
+              },
+            ]}
+          >
+            <GooglePlayCard />
+          </View>
+        )}
+
         {/* ─── Chapter 3: Footer ──────────────────────────────────────── */}
         {Platform.OS === 'web' && (
           <View
@@ -612,36 +628,19 @@ export default function WelcomeScreen() {
                     </Text>
                   </ExternalLink>
 
-                  <View style={styles.footerComingSoonWrap}>
+                  <ExternalLink
+                    href={GOOGLE_PLAY_URL}
+                    style={styles.footerLinkItem}
+                  >
                     <Text
                       style={[
                         styles.footerLinkText,
-                        styles.footerMutedDisabled,
                         { color: colors.textMuted, fontFamily: fonts.body },
                       ]}
                     >
                       {t('footer.androidApp')}
                     </Text>
-                    <View
-                      style={[
-                        styles.comingSoonBadge,
-                        {
-                          backgroundColor: colors.canvas,
-                          borderColor: colors.border,
-                          borderRadius: radius.pill,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.comingSoonBadgeText,
-                          { color: colors.accent, fontFamily: fonts.bodyBold },
-                        ]}
-                      >
-                        {t('footer.comingSoon')}
-                      </Text>
-                    </View>
-                  </View>
+                  </ExternalLink>
                 </View>
 
                 {/* Legal & Support Section */}
@@ -898,6 +897,10 @@ const styles = StyleSheet.create({
   stepDot: {
     height: 8,
     borderRadius: 4,
+  },
+  googlePlaySection: {
+    width: '100%',
+    alignItems: 'center',
   },
   footer: {
     width: '100%',

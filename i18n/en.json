@@ -205,6 +205,14 @@
     "legalTitle": "Legal & Support",
     "contact": "Contact"
   },
+  "googlePlay": {
+    "badge": "Google Play",
+    "title": "Get Remind Anyone on Android",
+    "subtitle": "Scan the QR code with your phone or open the Google Play Store directly.",
+    "cta": "Get it on Google Play",
+    "scanHint": "Scan to download",
+    "qrAlt": "QR code for Remind Anyone on Google Play"
+  },
   "notifications": {
     "channelName": "Reminder Alerts",
     "channelNameMedium": "Medium Priority Reminders",
