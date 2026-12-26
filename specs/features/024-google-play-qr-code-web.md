@@ -37,8 +37,8 @@ Provide a scannable Google Play QR code and direct store link for the production
 ## Acceptance Criteria
 
 - **Given** the static QR asset `assets/images/google-play-qr.png`
-  **When** decoded by a standard QR reader
-  **Then** it resolves cleanly (error correction level `H`, 4-module quiet zone, `512x512` px) to `https://play.google.com/store/apps/details?id=com.wlodek14a.remindanyonefe`.
+  **When** decoded by a standard QR reader (both at full `512x512` px resolution and downsampled to the `118x118` px web card display size)
+  **Then** it includes a centered 4-color Google Play triangle icon (`#4285F4`, `#34A853`, `#EA4335`, `#FBBC04`) inside a white rounded-square badge with a clean white halo, and resolves cleanly (error correction level `H`, 4-module quiet zone, `512x512` px) to `https://play.google.com/store/apps/details?id=com.wlodek14a.remindanyonefe`.
 
 - **Given** a user visits the Web landing page (`app/(auth)/welcome.web.tsx`) on `Platform.OS === 'web'`
   **When** the page renders in Light or Dark mode and in Cinema (`sana`) or Frontier (`sofi`) style
@@ -78,7 +78,7 @@ Provide a scannable Google Play QR code and direct store link for the production
 
 ## Verification Checklist
 
-- [x] `assets/images/google-play-qr.png` generated with high error correction (`H`) and verified to decode to `https://play.google.com/store/apps/details?id=com.wlodek14a.remindanyonefe`.
+- [x] `assets/images/google-play-qr.png` generated with high error correction (`H`), 4-module quiet zone, `512x512` px, and centered 4-color Google Play triangle icon inside a white rounded badge, verified to decode to `https://play.google.com/store/apps/details?id=com.wlodek14a.remindanyonefe` at both `512x512` px and `118x118` px.
 - [x] `i18n/en.json` and `i18n/pl.json` have matching `googlePlay.*` keys.
 - [x] Light and Dark modes and Cinema/Frontier styles supported with crisp `#FFFFFF` QR frame.
 - [x] `npx tsc --noEmit` passes with zero errors.
