@@ -102,19 +102,27 @@ Delegate Android build, deployment, automated E2E execution, and visual verifica
 
 ---
 
-## Phase 4 — Automatic Release to Google Play & Clean Git Push (`flash` subagent)
+## Phase 4 — Automatic Release to Google Play, Web & Backend + Clean Git Push (`flash` subagent)
 
 Immediately after Phase 2 and Phase 3 pass completely, automatically delegate release and git push to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`):
 
-1. **Publish to Google Play Internal Testing:**
+1. **Deploy Backend to Cloud Run (whenever `/home/user/repos/others/remind-anyone-be-fastapi` has changes):**
+   - Run `.venv/bin/pytest -q` in `/home/user/repos/others/remind-anyone-be-fastapi`; only deploy if all tests pass.
+   - Run `make deploy` in `/home/user/repos/others/remind-anyone-be-fastapi` so backend changes always ship alongside the Android release.
+2. **Publish Android to Google Play Internal Testing:**
    ```bash
    make publish-internal
    ```
    This bumps `version` + `versionCode` in `app.json` and `android/app/build.gradle`, builds the signed AAB (`bundleRelease`), and uploads it to the Google Play `internal` track via `eas submit`.
-2. **Clean up ephemeral tasks & stage ONLY intentional files:**
+3. **Deploy Web to Firebase Hosting (always with Android):**
+   ```bash
+   make deploy
+   ```
+   This runs `make build-web` and `npx firebase deploy --only hosting` so Web always stays in sync with Android.
+4. **Clean up ephemeral tasks & stage ONLY intentional files:**
    - `tasks/NNN-<slug>/` is ephemeral (gitignored per `specs/sdd-definition/README.md`); delete `tasks/NNN-<slug>/` after shipping rather than staging it in `git add`.
    - Inspect `git status` and explicitly stage only the feature, spec, plan, test, and version-bump release files.
    - **NEVER commit** `.env*`, `google-play-service-account.json`, `*firebase-adminsdk*.json`, `*.jks`, `tasks/`, or unrelated untracked directories/artifacts.
-3. **Verify clean diff and push:**
+5. **Verify clean diff and push:**
    - Inspect `git diff --cached` to confirm zero secrets, debug leftovers, or unintended changes.
    - Commit with a conventional commit message (e.g., `feat(scope): short summary`) and run `git push`.
