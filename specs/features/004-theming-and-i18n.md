@@ -42,13 +42,12 @@ Remind Anyone supports two independent visual axes—**Color Mode** (`light` / `
 
 ## 3. Switcher Controls & Screen Placement
 
-- `ThemeToggle` (pill button, supporting `compact` mode) is rendered on:
+- `ThemeToggle` (pill button, supporting `compact` mode) is rendered on unauthenticated screens:
   - `app/(auth)/welcome.tsx`
   - `app/(auth)/welcome.web.tsx`
   - `app/(auth)/login.tsx`
   - `app/(auth)/login.web.tsx`
-  - `app/(tabs)/index.tsx` (Reminders)
-- The Cinema / Frontier visual style switcher (`StyleSegmentedControl`) is rendered ONLY on `app/(tabs)/profile.tsx` (alongside `ThemeSegmentedControl`). No `StyleToggle` is rendered on welcome, login, or reminders screens.
+- Inside the authenticated tab navigator, both the Light/Dark theme switcher (`ThemeSegmentedControl`) and the Cinema / Frontier visual style switcher (`StyleSegmentedControl`) are rendered ONLY on `app/(tabs)/profile.tsx`. Neither `ThemeToggle` nor `StyleToggle` is rendered on the Reminders (`app/(tabs)/index.tsx`) or Friends (`app/(tabs)/friends.tsx`) tabs.
 
 ## 4. Persistence (`utils/storage.ts`)
 

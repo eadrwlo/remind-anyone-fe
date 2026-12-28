@@ -205,8 +205,14 @@ export default function CreateReminderScreen() {
     } catch (e: unknown) {
       const limitErr = extractReminderLimitError(e);
       if (limitErr) {
-        const limitTitle = t('createReminder.limitReachedTitle');
-        const limitBody = t('createReminder.limitReachedBody', { limit: limitErr.limit });
+        const isQuota = limitErr.code === 'REMINDER_QUOTA_REACHED';
+        const limitTitle = t(
+          isQuota ? 'createReminder.quotaReachedTitle' : 'createReminder.limitReachedTitle',
+        );
+        const limitBody = t(
+          isQuota ? 'createReminder.quotaReachedBody' : 'createReminder.limitReachedBody',
+          { limit: limitErr.limit },
+        );
         setLimitError(`${limitTitle}: ${limitBody}`);
         showAlertMessage(limitTitle, limitBody);
         return;

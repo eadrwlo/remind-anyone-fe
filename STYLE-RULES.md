@@ -22,7 +22,7 @@ If a new style is applied, restyle the deck's colors, radius, and typography to 
 
 ## Other standing rules
 
-- Light/dark switcher (`ThemeToggle`, `ThemeSegmentedControl`) must stay available on the welcome, login, reminders and profile screens; preference is persisted via `utils/storage.ts`.
+- Light/dark switcher (`ThemeToggle`, `ThemeSegmentedControl`) must stay available on the welcome, login, and profile screens (authenticated users switch theme in Profile rather than the reminders tab header); preference is persisted via `utils/storage.ts`.
 - The logo (`assets/images/logo.png`, `icon.png`) is shown large on the welcome and login screens; do not shrink it.
 - Brand color from the logo is cobalt blue `#1E6DAC`; keep it as a visible accent in any new palette.
 - Do not use proprietary names, logos, or artwork of the reference sites (caldera.xyz, maximatherapy.com).

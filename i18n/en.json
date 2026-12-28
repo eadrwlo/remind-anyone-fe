@@ -29,6 +29,15 @@
       "appName": "Remind Anyone",
       "tagline": "The easiest way to send reminders to people you care about."
     },
+    "sodaShop": {
+      "heroHeadline": "Remind the people\nyou care about",
+      "deckTitle": "How Remind Anyone works",
+      "deckSubtitle": "Three simple steps to send reliable reminders that never get lost.",
+      "previewHigh": "Pick up keys · 18:00",
+      "previewMedium": "Mom's birthday · Tomorrow",
+      "previewDone": "Sent to Alex ✓",
+      "footerInvite": "Ready to send your first reminder?"
+    },
     "getStarted": "Get Started",
     "next": "Next",
     "skip": "Skip"
@@ -110,7 +119,9 @@
     "removeConfirmBody": "Remove {{name}} from your friends? You won't be able to send reminders to each other until you connect again.",
     "removeConfirmAction": "Remove",
     "cancelAction": "Cancel",
-    "actionError": "Could not complete action. Please try again."
+    "actionError": "Could not complete action. Please try again.",
+    "limitReachedTitle": "Friends limit reached",
+    "limitReachedBody": "The free plan allows up to {{limit}} friends."
   },
   "profile": {
     "title": "Profile",
@@ -150,7 +161,9 @@
       "subtitle": "Current usage for your account",
       "freePlan": "Free plan",
       "activeReminders": "Active reminders",
-      "helper": "Completing or deleting an active reminder frees up a slot."
+      "reminderQuota": "Reminder quota",
+      "friends": "Friends",
+      "helper": "Completing or deleting an active reminder frees an active slot. Total reminder quota counts all reminders created."
     }
   },
   "createReminder": {
@@ -178,7 +191,9 @@
     "photoTooLarge": "Photo is too large even after compression. Try another photo.",
     "photoError": "Could not process this photo.",
     "limitReachedTitle": "Active reminder limit reached",
-    "limitReachedBody": "You have reached the limit of {{limit}} active reminders. Wait for one to be completed or delete an active reminder to free up a slot."
+    "limitReachedBody": "You have reached the limit of {{limit}} active reminders. Wait for one to be completed or delete an active reminder to free up a slot.",
+    "quotaReachedTitle": "Reminder quota reached",
+    "quotaReachedBody": "You have used your free-plan quota of {{limit}} reminders."
   },
   "theme": {
     "label": "Theme",

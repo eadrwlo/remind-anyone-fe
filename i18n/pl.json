@@ -29,6 +29,15 @@
       "appName": "Przypomnij Każdemu",
       "tagline": "Najprostszy sposób na wysyłanie przypomnień do osób, na których Ci zależy."
     },
+    "sodaShop": {
+      "heroHeadline": "Przypominaj tym,\nna których Ci zależy",
+      "deckTitle": "Jak działa Przypomnij Każdemu",
+      "deckSubtitle": "Trzy proste kroki, by wysyłać przypomnienia, które nigdy nie umkną.",
+      "previewHigh": "Odbierz klucze · 18:00",
+      "previewMedium": "Urodziny mamy · Jutro",
+      "previewDone": "Wysłano do Ani ✓",
+      "footerInvite": "Gotowy na pierwsze przypomnienie?"
+    },
     "getStarted": "Rozpocznij",
     "next": "Dalej",
     "skip": "Pomiń"
@@ -110,7 +119,9 @@
     "removeConfirmBody": "Usunąć {{name}} ze znajomych? Nie będziecie mogli wysyłać sobie przypomnień, dopóki nie połączycie się ponownie.",
     "removeConfirmAction": "Usuń",
     "cancelAction": "Anuluj",
-    "actionError": "Nie udało się wykonać akcji. Spróbuj ponownie."
+    "actionError": "Nie udało się wykonać akcji. Spróbuj ponownie.",
+    "limitReachedTitle": "Osiągnięto limit znajomych",
+    "limitReachedBody": "Plan darmowy pozwala na dodanie maksymalnie {{limit}} znajomych."
   },
   "profile": {
     "title": "Profil",
@@ -150,7 +161,9 @@
       "subtitle": "Aktualne wykorzystanie na Twoim koncie",
       "freePlan": "Plan darmowy",
       "activeReminders": "Aktywne przypomnienia",
-      "helper": "Ukończenie lub usunięcie aktywnego przypomnienia zwalnia miejsce."
+      "reminderQuota": "Limit przypomnień",
+      "friends": "Znajomi",
+      "helper": "Ukończenie lub usunięcie aktywnego przypomnienia zwalnia aktywne miejsce. Limit przypomnień liczy wszystkie utworzone przypomnienia."
     }
   },
   "createReminder": {
@@ -178,7 +191,9 @@
     "photoTooLarge": "Zdjęcie jest za duże nawet po kompresji. Wybierz inne.",
     "photoError": "Nie udało się przetworzyć zdjęcia.",
     "limitReachedTitle": "Osiągnięto limit aktywnych przypomnień",
-    "limitReachedBody": "Osiągnięto limit {{limit}} aktywnych przypomnień. Poczekaj na ukończenie jednego z nich lub usuń aktywne przypomnienie, aby zwolnić miejsce."
+    "limitReachedBody": "Osiągnięto limit {{limit}} aktywnych przypomnień. Poczekaj na ukończenie jednego z nich lub usuń aktywne przypomnienie, aby zwolnić miejsce.",
+    "quotaReachedTitle": "Wykorzystano limit przypomnień",
+    "quotaReachedBody": "Wykorzystano limit {{limit}} przypomnień dostępnych w planie darmowym."
   },
   "theme": {
     "label": "Motyw",

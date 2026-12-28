@@ -52,6 +52,7 @@ app-example
 
 # google play credentials
 google-play-service-account.json
+keystoke.txt
 
 
 # AI artifacts

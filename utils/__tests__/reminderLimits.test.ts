@@ -6,30 +6,39 @@ const require = createRequire(import.meta.url);
 const {
   parseReminderLimits,
   extractReminderLimitError,
+  extractFriendLimitError,
   getQuotaProgressRatio,
   getQuotaTone,
 } = require('../reminderLimits.ts') as typeof import('../reminderLimits');
 
 describe('parseReminderLimits', () => {
-  it('parses a valid payload with upgrade_available=false', () => {
+  it('parses a valid payload with all three limits', () => {
     const parsed = parseReminderLimits({
       tier: 'free',
-      active_reminders_used: 12,
-      active_reminders_limit: 100,
+      active_reminders_used: 4,
+      active_reminders_limit: 10,
       total_reminders_created: 28,
+      reminder_quota_used: 32,
+      reminder_quota_limit: 100,
+      friends_used: 3,
+      friends_limit: 10,
       upgrade_available: false,
     });
 
     assert.deepEqual(parsed, {
       tier: 'free',
-      active_reminders_used: 12,
-      active_reminders_limit: 100,
+      active_reminders_used: 4,
+      active_reminders_limit: 10,
       total_reminders_created: 28,
+      reminder_quota_used: 32,
+      reminder_quota_limit: 100,
+      friends_used: 3,
+      friends_limit: 10,
       upgrade_available: false,
     });
   });
 
-  it('parses a valid payload with omitted upgrade_available defaulting to false and trims tier', () => {
+  it('parses a legacy payload with omitted quota/friends/upgrade_available defaults and trims tier', () => {
     const parsed = parseReminderLimits({
       tier: ' pro ',
       active_reminders_used: 0,
@@ -42,6 +51,10 @@ describe('parseReminderLimits', () => {
       active_reminders_used: 0,
       active_reminders_limit: 500,
       total_reminders_created: 42,
+      reminder_quota_used: 42,
+      reminder_quota_limit: 100,
+      friends_used: 0,
+      friends_limit: 10,
       upgrade_available: false,
     });
   });
@@ -49,17 +62,25 @@ describe('parseReminderLimits', () => {
   it('parses a valid payload with upgrade_available=true', () => {
     const parsed = parseReminderLimits({
       tier: 'free',
-      active_reminders_used: 100,
-      active_reminders_limit: 100,
-      total_reminders_created: 150,
+      active_reminders_used: 10,
+      active_reminders_limit: 10,
+      total_reminders_created: 100,
+      reminder_quota_used: 100,
+      reminder_quota_limit: 100,
+      friends_used: 10,
+      friends_limit: 10,
       upgrade_available: true,
     });
 
     assert.deepEqual(parsed, {
       tier: 'free',
-      active_reminders_used: 100,
-      active_reminders_limit: 100,
-      total_reminders_created: 150,
+      active_reminders_used: 10,
+      active_reminders_limit: 10,
+      total_reminders_created: 100,
+      reminder_quota_used: 100,
+      reminder_quota_limit: 100,
+      friends_used: 10,
+      friends_limit: 10,
       upgrade_available: true,
     });
   });
@@ -74,7 +95,7 @@ describe('parseReminderLimits', () => {
       parseReminderLimits({
         tier: '   ',
         active_reminders_used: 0,
-        active_reminders_limit: 100,
+        active_reminders_limit: 10,
         total_reminders_created: 0,
         upgrade_available: false,
       }),
@@ -85,7 +106,7 @@ describe('parseReminderLimits', () => {
       parseReminderLimits({
         tier: 'free',
         active_reminders_used: '12',
-        active_reminders_limit: 100,
+        active_reminders_limit: 10,
         total_reminders_created: 0,
         upgrade_available: false,
       }),
@@ -96,7 +117,7 @@ describe('parseReminderLimits', () => {
       parseReminderLimits({
         tier: 'free',
         active_reminders_used: -1,
-        active_reminders_limit: 100,
+        active_reminders_limit: 10,
         total_reminders_created: 0,
         upgrade_available: false,
       }),
@@ -106,7 +127,7 @@ describe('parseReminderLimits', () => {
     assert.equal(
       parseReminderLimits({
         tier: 'free',
-        active_reminders_used: 12,
+        active_reminders_used: 2,
         active_reminders_limit: Number.NaN,
         total_reminders_created: 0,
         upgrade_available: false,
@@ -117,8 +138,8 @@ describe('parseReminderLimits', () => {
     assert.equal(
       parseReminderLimits({
         tier: 'free',
-        active_reminders_used: 12,
-        active_reminders_limit: 100,
+        active_reminders_used: 2,
+        active_reminders_limit: 10,
         total_reminders_created: Number.POSITIVE_INFINITY,
         upgrade_available: false,
       }),
@@ -128,8 +149,8 @@ describe('parseReminderLimits', () => {
     assert.equal(
       parseReminderLimits({
         tier: 'free',
-        active_reminders_used: 12,
-        active_reminders_limit: 100,
+        active_reminders_used: 2,
+        active_reminders_limit: 10,
         total_reminders_created: -5,
         upgrade_available: false,
       }),
@@ -139,8 +160,30 @@ describe('parseReminderLimits', () => {
     assert.equal(
       parseReminderLimits({
         tier: 'free',
-        active_reminders_used: 12,
-        active_reminders_limit: 100,
+        active_reminders_used: 2,
+        active_reminders_limit: 10,
+        total_reminders_created: 5,
+        reminder_quota_used: -1,
+      }),
+      null,
+    );
+
+    assert.equal(
+      parseReminderLimits({
+        tier: 'free',
+        active_reminders_used: 2,
+        active_reminders_limit: 10,
+        total_reminders_created: 5,
+        friends_limit: '10',
+      }),
+      null,
+    );
+
+    assert.equal(
+      parseReminderLimits({
+        tier: 'free',
+        active_reminders_used: 2,
+        active_reminders_limit: 10,
         total_reminders_created: 20,
         upgrade_available: 'false',
       }),
@@ -157,11 +200,11 @@ describe('extractReminderLimitError', () => {
         status: 429,
         data: {
           detail: {
-            message: 'You have reached the limit of 100 active reminders.',
+            message: 'You have reached the limit of 10 active reminders.',
             code: 'ACTIVE_REMINDER_LIMIT_REACHED',
             resource: 'active_reminders',
-            used: 100,
-            limit: 100,
+            used: 10,
+            limit: 10,
             upgrade_available: false,
           },
         },
@@ -171,9 +214,36 @@ describe('extractReminderLimitError', () => {
     assert.deepEqual(extractReminderLimitError(err), {
       code: 'ACTIVE_REMINDER_LIMIT_REACHED',
       resource: 'active_reminders',
+      used: 10,
+      limit: 10,
+      message: 'You have reached the limit of 10 active reminders.',
+      upgrade_available: false,
+    });
+  });
+
+  it('extracts structured 429 REMINDER_QUOTA_REACHED detail', () => {
+    const err = {
+      response: {
+        status: 429,
+        data: {
+          detail: {
+            message: 'You have reached your quota of 100 reminders.',
+            code: 'REMINDER_QUOTA_REACHED',
+            resource: 'reminder_quota',
+            used: 100,
+            limit: 100,
+            upgrade_available: false,
+          },
+        },
+      },
+    };
+
+    assert.deepEqual(extractReminderLimitError(err), {
+      code: 'REMINDER_QUOTA_REACHED',
+      resource: 'reminder_quota',
       used: 100,
       limit: 100,
-      message: 'You have reached the limit of 100 active reminders.',
+      message: 'You have reached your quota of 100 reminders.',
       upgrade_available: false,
     });
   });
@@ -185,8 +255,8 @@ describe('extractReminderLimitError', () => {
         data: {
           detail: {
             code: 'ACTIVE_REMINDER_LIMIT_REACHED',
-            used: 100,
-            limit: 100,
+            used: 10,
+            limit: 10,
             upgrade_available: true,
           },
         },
@@ -196,8 +266,8 @@ describe('extractReminderLimitError', () => {
     assert.deepEqual(extractReminderLimitError(err), {
       code: 'ACTIVE_REMINDER_LIMIT_REACHED',
       resource: 'active_reminders',
-      used: 100,
-      limit: 100,
+      used: 10,
+      limit: 10,
       message: '',
       upgrade_available: true,
     });
@@ -210,8 +280,8 @@ describe('extractReminderLimitError', () => {
         data: {
           detail: {
             code: 'ACTIVE_REMINDER_LIMIT_REACHED',
-            used: 100,
-            limit: 100,
+            used: 10,
+            limit: 10,
             resource: 'active_reminders',
             upgrade_available: false,
           },
@@ -241,8 +311,8 @@ describe('extractReminderLimitError', () => {
           status: 429,
           data: {
             detail: {
-              code: 'OTHER_RATE_LIMIT',
-              message: 'Too fast',
+              code: 'FRIENDS_LIMIT_REACHED',
+              message: 'Too many friends',
             },
           },
         },
@@ -255,6 +325,53 @@ describe('extractReminderLimitError', () => {
     assert.equal(extractReminderLimitError(null), null);
     assert.equal(extractReminderLimitError(undefined), null);
     assert.equal(extractReminderLimitError(new Error('Network error')), null);
+  });
+});
+
+describe('extractFriendLimitError', () => {
+  it('extracts structured 429 FRIENDS_LIMIT_REACHED detail', () => {
+    const err = {
+      response: {
+        status: 429,
+        data: {
+          detail: {
+            message: 'You have reached the limit of 10 friends.',
+            code: 'FRIENDS_LIMIT_REACHED',
+            resource: 'friends',
+            used: 10,
+            limit: 10,
+            upgrade_available: false,
+          },
+        },
+      },
+    };
+
+    assert.deepEqual(extractFriendLimitError(err), {
+      code: 'FRIENDS_LIMIT_REACHED',
+      resource: 'friends',
+      used: 10,
+      limit: 10,
+      message: 'You have reached the limit of 10 friends.',
+      upgrade_available: false,
+    });
+  });
+
+  it('returns null for reminder limit codes', () => {
+    assert.equal(
+      extractFriendLimitError({
+        response: {
+          status: 429,
+          data: {
+            detail: {
+              code: 'ACTIVE_REMINDER_LIMIT_REACHED',
+              used: 10,
+              limit: 10,
+            },
+          },
+        },
+      }),
+      null,
+    );
   });
 });
 

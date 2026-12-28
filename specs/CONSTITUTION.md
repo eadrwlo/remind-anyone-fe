@@ -25,7 +25,7 @@ This document defines the non-negotiable architectural, privacy, UI, localizatio
 
 - **Style Rules Precedence:** [`STYLE-RULES.md`](../STYLE-RULES.md) takes precedence over generic `design/*-DESIGN.md` guides. Key standing rules include:
   - Welcome screen (`app/(auth)/welcome.tsx`) preserves the 3-card shuffled deck (`welcome.slide1/2/3.*`) with peeking tilted cards, cyclic navigation, dots pill, and transition animation.
-  - Light/dark theme switcher (`ThemeToggle` / `ThemeSegmentedControl`) remains accessible on welcome, login, reminders, and profile screens, persisted via `utils/storage.ts`.
+  - Light/dark theme switcher (`ThemeToggle` / `ThemeSegmentedControl`) remains accessible on welcome, login, and profile screens (authenticated users switch theme in Profile), persisted via `utils/storage.ts`.
   - Brand logo (`assets/images/logo.png`, `assets/images/icon.png`) remains prominent on welcome and login screens.
   - Brand cobalt blue accent (`#1E6DAC`) remains a visible accent across palettes.
   - No proprietary names, logos, or artwork from reference sites.

@@ -33,6 +33,7 @@ import type {
 import { useAppTheme } from '@/context/ThemeContext';
 import api from '@/services/api';
 import { emitPendingInviteCount } from '@/utils/friendEvents';
+import { extractFriendLimitError } from '@/utils/reminderLimits';
 
 interface Friend {
   id: number;
@@ -422,6 +423,14 @@ export default function FriendsScreen() {
       setNewFriendEmail('');
       void fetchAll({ silent: true });
     } catch (e) {
+      const friendLimitErr = extractFriendLimitError(e);
+      if (friendLimitErr) {
+        Alert.alert(
+          t('friends.limitReachedTitle'),
+          t('friends.limitReachedBody', { limit: friendLimitErr.limit }),
+        );
+        return;
+      }
       Alert.alert(
         t('friends.alertErrorTitle'),
         getApiErrorDetail(e) || t('friends.alertErrorBody')
@@ -440,6 +449,14 @@ export default function FriendsScreen() {
         await action();
         await fetchAll({ silent: true });
       } catch (e) {
+        const friendLimitErr = extractFriendLimitError(e);
+        if (friendLimitErr) {
+          Alert.alert(
+            t('friends.limitReachedTitle'),
+            t('friends.limitReachedBody', { limit: friendLimitErr.limit }),
+          );
+          return;
+        }
         Alert.alert(
           t('friends.alertErrorTitle'),
           getApiErrorDetail(e) || t('friends.actionError')

@@ -3,6 +3,10 @@ export interface ReminderLimits {
   active_reminders_used: number;
   active_reminders_limit: number;
   total_reminders_created: number;
+  reminder_quota_used: number;
+  reminder_quota_limit: number;
+  friends_used: number;
+  friends_limit: number;
   upgrade_available: boolean;
 }
 
@@ -16,6 +20,10 @@ export interface ReminderLimitErrorInfo {
 }
 
 export type QuotaTone = 'normal' | 'warning' | 'danger';
+
+const DEFAULT_ACTIVE_REMINDERS_LIMIT = 10;
+const DEFAULT_REMINDER_QUOTA_LIMIT = 100;
+const DEFAULT_FRIENDS_LIMIT = 10;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -39,6 +47,10 @@ export function parseReminderLimits(data: unknown): ReminderLimits | null {
     active_reminders_used,
     active_reminders_limit,
     total_reminders_created,
+    reminder_quota_used,
+    reminder_quota_limit,
+    friends_used,
+    friends_limit,
     upgrade_available,
   } = data;
 
@@ -54,6 +66,15 @@ export function parseReminderLimits(data: unknown): ReminderLimits | null {
     return null;
   }
 
+  if (
+    (reminder_quota_used !== undefined && !isNonNegativeFiniteNumber(reminder_quota_used)) ||
+    (reminder_quota_limit !== undefined && !isNonNegativeFiniteNumber(reminder_quota_limit)) ||
+    (friends_used !== undefined && !isNonNegativeFiniteNumber(friends_used)) ||
+    (friends_limit !== undefined && !isNonNegativeFiniteNumber(friends_limit))
+  ) {
+    return null;
+  }
+
   if (upgrade_available !== undefined && typeof upgrade_available !== 'boolean') {
     return null;
   }
@@ -63,15 +84,19 @@ export function parseReminderLimits(data: unknown): ReminderLimits | null {
     active_reminders_used,
     active_reminders_limit,
     total_reminders_created,
+    reminder_quota_used: reminder_quota_used ?? total_reminders_created,
+    reminder_quota_limit: reminder_quota_limit ?? DEFAULT_REMINDER_QUOTA_LIMIT,
+    friends_used: friends_used ?? 0,
+    friends_limit: friends_limit ?? DEFAULT_FRIENDS_LIMIT,
     upgrade_available: upgrade_available ?? false,
   };
 }
 
-/**
- * Extracts structured HTTP 429 active-reminder quota details from an Axios-like error.
- * Returns `null` for non-429 errors, string details, or unrelated error codes.
- */
-export function extractReminderLimitError(error: unknown): ReminderLimitErrorInfo | null {
+function extractLimitErrorByCodes(
+  error: unknown,
+  allowedCodes: ReadonlyArray<string>,
+  defaultResource: string,
+): ReminderLimitErrorInfo | null {
   if (!isRecord(error)) {
     return null;
   }
@@ -87,7 +112,7 @@ export function extractReminderLimitError(error: unknown): ReminderLimitErrorInf
   }
 
   const detail = data.detail;
-  if (!isRecord(detail) || detail.code !== 'ACTIVE_REMINDER_LIMIT_REACHED') {
+  if (!isRecord(detail) || typeof detail.code !== 'string' || !allowedCodes.includes(detail.code)) {
     return null;
   }
 
@@ -96,7 +121,7 @@ export function extractReminderLimitError(error: unknown): ReminderLimitErrorInf
   const resource =
     typeof detail.resource === 'string' && detail.resource.trim().length > 0
       ? detail.resource.trim()
-      : 'active_reminders';
+      : defaultResource;
   const upgrade_available =
     typeof detail.upgrade_available === 'boolean' ? detail.upgrade_available : false;
   const message =
@@ -112,6 +137,26 @@ export function extractReminderLimitError(error: unknown): ReminderLimitErrorInf
     message,
     upgrade_available,
   };
+}
+
+/**
+ * Extracts structured HTTP 429 reminder limit/quota details from an Axios-like error.
+ * Returns `null` for non-429 errors, string details, or unrelated error codes.
+ */
+export function extractReminderLimitError(error: unknown): ReminderLimitErrorInfo | null {
+  return extractLimitErrorByCodes(
+    error,
+    ['ACTIVE_REMINDER_LIMIT_REACHED', 'REMINDER_QUOTA_REACHED'],
+    'active_reminders',
+  );
+}
+
+/**
+ * Extracts structured HTTP 429 friends limit details from an Axios-like error.
+ * Returns `null` for non-429 errors, string details, or unrelated error codes.
+ */
+export function extractFriendLimitError(error: unknown): ReminderLimitErrorInfo | null {
+  return extractLimitErrorByCodes(error, ['FRIENDS_LIMIT_REACHED'], 'friends');
 }
 
 /**
@@ -137,3 +182,9 @@ export function getQuotaTone(used: number, limit: number): QuotaTone {
   }
   return 'normal';
 }
+
+export const FREE_PLAN_DEFAULTS = {
+  activeRemindersLimit: DEFAULT_ACTIVE_REMINDERS_LIMIT,
+  reminderQuotaLimit: DEFAULT_REMINDER_QUOTA_LIMIT,
+  friendsLimit: DEFAULT_FRIENDS_LIMIT,
+} as const;

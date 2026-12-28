@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { useAppTheme } from '@/context/ThemeContext';
 import {
+  FREE_PLAN_DEFAULTS,
   getQuotaProgressRatio,
   getQuotaTone,
   type ReminderLimits,
@@ -14,19 +15,24 @@ export interface AccountLimitsCardProps {
   loading?: boolean;
 }
 
-/**
- * Displays the user's current plan badge and active reminder quota usage.
- */
-export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCardProps) {
-  const { t } = useTranslation();
+interface QuotaMeterRowProps {
+  label: string;
+  used: number;
+  limit: number;
+  countTestID: string;
+  barTestID: string;
+  barFillTestID: string;
+}
+
+function QuotaMeterRow({
+  label,
+  used,
+  limit,
+  countTestID,
+  barTestID,
+  barFillTestID,
+}: QuotaMeterRowProps) {
   const { colors, radius, fonts } = useAppTheme();
-
-  if (!limits && !loading) {
-    return null;
-  }
-
-  const used = limits?.active_reminders_used ?? 0;
-  const limit = limits?.active_reminders_limit ?? 100;
   const ratio = getQuotaProgressRatio(used, limit);
   const tone = getQuotaTone(used, limit);
 
@@ -36,6 +42,75 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
       : tone === 'warning'
         ? colors.warning
         : colors.accentSolid;
+
+  return (
+    <View style={styles.meterGroup}>
+      <View style={styles.metricRow}>
+        <Text
+          style={[
+            styles.metricLabel,
+            { color: colors.text, fontFamily: fonts.body },
+          ]}
+        >
+          {label}
+        </Text>
+        <Text
+          testID={countTestID}
+          style={[
+            styles.metricValue,
+            { color: colors.text, fontFamily: fonts.bodyBold },
+          ]}
+        >
+          {`${used} / ${limit}`}
+        </Text>
+      </View>
+
+      <View
+        testID={barTestID}
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: limit, now: used }}
+        style={[
+          styles.progressTrack,
+          {
+            backgroundColor: colors.surface,
+            borderRadius: radius.pill,
+          },
+        ]}
+      >
+        <View
+          testID={barFillTestID}
+          style={[
+            styles.progressFill,
+            {
+              width: `${Math.round(ratio * 1000) / 10}%`,
+              backgroundColor: barColor,
+              borderRadius: radius.pill,
+            },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Displays the user's current plan badge and free-plan limits for active reminders,
+ * total reminder quota, and accepted friends.
+ */
+export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCardProps) {
+  const { t } = useTranslation();
+  const { colors, radius, fonts } = useAppTheme();
+
+  if (!limits && !loading) {
+    return null;
+  }
+
+  const activeUsed = limits?.active_reminders_used ?? 0;
+  const activeLimit = limits?.active_reminders_limit ?? FREE_PLAN_DEFAULTS.activeRemindersLimit;
+  const quotaUsed = limits?.reminder_quota_used ?? 0;
+  const quotaLimit = limits?.reminder_quota_limit ?? FREE_PLAN_DEFAULTS.reminderQuotaLimit;
+  const friendsUsed = limits?.friends_used ?? 0;
+  const friendsLimit = limits?.friends_limit ?? FREE_PLAN_DEFAULTS.friendsLimit;
 
   const badgeBg = colors.isDark
     ? 'rgba(74, 143, 232, 0.18)'
@@ -96,50 +171,32 @@ export function AccountLimitsCard({ limits, loading = false }: AccountLimitsCard
         </View>
       ) : (
         <>
-          <View style={styles.metricRow}>
-            <Text
-              style={[
-                styles.metricLabel,
-                { color: colors.text, fontFamily: fonts.body },
-              ]}
-            >
-              {t('profile.accountLimits.activeReminders')}
-            </Text>
-            <Text
-              testID="profile-limits-reminders-count"
-              style={[
-                styles.metricValue,
-                { color: colors.text, fontFamily: fonts.bodyBold },
-              ]}
-            >
-              {`${used} / ${limit}`}
-            </Text>
-          </View>
+          <QuotaMeterRow
+            label={t('profile.accountLimits.activeReminders')}
+            used={activeUsed}
+            limit={activeLimit}
+            countTestID="profile-limits-reminders-count"
+            barTestID="profile-limits-reminders-bar"
+            barFillTestID="profile-limits-reminders-bar-fill"
+          />
 
-          <View
-            testID="profile-limits-reminders-bar"
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: limit, now: used }}
-            style={[
-              styles.progressTrack,
-              {
-                backgroundColor: colors.surface,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <View
-              testID="profile-limits-reminders-bar-fill"
-              style={[
-                styles.progressFill,
-                {
-                  width: `${Math.round(ratio * 1000) / 10}%`,
-                  backgroundColor: barColor,
-                  borderRadius: radius.pill,
-                },
-              ]}
-            />
-          </View>
+          <QuotaMeterRow
+            label={t('profile.accountLimits.reminderQuota')}
+            used={quotaUsed}
+            limit={quotaLimit}
+            countTestID="profile-limits-quota-count"
+            barTestID="profile-limits-quota-bar"
+            barFillTestID="profile-limits-quota-bar-fill"
+          />
+
+          <QuotaMeterRow
+            label={t('profile.accountLimits.friends')}
+            used={friendsUsed}
+            limit={friendsLimit}
+            countTestID="profile-limits-friends-count"
+            barTestID="profile-limits-friends-bar"
+            barFillTestID="profile-limits-friends-bar-fill"
+          />
 
           <Text
             style={[
@@ -193,6 +250,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  meterGroup: {
+    gap: 6,
   },
   metricRow: {
     flexDirection: 'row',

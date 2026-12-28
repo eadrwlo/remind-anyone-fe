@@ -1,9 +1,9 @@
-# Feature Spec: Active Reminder Limit (100), Profile Account Limits & Reminders List Virtualization
+# Feature Spec: Free Plan Limits (10 Active Reminders, 100 Reminder Quota, 10 Friends), Profile Account Limits & Reminders List Virtualization
 
 ## Metadata
 
 - **Feature ID:** `FEAT-022`
-- **Status:** `Draft` (replaces initial invitation-limit implementation of `FEAT-022`)
+- **Status:** `In Progress` (updated with 10 active reminders, 100 reminder quota, and 10 friends limits)
 - **Owner:** `remind-anyone-fe` (+ `remind-anyone-be-fastapi`)
 - **Last Updated:** `2026-12-26`
 
@@ -12,58 +12,98 @@
 ## Goal & Non-Goals
 
 ### Goal
-1. **Replace the earlier friend invitation limit with an Active Sent Reminders limit of `100` per user** (`creator_id == current_user.id AND status == 'Created'`), using a centralized backend `QuotaService` designed as the foundation for future Ads and Paid tiers.
-2. **Remove the friend invitation limit completely for now** (no `429` cap on `POST /friends/invitations`, no `Pending invitations` meter on Profile, keep the Friends `SectionList`/`FlatList` Android virtualization).
-3. **Display active reminder quota usage** (`Active reminders: X / 100`) in the **Account Limits** card on the **Profile** tab (`app/(tabs)/profile.tsx`).
-4. **Optimize the Reminders list (`app/(tabs)/index.tsx`) for 100+ items on Android** (memoized cards, virtualized expanded Done section, tuned `windowSize`/`removeClippedSubviews`, and composite Postgres indexes).
+1. **Enforce free-plan limits through a centralized backend `QuotaService`** designed as the foundation for future Ads and Paid tiers:
+   - `FREE_MAX_ACTIVE_REMINDERS = 10` (`creator_id == current_user.id AND status == 'Created'`).
+   - `FREE_MAX_REMINDERS_QUOTA = 100` (per-user `reminders_quota` defaulting to `100` for new users on the free plan; `reminders_used` tracks total reminders created and does not decrement on deletion).
+   - `FREE_MAX_FRIENDS = 10` (accepted friends count per user; enforced when sending invitations at cap and when accepting/auto-accepting invitations).
+2. **Display all three quota meters** (`Active reminders: X / 10`, `Reminder quota: Y / 100`, `Friends: Z / 10`) in the **Account Limits** card on the **Profile** tab (`app/(tabs)/profile.tsx`).
+3. **Optimize the Reminders list (`app/(tabs)/index.tsx`) for large lists on Android** (memoized cards, virtualized expanded Done section, tuned `windowSize`/`removeClippedSubviews`, and composite Postgres indexes).
 
 ### Non-Goals
 - Billing, subscriptions, or rewarded-ad SDK integrations (deferred to future monetization milestone; Step 1 prepares the structured API contract with `tier: "free"` and `upgrade_available: false`).
-- Capping friend invitations, accepted friends, or incoming reminders sent *to* the user.
-- Capping completed (`status == 'Completed'`) reminders in Step 1.
+- Capping pending outgoing friend invitations when the user is still below the accepted friends limit.
+- Capping incoming reminders sent *to* the user based on the recipient's own limits.
 
 ---
 
 ## EARS Requirements
 
-1. **Remove Friend Invitation Limit:**
-   - **WHEN** a user calls `POST /friends/invitations` or `POST /friends/`, the backend SHALL NOT enforce a pending outgoing invitation cap (`FREE_MAX_PENDING_OUTGOING_INVITATIONS` check removed).
-   - `GET /friends/invitations` SHALL return `{ incoming, outgoing }` without invitation quota enforcement, and `GET /friends/limits` SHALL be replaced by `GET /reminders/limits` (or `/me/limits`).
+1. **Free-Plan Config Defaults (`app/core/config.py`):**
+   - `FREE_MAX_ACTIVE_REMINDERS: int = 10`
+   - `FREE_MAX_REMINDERS_QUOTA: int = 100`
+   - `FREE_MAX_FRIENDS: int = 10`
 
-2. **Active Sent Reminders Limit (`100` per user):**
-   - **WHEN** a user calls `POST /reminders/`, **IF** the user already has `>= FREE_MAX_ACTIVE_REMINDERS` (`100`, configurable in `app/core/config.py`) rows in `Reminder` where `creator_id == current_user.id AND status == 'Created'`, the backend SHALL reject the request with HTTP `429 Too Many Requests` and structured detail:
+2. **Per-User Reminder Quota (`100` for new users on free plan):**
+   - `User` model SHALL include `reminders_quota: int` (defaulting to `settings.FREE_MAX_REMINDERS_QUOTA` = `100`) and `reminders_used: int` (defaulting to `0`).
+   - Backend `init_db()` SHALL add both columns idempotently on PostgreSQL (`ALTER TABLE "user" ADD COLUMN IF NOT EXISTS reminders_quota INTEGER NOT NULL DEFAULT 100`, `ALTER TABLE "user" ADD COLUMN IF NOT EXISTS reminders_used INTEGER NOT NULL DEFAULT 0`).
+   - **WHEN** a user calls `POST /reminders/`, **IF** `reminder_quota_used >= reminder_quota_limit` (`max(user.reminders_used, total_reminders_created) >= user.reminders_quota`), the backend SHALL reject with HTTP `429 Too Many Requests`:
      ```json
      {
-       "message": "You have reached the limit of 100 active reminders.",
-       "code": "ACTIVE_REMINDER_LIMIT_REACHED",
-       "resource": "active_reminders",
+       "message": "You have reached your quota of 100 reminders.",
+       "code": "REMINDER_QUOTA_REACHED",
+       "resource": "reminder_quota",
        "used": 100,
        "limit": 100,
        "upgrade_available": false
      }
      ```
-   - **WHEN** an active reminder created by the user is marked `Completed` (by recipient) or deleted (by creator/recipient), `active_reminders_used` SHALL decrement immediately, freeing a slot.
-   - **WHEN** a friend sends a reminder *to* the user, the recipient's own `active_reminders_used` count SHALL NOT block the sender.
+   - On successful reminder creation, `current_user.reminders_used` SHALL be incremented to `quota_used + 1`. Deleting a reminder SHALL free an *active* slot but SHALL NOT decrement `reminders_used`.
 
-3. **Quota Visibility API & Profile Account Limits Card:**
+3. **Active Sent Reminders Limit (`10` per user):**
+   - **WHEN** a user calls `POST /reminders/`, **IF** the user already has `>= FREE_MAX_ACTIVE_REMINDERS` (`10`) rows in `Reminder` where `creator_id == current_user.id AND status == 'Created'`, the backend SHALL reject the request with HTTP `429 Too Many Requests` and structured detail:
+     ```json
+     {
+       "message": "You have reached the limit of 10 active reminders.",
+       "code": "ACTIVE_REMINDER_LIMIT_REACHED",
+       "resource": "active_reminders",
+       "used": 10,
+       "limit": 10,
+       "upgrade_available": false
+     }
+     ```
+   - **WHEN** an active reminder created by the user is marked `Completed` (by recipient) or deleted (by creator/recipient), `active_reminders_used` SHALL decrement immediately, freeing an active slot.
+   - **WHEN** a friend sends a reminder *to* the user, the recipient's own limits SHALL NOT block the sender.
+
+4. **Friends Limit (`10` on free plan):**
+   - **WHEN** a user calls `POST /friends/invitations`, `POST /friends/`, or `POST /friends/invitations/{sender_id}/accept`, **IF** either user who would gain an accepted friendship already has `>= FREE_MAX_FRIENDS` (`10`) accepted friends (deduplicated across legacy two-row friendships), the backend SHALL reject with HTTP `429 Too Many Requests`:
+     ```json
+     {
+       "message": "You have reached the limit of 10 friends.",
+       "code": "FRIENDS_LIMIT_REACHED",
+       "resource": "friends",
+       "used": 10,
+       "limit": 10,
+       "upgrade_available": false
+     }
+     ```
+   - Sending invitations while below `10` accepted friends SHALL continue to have no separate pending-invitation cap.
+
+5. **Quota Visibility API & Profile Account Limits Card:**
    - **WHEN** the client calls `GET /reminders/limits`, the backend SHALL return `ReminderLimitsRead`:
      ```json
      {
        "tier": "free",
-       "active_reminders_used": 12,
-       "active_reminders_limit": 100,
+       "active_reminders_used": 4,
+       "active_reminders_limit": 10,
        "total_reminders_created": 28,
+       "reminder_quota_used": 30,
+       "reminder_quota_limit": 100,
+       "friends_used": 3,
+       "friends_limit": 10,
        "upgrade_available": false
      }
      ```
    - **WHILE** on the Profile tab (`app/(tabs)/profile.tsx`), the app SHALL fetch `GET /reminders/limits` on mount and screen focus (`useFocusEffect`) and render the **Account Limits** card (`testID="profile-account-limits-card"`) displaying:
      - Title (`Account Limits` / `Limity konta`) and plan pill (`Free plan` / `Plan darmowy`, `testID="profile-limits-plan-badge"`).
-     - Row label (`Active reminders` / `Aktywne przypomnienia`) and live ratio (`{used} / {limit}`, `testID="profile-limits-reminders-count"`).
-     - Horizontal progress bar (`testID="profile-limits-reminders-bar"`) using cobalt `#1E6DAC` (`< 80%`), amber warning (`80–99%`), and red danger (`100%`).
-     - Helper caption explaining that completing or deleting an active reminder frees up a slot.
-   - **WHEN** `POST /reminders/` returns HTTP `429` with `code === "ACTIVE_REMINDER_LIMIT_REACHED"`, `app/reminders/create.tsx` SHALL display a localized EN/PL alert explaining the `100` active reminder limit and how to free a slot.
+     - **Active reminders** (`{used} / {limit}`, `testID="profile-limits-reminders-count"`, bar `testID="profile-limits-reminders-bar"`).
+     - **Reminder quota** (`{used} / {limit}`, `testID="profile-limits-quota-count"`, bar `testID="profile-limits-quota-bar"`).
+     - **Friends** (`{used} / {limit}`, `testID="profile-limits-friends-count"`, bar `testID="profile-limits-friends-bar"`).
+     - Horizontal progress bars using cobalt `#1E6DAC` (`< 80%`), amber warning (`80–99%`), and red danger (`100%`).
+     - Helper caption explaining that completing or deleting an active reminder frees an active slot.
+   - **WHEN** `POST /reminders/` returns HTTP `429` with `ACTIVE_REMINDER_LIMIT_REACHED` or `REMINDER_QUOTA_REACHED`, `app/reminders/create.tsx` SHALL display the corresponding localized EN/PL alert.
+   - **WHEN** friend invite or accept returns HTTP `429` with `FRIENDS_LIMIT_REACHED`, `app/(tabs)/friends.tsx` SHALL display the localized EN/PL alert.
 
-4. **Android Reminders List Performance & Database Indexing:**
+6. **Android Reminders List Performance & Database Indexing:**
    - **WHILE** rendering `app/(tabs)/index.tsx`, active (`To-Do`) and expanded completed (`Done`) reminders SHALL be rendered through a virtualized list (`SectionList` or flat unified `FlatList` data array with section headers) rather than eager `.map()` inside `ListFooterComponent`.
    - Reminder card rows SHALL be wrapped in `React.memo` with stable `useCallback` handlers and tuned Android virtualization props (`windowSize={5}`, `initialNumToRender={10}`, `maxToRenderPerBatch={8}`, `updateCellsBatchingPeriod={50}`, `removeClippedSubviews={Platform.OS === 'android'}`).
    - Backend `init_db()` SHALL create idempotent composite indexes on `reminder`:
@@ -74,12 +114,14 @@
 
 | Scenario | Expected Result |
 | :--- | :--- |
-| `active_reminders_used < 100` | `POST /reminders/` succeeds (`200 OK`) |
-| `active_reminders_used == 100` | `POST /reminders/` returns `429` (`ACTIVE_REMINDER_LIMIT_REACHED`) + localized alert in `create.tsx` |
-| Recipient marks 1 reminder `Completed` | Creator's `active_reminders_used` drops to `99`; creator can send a new reminder |
-| Creator deletes 1 active reminder | Creator's `active_reminders_used` drops to `99`; creator can send a new reminder |
-| User has `100` active reminders, friend sends them a new reminder | Succeeds (`200 OK`); limit applies only to reminders *created by* the sender |
-| User sends friend invitation (`POST /friends/invitations`) | Succeeds with no invitation count limit |
+| `active_reminders_used < 10` and `reminder_quota_used < 100` | `POST /reminders/` succeeds (`200 OK`), `reminders_used` increments by 1 |
+| `active_reminders_used == 10` and `reminder_quota_used < 100` | `POST /reminders/` returns `429` (`ACTIVE_REMINDER_LIMIT_REACHED`) + localized alert |
+| `reminder_quota_used == 100` (even if `active_reminders_used < 10`) | `POST /reminders/` returns `429` (`REMINDER_QUOTA_REACHED`) + localized alert |
+| Recipient marks 1 reminder `Completed` | Creator's `active_reminders_used` drops by 1; `reminder_quota_used` unchanged |
+| Creator deletes 1 active reminder | Creator's `active_reminders_used` drops by 1; `reminder_quota_used` unchanged |
+| User has `10` active reminders or `100` quota used, friend sends them a reminder | Succeeds (`200 OK`); limits apply only to the sender |
+| User has `< 10` accepted friends and sends invitations | Succeeds with no pending-invitation count limit |
+| User has `10` accepted friends and tries to invite or accept | Returns `429` (`FRIENDS_LIMIT_REACHED`) + localized alert |
 
 ---
 
@@ -87,5 +129,5 @@
 
 - **UI / Styling:** Follows `STYLE-RULES.md` (`#1E6DAC` cobalt accent, Light & Dark modes, Cinema & Frontier styles).
 - **Web vs Android:** `removeClippedSubviews` enabled only on Android (`Platform.OS === 'android'`); alert handling works on both Web (`window.alert` / inline) and Android (`Alert.alert`).
-- **Localization (`i18n/en.json` & `i18n/pl.json`):** Full EN/PL parity for `profile.accountLimits.*` (updated from pending invitations to active reminders) and `createReminder.limitReachedTitle` / `createReminder.limitReachedBody`.
-- **Privacy / GDPR:** Uses only aggregate SQL `COUNT(*)`; zero PII or device contacts access.
+- **Localization (`i18n/en.json` & `i18n/pl.json`):** Full EN/PL parity for `profile.accountLimits.*`, `createReminder.limitReached*`, `createReminder.quotaReached*`, and `friends.limitReached*`.
+- **Privacy / GDPR:** Uses only aggregate SQL `COUNT(*)` and per-user numeric counters; zero PII or device contacts access.

@@ -19,7 +19,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReminderPhotoThumbnail } from '@/components/reminder-photo-thumbnail';
 import { ReminderPhotoViewerModal } from '@/components/reminder-photo-viewer-modal';
 import { SegmentedSwipeToggle } from '@/components/segmented-swipe-toggle';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -954,14 +953,9 @@ export default function RemindersScreen() {
     <ThemedView style={[styles.container, { paddingTop: insets.top + 12 }]}>
       <View style={styles.inner}>
         <View style={styles.headerBlock}>
-          <View style={styles.headerTitleRow}>
-            <ThemedText type="title" style={styles.screenTitle}>
-              {t('tabs.reminders')}
-            </ThemedText>
-            <View style={styles.headerControls}>
-              <ThemeToggle compact />
-            </View>
-          </View>
+          <ThemedText type="title" style={styles.screenTitle}>
+            {t('tabs.reminders')}
+          </ThemedText>
 
           <SegmentedSwipeToggle
             leftLabel={t('reminders.incoming')}
@@ -1052,18 +1046,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     marginBottom: 8,
     gap: 10,
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  headerControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   screenTitle: {
     fontSize: 34,

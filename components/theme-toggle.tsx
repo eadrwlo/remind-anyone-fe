@@ -96,6 +96,9 @@ export function ThemeSegmentedControl() {
       ]}
     >
       <TouchableOpacity
+        testID="theme-segmented-light"
+        accessibilityRole="button"
+        accessibilityState={{ selected: colorScheme === 'light' }}
         onPress={() => setPreference('light')}
         activeOpacity={0.85}
         style={[
@@ -123,6 +126,9 @@ export function ThemeSegmentedControl() {
       </TouchableOpacity>
 
       <TouchableOpacity
+        testID="theme-segmented-dark"
+        accessibilityRole="button"
+        accessibilityState={{ selected: colorScheme === 'dark' }}
         onPress={() => setPreference('dark')}
         activeOpacity={0.85}
         style={[
@@ -173,6 +179,9 @@ export function StyleSegmentedControl() {
         return (
           <TouchableOpacity
             key={item.id}
+            testID={`style-segmented-${item.id}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isActive }}
             onPress={() => setDesignStyle(item.id)}
             activeOpacity={0.85}
             style={[
