@@ -19,6 +19,7 @@ export const REMINDER_LEVEL_1_CHANNEL_ID = 'reminders-level-1';
 export const REMINDER_LEVEL_2_CHANNEL_ID = 'reminders-level-2';
 export const LEGACY_REMINDER_LEVEL_3_CHANNEL_ID = 'reminders-level-3';
 export const REMINDER_LEVEL_3_CHANNEL_ID = 'reminders-level-3-v2';
+export const REMINDER_STATUS_UPDATES_CHANNEL_ID = 'reminder-status-updates';
 export const HIGH_REMINDER_COLOR = '#FF1744';
 export const HIGH_REMINDER_VIBRATION_PATTERN = [0, 500, 200, 500, 200, 800];
 export const LOCAL_REMINDER_SOURCE = 'local_reminder';
@@ -120,6 +121,14 @@ export async function ensureReminderNotificationChannelsAsync(): Promise<void> {
                 vibrationPattern: HIGH_REMINDER_VIBRATION_PATTERN,
                 enableVibrate: true,
                 lightColor: HIGH_REMINDER_COLOR,
+            },
+        },
+        {
+            id: REMINDER_STATUS_UPDATES_CHANNEL_ID,
+            input: {
+                name: i18n.t('notifications.channelNameStatusUpdates'),
+                importance: Notifications.AndroidImportance.DEFAULT,
+                lightColor: '#1E6DAC',
             },
         },
     ];

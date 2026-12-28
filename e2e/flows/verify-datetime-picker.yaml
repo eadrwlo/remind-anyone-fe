@@ -1,0 +1,80 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- tapOn:
+    id: "reminders-fab-create"
+- extendedWaitUntil:
+    visible:
+      id: "create-reminder-title-input"
+    timeout: 10000
+- assertVisible:
+    id: "create-reminder-due-date-value"
+- assertVisible:
+    id: "create-reminder-due-time-value"
+- assertVisible:
+    id: "create-reminder-due-relative"
+- assertVisible:
+    id: "create-reminder-preset-minus-1h"
+- assertVisible:
+    id: "create-reminder-preset-in-1h"
+- tapOn:
+    id: "create-reminder-preset-in-1h"
+- assertVisible:
+    id: "create-reminder-due-time-value"
+- tapOn:
+    id: "create-reminder-preset-minus-1h"
+- tapOn:
+    id: "create-reminder-date-btn"
+- extendedWaitUntil:
+    visible:
+      text: "OK"
+    timeout: 10000
+- tapOn:
+    text: "OK"
+- extendedWaitUntil:
+    notVisible:
+      text: "OK"
+    timeout: 10000
+- assertVisible:
+    id: "create-reminder-due-date-value"
+- assertVisible:
+    id: "create-reminder-due-time-value"
+- tapOn:
+    id: "create-reminder-time-btn"
+- extendedWaitUntil:
+    visible:
+      text: "OK"
+    timeout: 10000
+- tapOn:
+    text: "OK"
+- extendedWaitUntil:
+    notVisible:
+      text: "OK"
+    timeout: 10000
+- assertVisible:
+    id: "create-reminder-due-time-value"
+- tapOn:
+    id: "create-reminder-title-input"
+- inputText: "${REMINDER_TITLE}"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "create-reminder-friend-${FRIEND_USERNAME}"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 15000
+- tapOn:
+    id: "create-reminder-friend-${FRIEND_USERNAME}"
+- scrollUntilVisible:
+    element:
+      id: "create-reminder-submit"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 50
+    timeout: 10000
+- tapOn:
+    id: "create-reminder-submit"
+- extendedWaitUntil:
+    visible:
+      id: "reminders-list"
+    timeout: 15000

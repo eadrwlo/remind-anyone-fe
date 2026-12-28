@@ -59,6 +59,70 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
+const FETCH_RETRY_DELAYS_MS = [150, 400] as const;
+const TRANSIENT_FETCH_ERROR_CODES = new Set([
+  'UND_ERR_SOCKET',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_BODY_TIMEOUT',
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'EPIPE',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+]);
+
+function isTransientFetchNetworkError(error: unknown): boolean {
+  let current: unknown = error;
+  const visited = new Set<unknown>();
+  while (current && !visited.has(current)) {
+    visited.add(current);
+    if (typeof current !== 'object') return false;
+
+    const candidate = current as {
+      cause?: unknown;
+      code?: unknown;
+      message?: unknown;
+    };
+    if (
+      typeof candidate.code === 'string' &&
+      TRANSIENT_FETCH_ERROR_CODES.has(candidate.code)
+    ) {
+      return true;
+    }
+    if (
+      current instanceof TypeError &&
+      typeof candidate.message === 'string' &&
+      candidate.message.toLowerCase().includes('fetch failed')
+    ) {
+      return true;
+    }
+    current = candidate.cause;
+  }
+  return false;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTransientNetworkRetry(
+  input: string,
+  init?: RequestInit,
+): Promise<Response> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await fetch(input, init);
+    } catch (error) {
+      const retryDelay = FETCH_RETRY_DELAYS_MS[attempt];
+      if (retryDelay === undefined || !isTransientFetchNetworkError(error)) {
+        throw error;
+      }
+      await sleep(retryDelay);
+    }
+  }
+}
+
 async function readJson(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return undefined;
@@ -152,7 +216,10 @@ export function createE2eApiClient(baseUrl?: string): {
     if (init.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }
-    return fetch(joinUrl(resolvedBaseUrl, path), { ...init, headers });
+    return fetchWithTransientNetworkRetry(
+      joinUrl(resolvedBaseUrl, path),
+      { ...init, headers },
+    );
   }
 
   async function loginWithTokenEndpoint(
@@ -164,11 +231,14 @@ export function createE2eApiClient(baseUrl?: string): {
     const headers = new Headers({
       'Content-Type': 'application/x-www-form-urlencoded',
     });
-    const response = await fetch(joinUrl(resolvedBaseUrl, '/auth/token'), {
-      method: 'POST',
-      headers,
-      body,
-    });
+    const response = await fetchWithTransientNetworkRetry(
+      joinUrl(resolvedBaseUrl, '/auth/token'),
+      {
+        method: 'POST',
+        headers,
+        body,
+      },
+    );
     const data = await requireJson(response, `${errorPrefix} failed`);
     if (!data || typeof data.access_token !== 'string') {
       throw new Error(
@@ -183,6 +253,10 @@ export function createE2eApiClient(baseUrl?: string): {
     createdReminderIds,
 
     async loginTestUser(): Promise<string> {
+      if (process.env.E2E_DEV_AUTH === 'true') {
+        return loginWithTokenEndpoint('testuser', 'e2e', 'Test-user login');
+      }
+
       const response = await apiFetch('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ id_token: 'test-token' }),

@@ -84,7 +84,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const signIn = async (idToken: string) => {
         try {
             setIsLoading(true);
-            const response = await api.post('/auth/login', { id_token: idToken });
+            const response = process.env.EXPO_PUBLIC_E2E === 'true' && idToken === 'test-token'
+                ? await api.post(
+                    '/auth/token',
+                    new URLSearchParams({ username: 'testuser', password: 'e2e' }).toString(),
+                    { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+                )
+                : await api.post('/auth/login', { id_token: idToken });
             const { access_token } = response.data;
 
             await Storage.setItem('token', access_token);

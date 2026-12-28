@@ -20,6 +20,7 @@ const MAPPING = {
   'checkmark.circle': 'check-circle-outline',
   'checkmark.circle.fill': 'check-circle',
   'clock': 'schedule',
+  'calendar': 'calendar-today',
   'chevron.down': 'expand-more',
   'chevron.up': 'expand-less',
   'bell.and.waves.left.and.right': 'notifications-active',

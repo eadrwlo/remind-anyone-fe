@@ -27,6 +27,13 @@ import {
   seedReminderPhotoCache,
   type ReminderPhotoSource,
 } from '@/services/reminderPhoto';
+import {
+  applyOffsetMinutes,
+  computeDefaultDueDate,
+  formatDueDateDisplay,
+  mergeDatePreservingTime,
+  mergeTimePreservingDate,
+} from '@/utils/dueDatePresets';
 import { extractReminderLimitError } from '@/utils/reminderLimits';
 import { isDueDateInFuture } from '@/utils/reminderValidation';
 
@@ -67,7 +74,7 @@ const getSeverityTheme = (severity: string, colors: ThemeColors) => {
 export default function CreateReminderScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [date, setDate] = useState(new Date());
+  const [date, setDate] = useState(() => computeDefaultDueDate(new Date()));
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
 
@@ -82,15 +89,10 @@ export default function CreateReminderScreen() {
 
   const router = useRouter();
   const { colors, radius, fonts } = useAppTheme();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    const now = new Date();
-    const tomorrow = new Date(now);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setDate(tomorrow);
-
     fetchFriends();
   }, []);
 
@@ -100,12 +102,9 @@ export default function CreateReminderScreen() {
       return;
     }
 
-    const currentDate = selectedDate || date;
     setShowDatePicker(false);
-    setDate(currentDate);
-
-    if (Platform.OS === 'android') {
-      setShowTimePicker(true);
+    if (selectedDate) {
+      setDate((currentDate) => mergeDatePreservingTime(currentDate, selectedDate));
     }
   };
 
@@ -114,9 +113,10 @@ export default function CreateReminderScreen() {
       setShowTimePicker(false);
       return;
     }
-    const currentDate = selectedDate || date;
     setShowTimePicker(false);
-    setDate(currentDate);
+    if (selectedDate) {
+      setDate((currentDate) => mergeTimePreservingDate(currentDate, selectedDate));
+    }
   };
 
   const fetchFriends = async () => {
@@ -236,6 +236,53 @@ export default function CreateReminderScreen() {
   };
 
   const isPastDueDate = !isDueDateInFuture(date);
+  const locale = i18n.language.toLowerCase().startsWith('pl') ? 'pl-PL' : 'en';
+  const dueDateDisplay = formatDueDateDisplay(
+    date,
+    new Date(),
+    locale,
+    t('createReminder.todayLabel'),
+    t('createReminder.tomorrowLabel'),
+  );
+  const relativeTimeLabel =
+    dueDateDisplay.relativeUnit === 'minutes'
+      ? t('createReminder.relativeInMinutes', { count: dueDateDisplay.relativeCount })
+      : dueDateDisplay.relativeUnit === 'hours'
+        ? t('createReminder.relativeInHours', { count: dueDateDisplay.relativeCount })
+        : dueDateDisplay.relativeUnit === 'days'
+          ? t('createReminder.relativeInDays', { count: dueDateDisplay.relativeCount })
+          : null;
+  const canAdjustEarlier = applyOffsetMinutes(date, -60, new Date()) !== null;
+
+  const adjustDueDate = (deltaMinutes: number) => {
+    const updatedDate = applyOffsetMinutes(date, deltaMinutes, new Date());
+    if (updatedDate) {
+      setDate(updatedDate);
+    }
+  };
+
+  const openWebDueDateInput = () => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    const input = document.getElementById('create-reminder-due-date-input') as
+      | (HTMLInputElement & { showPicker?: () => void })
+      | null;
+    if (!input) {
+      return;
+    }
+
+    try {
+      if (typeof input.showPicker === 'function') {
+        input.showPicker();
+        return;
+      }
+    } catch {
+      // Fall back to focusing the input if the browser blocks its picker.
+    }
+    input.focus();
+  };
 
   return (
     <ThemedView style={styles.container}>
@@ -389,19 +436,138 @@ export default function CreateReminderScreen() {
             {t('createReminder.dueDateLabel')}
           </ThemedText>
 
+          <View
+            style={[
+              styles.duePicker,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.input,
+                marginBottom: isPastDueDate ? 6 : 18,
+              },
+            ]}
+          >
+            <TouchableOpacity
+              testID="create-reminder-preset-minus-1h"
+              accessibilityRole="button"
+              accessibilityLabel={t('createReminder.presetMinus1h')}
+              disabled={!canAdjustEarlier}
+              onPress={() => adjustDueDate(-60)}
+              activeOpacity={0.75}
+              style={[
+                styles.dueOffsetButton,
+                styles.dueOffsetMinus,
+                { borderColor: colors.border, opacity: canAdjustEarlier ? 1 : 0.45 },
+              ]}
+            >
+              <ThemedText style={[styles.dueOffsetText, { color: colors.accentSolid }]}>
+                {t('createReminder.presetMinus1h')}
+              </ThemedText>
+            </TouchableOpacity>
+
+            <View
+              style={[
+                styles.duePickerCenter,
+                { backgroundColor: colors.panel, borderColor: colors.border },
+              ]}
+            >
+              <TouchableOpacity
+                testID="create-reminder-date-btn"
+                accessibilityRole="button"
+                accessibilityLabel={t('createReminder.changeDateA11y')}
+                onPress={() =>
+                  Platform.OS === 'web' ? openWebDueDateInput() : setShowDatePicker(true)
+                }
+                activeOpacity={0.75}
+                style={[
+                  styles.dueValueButton,
+                  styles.dueDateButton,
+                  { borderColor: colors.border },
+                ]}
+              >
+                <IconSymbol name="calendar" size={20} color={colors.accentSolid} />
+                <ThemedText
+                  testID="create-reminder-due-date-value"
+                  numberOfLines={1}
+                  style={[
+                    styles.dueValueText,
+                    { color: colors.text, fontFamily: fonts.bodyBold },
+                  ]}
+                >
+                  {dueDateDisplay.dateLabel}
+                </ThemedText>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                testID="create-reminder-time-btn"
+                accessibilityRole="button"
+                accessibilityLabel={t('createReminder.changeTimeA11y')}
+                onPress={() =>
+                  Platform.OS === 'web' ? openWebDueDateInput() : setShowTimePicker(true)
+                }
+                activeOpacity={0.75}
+                style={styles.dueValueButton}
+              >
+                <IconSymbol name="clock" size={20} color={colors.accentSolid} />
+                <ThemedText
+                  testID="create-reminder-due-time-value"
+                  style={[
+                    styles.dueValueText,
+                    { color: colors.text, fontFamily: fonts.bodyBold },
+                  ]}
+                >
+                  {dueDateDisplay.timeLabel}
+                </ThemedText>
+                {relativeTimeLabel && (
+                  <View
+                    testID="create-reminder-due-relative"
+                    style={[
+                      styles.relativePill,
+                      { backgroundColor: colors.accentSolid, borderRadius: radius.pill },
+                    ]}
+                  >
+                    <ThemedText
+                      style={[
+                        styles.relativePillText,
+                        { color: colors.paper, fontFamily: fonts.bodyBold },
+                      ]}
+                    >
+                      {relativeTimeLabel}
+                    </ThemedText>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              testID="create-reminder-preset-in-1h"
+              accessibilityRole="button"
+              accessibilityLabel={t('createReminder.presetIn1h')}
+              onPress={() => adjustDueDate(60)}
+              activeOpacity={0.75}
+              style={[styles.dueOffsetButton, styles.dueOffsetPlus, { borderColor: colors.border }]}
+            >
+              <ThemedText style={[styles.dueOffsetText, { color: colors.accentSolid }]}>
+                {t('createReminder.presetIn1h')}
+              </ThemedText>
+            </TouchableOpacity>
+          </View>
+
           {Platform.OS === 'web' ? (
             // @ts-ignore: React Native Web supports standard HTML input elements
             <input
+              id="create-reminder-due-date-input"
               type="datetime-local"
               min={toLocalISOString(new Date())}
+              aria-label={t('createReminder.changeTimeA11y')}
               style={{
-                padding: '14px 18px',
+                padding: '12px 14px',
                 borderRadius: radius.input,
-                border: 'none',
+                border: `1px solid ${colors.border}`,
                 backgroundColor: colors.surface,
                 color: colors.text,
                 marginBottom: isPastDueDate ? 6 : 18,
-                fontSize: 15,
+                fontSize: 14,
                 fontFamily: fonts.body,
                 width: '100%',
                 boxSizing: 'border-box',
@@ -410,23 +576,13 @@ export default function CreateReminderScreen() {
               onChange={(e: any) => {
                 const newDate = new Date(e.target.value);
                 if (!isNaN(newDate.getTime())) {
+                  newDate.setSeconds(0, 0);
                   setDate(newDate);
                 }
               }}
             />
           ) : (
-            <View>
-              <TouchableOpacity
-                onPress={() => setShowDatePicker(true)}
-                style={[
-                  styles.dateBtn,
-                  { backgroundColor: colors.surface, borderRadius: radius.input },
-                  isPastDueDate && styles.dateBtnWithError,
-                ]}
-              >
-                <ThemedText style={styles.dateBtnText}>{date.toLocaleString()}</ThemedText>
-              </TouchableOpacity>
-
+            <>
               {showDatePicker && (
                 <DateTimePicker
                   testID="dateTimePicker"
@@ -447,7 +603,7 @@ export default function CreateReminderScreen() {
                   onChange={onChangeTime}
                 />
               )}
-            </View>
+            </>
           )}
 
           {isPastDueDate && (
@@ -651,16 +807,60 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
-  dateBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 18,
+  duePicker: {
+    width: '100%',
+    minHeight: 88,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    borderWidth: 1,
+    overflow: 'hidden',
   },
-  dateBtnWithError: {
-    marginBottom: 6,
+  dueOffsetButton: {
+    width: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
-  dateBtnText: {
+  dueOffsetMinus: {
+    borderRightWidth: 1,
+  },
+  dueOffsetPlus: {
+    borderLeftWidth: 1,
+  },
+  dueOffsetText: {
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  duePickerCenter: {
+    flex: 1,
+    minWidth: 0,
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
+  },
+  dueValueButton: {
+    minHeight: 43,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 6,
+  },
+  dueDateButton: {
+    borderBottomWidth: 1,
+  },
+  dueValueText: {
     fontSize: 15,
+    flexShrink: 1,
+  },
+  relativePill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    marginLeft: 2,
+  },
+  relativePillText: {
+    fontSize: 11,
+    lineHeight: 15,
   },
   pastDateError: {
     fontSize: 13,
