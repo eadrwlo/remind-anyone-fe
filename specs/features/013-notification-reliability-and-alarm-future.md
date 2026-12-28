@@ -40,11 +40,16 @@ Capture the next-tier reliability and alarm-grade delivery enhancements beyond `
   - Use a small Expo native module (Kotlin) or `@notifee/react-native` to schedule the final `0m` (and optionally `5m`/`1m`) `High`-severity slots via `AlarmManager.setAlarmClock()`.
   - Optionally pair with `USE_FULL_SCREEN_INTENT` (Option C from `FEAT-012`) if Google Play Console approval is obtained.
 
-### Track 3 — Backend Scheduled High-Priority FCM Push Backup (Online Redundancy)
-- **Problem:** If a phone is rebooted before local alarms are restored or an OEM aggressively kills local alarm receivers, a server-triggered high-priority FCM data push (`priority: "high"`) wakes Android out of Doze immediately.
+### Track 3 — Hybrid Notification + Data Push (`Implemented`)
+- **Problem:** Data-only FCM pushes require waking and unfreezing the app's `BACKGROUND_NOTIFICATION_TASK` (React Native/Hermes) just to display the initial announcement. Under Samsung One UI App Freezer (`isFrozen=true`) and `standbyBucket=30/40` (`FREQUENT`/`RARE`), data-only pushes can be deferred until the user opens the app.
+- **Implemented Behavior:**
+  - **Backend (`remind-anyone-be-fastapi/app/reminders/router.py`):** For user-facing announcement events (`reminder_created` and `reminder_nudged`), `_send_expo_data_push` / `_send_expo_push` sends a **hybrid Expo push** containing both top-level display fields (`title`, `body`, `sound: "default"`, `channelId: "reminders-level-3-v2"` for `High` or `"default"` for `Low`/`Medium`) and the existing `data` payload (plus `hasDisplayNotification: True`), with `"priority": "high"`. Silent state-sync events (`reminder_updated`, `reminder_deleted`) remain `data`-only.
+  - **Frontend (`utils/backgroundNotificationPayload.ts`):** When `hasDisplayNotification === true` in `data`, `parseBackgroundNotificationPayload` sets `announce: false` so `BACKGROUND_NOTIFICATION_TASK` never posts a duplicate banner on top of the OS/Play Services display notification, while still scheduling local `AlarmManager` slots and emitting `emitRemindersRefresh()` whenever the app is awake/opened.
+
+### Track 5 — Backend Scheduled Due-Time Push Backup (Draft — Future Roadmap)
+- **Problem:** If a phone is rebooted before local alarms are restored or an OEM aggressively kills local alarm receivers, a server-triggered high-priority push at `due_date` (e.g., via Google Cloud Tasks hitting `remind-anyone-be-fastapi`) provides online redundancy.
 - **Proposed Behavior:**
-  - Add a lightweight backend job scheduler (e.g., Google Cloud Tasks or Cloud Scheduler hitting `remind-anyone-be-fastapi`) that dispatches a high-priority Expo/FCM push at `due_date` for uncompleted `High`-severity reminders.
-  - Deduplicate on the client by `reminderId` + `slotKey` so the user is never double-notified when both local alarm and server push fire.
+  - Enqueue a Cloud Tasks HTTP task at `due_date` for uncompleted `High`-severity reminders and deduplicate on the client by `reminderId` + `slotKey`.
 
 ### Track 4 — User-Configurable Cadence & Quiet Hours / 4th `Critical` Tier
 - Allow recipients to customize their per-severity sound/cadence or introduce a 4th `Critical` severity tier (backend enum + UI selector) if users want `High` to stay quieter in Vibrate mode while reserving alarm-stream audio for emergencies.

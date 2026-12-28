@@ -131,7 +131,7 @@ export function parseBackgroundNotificationPayload(payload: unknown): ParsedBack
         : type === 'reminder_created' || type === undefined
           ? 'created'
           : undefined;
-    const announce = announceKind !== undefined;
+    const announce = announceKind !== undefined && customData.hasDisplayNotification !== true;
 
     return {
       kind: 'upsert',

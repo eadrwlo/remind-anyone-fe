@@ -204,6 +204,89 @@ describe('parseBackgroundNotificationPayload', () => {
     });
   });
 
+  it('sets announce=false for hybrid pushes with hasDisplayNotification=true while keeping announce=true when absent', () => {
+    const hybridCreated = parseBackgroundNotificationPayload({
+      notification: null,
+      data: {
+        dataString: JSON.stringify({
+          type: 'reminder_created',
+          reminderId: 777,
+          title: 'Take medication',
+          due_date: '2026-12-20T18:00:00Z',
+          severity: 'High',
+          status: 'Created',
+          creator_id: 7,
+          recipient_id: 42,
+          creatorUsername: 'alice',
+          hasDisplayNotification: true,
+        }),
+      },
+    });
+
+    assert.deepEqual(hybridCreated, {
+      kind: 'upsert',
+      announce: false,
+      announceKind: 'created',
+      creatorUsername: 'alice',
+      reminder: {
+        id: 777,
+        title: 'Take medication',
+        due_date: '2026-12-20T18:00:00Z',
+        severity: 'High',
+        status: 'Created',
+        creator_id: 7,
+        recipient_id: 42,
+      },
+    });
+
+    const hybridNudged = parseBackgroundNotificationPayload({
+      notification: null,
+      data: {
+        type: 'reminder_nudged',
+        reminderId: 778,
+        title: 'Call dentist',
+        due_date: '2026-12-25T09:00:00Z',
+        severity: 'Medium',
+        creator_id: 8,
+        recipient_id: 42,
+        creatorUsername: 'bob',
+        hasDisplayNotification: true,
+      },
+    });
+
+    assert.deepEqual(hybridNudged, {
+      kind: 'upsert',
+      announce: false,
+      announceKind: 'nudge',
+      creatorUsername: 'bob',
+      reminder: {
+        id: 778,
+        title: 'Call dentist',
+        due_date: '2026-12-25T09:00:00Z',
+        severity: 'Medium',
+        status: 'Created',
+        creator_id: 8,
+        recipient_id: 42,
+      },
+    });
+
+    const dataOnlyCreated = parseBackgroundNotificationPayload({
+      notification: null,
+      data: {
+        type: 'reminder_created',
+        reminderId: 779,
+        title: 'Data only',
+        due_date: '2026-12-25T09:00:00Z',
+        severity: 'Low',
+      },
+    });
+
+    assert.equal(dataOnlyCreated.kind, 'upsert');
+    if (dataOnlyCreated.kind === 'upsert') {
+      assert.equal(dataOnlyCreated.announce, true);
+    }
+  });
+
   it('parses reminder_deleted payloads', () => {
     const viaDataString = parseBackgroundNotificationPayload({
       notification: null,

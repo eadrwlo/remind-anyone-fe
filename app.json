@@ -2,7 +2,7 @@
   "expo": {
     "name": "Remind Anyone",
     "slug": "remind-anyone-fe",
-    "version": "1.0.29",
+    "version": "1.0.30",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": [
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "versionCode": 33,
+      "versionCode": 34,
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
