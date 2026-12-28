@@ -137,6 +137,78 @@ describe('parseBackgroundNotificationPayload', () => {
     });
   });
 
+  it('preserves InProgress status on reminder_updated with announce=false', () => {
+    const updatedInProgress = parseBackgroundNotificationPayload({
+      notification: null,
+      data: {
+        dataString: JSON.stringify({
+          type: 'reminder_updated',
+          reminderId: 124,
+          title: 'Take medication',
+          due_date: '2026-12-20T19:00:00Z',
+          severity: 'Medium',
+          status: 'InProgress',
+          creator_id: 7,
+          recipient_id: 42,
+        }),
+      },
+    });
+
+    assert.deepEqual(updatedInProgress, {
+      kind: 'upsert',
+      announce: false,
+      reminder: {
+        id: 124,
+        title: 'Take medication',
+        due_date: '2026-12-20T19:00:00Z',
+        severity: 'Medium',
+        status: 'InProgress',
+        creator_id: 7,
+        recipient_id: 42,
+      },
+    });
+  });
+
+  it('returns refresh_only for reminder_in_progress and reminder_completed payloads', () => {
+    assert.deepEqual(
+      parseBackgroundNotificationPayload({
+        notification: null,
+        data: {
+          dataString: JSON.stringify({
+            type: 'reminder_in_progress',
+            reminderId: 201,
+            title: 'Take medication',
+            due_date: '2026-12-20T19:00:00Z',
+            severity: 'High',
+            status: 'InProgress',
+            creator_id: 7,
+            recipient_id: 42,
+            hasDisplayNotification: true,
+          }),
+        },
+      }),
+      { kind: 'refresh_only' },
+    );
+
+    assert.deepEqual(
+      parseBackgroundNotificationPayload({
+        notification: null,
+        data: {
+          type: 'reminder_completed',
+          reminderId: 202,
+          title: 'Take medication',
+          due_date: '2026-12-20T19:00:00Z',
+          severity: 'Low',
+          status: 'Completed',
+          creator_id: 7,
+          recipient_id: 42,
+          hasDisplayNotification: true,
+        },
+      }),
+      { kind: 'refresh_only' },
+    );
+  });
+
   it('parses reminder_nudged payload with announce=true, announceKind=nudge, and creatorUsername', () => {
     const viaDataString = parseBackgroundNotificationPayload({
       notification: null,

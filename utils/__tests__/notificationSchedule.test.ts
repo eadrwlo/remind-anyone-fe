@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 
-import type { NotificationSlotKey, ReminderSeverity } from '../notificationSchedule';
+import type { NotificationSlotKey, ReminderSeverity, SchedulableReminder } from '../notificationSchedule';
 
 const require = createRequire(import.meta.url);
 const {
@@ -23,6 +23,7 @@ const {
   TWELVE_HOURS_MS,
   computeReminderTriggerDate,
   computeReminderTriggerDates,
+  computeSchedulableReminderSlots,
   getPriorityLevelGuides,
   getReminderNotificationId,
   getReminderSlotNotificationId,
@@ -532,6 +533,66 @@ describe('FEAT-013 Track 1 notification reliability i18n parity', () => {
       assert.ok((enJson.notifications[key] as string).trim().length > 0);
       assert.equal(typeof plJson.notifications[key], 'string', `Missing pl notifications.${key}`);
       assert.ok((plJson.notifications[key] as string).trim().length > 0);
+    }
+  });
+});
+
+describe('FEAT-025 InProgress scheduling and i18n parity', () => {
+  it('keeps normal notification slots for InProgress reminders and clears them for Completed', () => {
+    const dueIso = isoOffset(48 * ONE_HOUR_MS);
+    const createdReminder: SchedulableReminder = {
+      id: 101,
+      title: 'Take medication',
+      due_date: dueIso,
+      severity: 'Medium',
+      status: 'Created',
+      creator_id: 1,
+      recipient_id: 2,
+    };
+    const inProgressReminder: SchedulableReminder = {
+      ...createdReminder,
+      status: 'InProgress',
+    };
+    const completedReminder: SchedulableReminder = {
+      ...createdReminder,
+      status: 'Completed',
+    };
+
+    const expectedSlots = computeReminderTriggerDates(dueIso, 'Medium', NOW);
+    assert.deepEqual(
+      computeSchedulableReminderSlots(createdReminder, NOW),
+      expectedSlots,
+    );
+    assert.deepEqual(
+      computeSchedulableReminderSlots(inProgressReminder, NOW),
+      expectedSlots,
+    );
+    assert.deepEqual(
+      computeSchedulableReminderSlots(inProgressReminder, NOW).map((slot) => slot.slotKey),
+      ['24h', '6h', '1h', '15m', '0m', 'overdue5m'],
+    );
+    assert.deepEqual(computeSchedulableReminderSlots(completedReminder, NOW), []);
+  });
+
+  it('defines matching non-empty reminders.markInProgress and reminders.statusInProgress keys in en.json and pl.json', () => {
+    const rootDir = path.resolve(import.meta.dirname, '..', '..');
+    const enJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'en.json'), 'utf8')) as {
+      reminders?: Record<string, unknown>;
+    };
+    const plJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'pl.json'), 'utf8')) as {
+      reminders?: Record<string, unknown>;
+    };
+
+    const expectedReminderKeys = ['markInProgress', 'statusInProgress'];
+
+    assert.ok(enJson.reminders);
+    assert.ok(plJson.reminders);
+
+    for (const key of expectedReminderKeys) {
+      assert.equal(typeof enJson.reminders[key], 'string', `Missing en reminders.${key}`);
+      assert.ok((enJson.reminders[key] as string).trim().length > 0);
+      assert.equal(typeof plJson.reminders[key], 'string', `Missing pl reminders.${key}`);
+      assert.ok((plJson.reminders[key] as string).trim().length > 0);
     }
   });
 });

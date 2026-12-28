@@ -46,6 +46,10 @@ if (Platform.OS === 'android') {
             emitRemindersRefresh();
             return;
 
+          case 'refresh_only':
+            emitRemindersRefresh();
+            return;
+
           case 'upsert': {
             if (parsed.reminder.status === 'Completed') {
               await cancelReminderNotificationAsync(parsed.reminder.id);

@@ -7,6 +7,7 @@ const LOCAL_REMINDER_SOURCE = 'local_reminder';
 export type ParsedBackgroundNotification =
   | { kind: 'ignore'; reason: 'empty_payload' | 'notification_response' | 'loop_guard' }
   | { kind: 'delete'; reminderId: number }
+  | { kind: 'refresh_only' }
   | {
       kind: 'upsert';
       announce: boolean;
@@ -98,13 +99,22 @@ export function parseBackgroundNotificationPayload(payload: unknown): ParsedBack
     return { kind: 'sync_fallback' };
   }
 
+  if (type === 'reminder_in_progress' || type === 'reminder_completed') {
+    return { kind: 'refresh_only' };
+  }
+
   if (
     isFiniteNumber(reminderId) &&
     typeof customData.title === 'string' &&
     typeof customData.due_date === 'string' &&
     isReminderSeverity(customData.severity)
   ) {
-    const status = customData.status === 'Completed' ? 'Completed' : 'Created';
+    const status =
+      customData.status === 'Completed'
+        ? 'Completed'
+        : customData.status === 'InProgress'
+          ? 'InProgress'
+          : 'Created';
     const creatorId = isFiniteNumber(customData.creator_id) ? customData.creator_id : 0;
     const recipientId = isFiniteNumber(customData.recipient_id) ? customData.recipient_id : 0;
     const creatorUsername =

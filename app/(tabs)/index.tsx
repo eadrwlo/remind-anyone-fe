@@ -61,7 +61,7 @@ interface Reminder {
   description?: string;
   due_date: string;
   severity: 'Low' | 'Medium' | 'High';
-  status: 'Created' | 'Completed';
+  status: 'Created' | 'InProgress' | 'Completed';
   creator_id: number;
   recipient_id: number;
   last_reminded_at?: string | null;
@@ -84,6 +84,7 @@ interface ReminderCardRowProps {
   isCompleted: boolean;
   activeTab: 'received' | 'sent';
   isReminding: boolean;
+  isStarting: boolean;
   isCompletingPhoto: boolean;
   nowMs: number;
   colors: ThemeColors;
@@ -92,6 +93,7 @@ interface ReminderCardRowProps {
   t: TranslateFn;
   language: string;
   onMarkCompleted: (id: number) => void;
+  onMarkInProgress: (id: number) => void;
   onCompleteWithPhoto: (item: Reminder) => void;
   onRemindAgain: (item: Reminder) => void;
   onDelete: (id: number) => void;
@@ -116,6 +118,7 @@ const ReminderCardRow = memo(function ReminderCardRow({
   isCompleted,
   activeTab,
   isReminding,
+  isStarting,
   isCompletingPhoto,
   nowMs,
   colors,
@@ -124,6 +127,7 @@ const ReminderCardRow = memo(function ReminderCardRow({
   t,
   language,
   onMarkCompleted,
+  onMarkInProgress,
   onCompleteWithPhoto,
   onRemindAgain,
   onDelete,
@@ -341,6 +345,36 @@ const ReminderCardRow = memo(function ReminderCardRow({
               >
                 {dueInfo.label}
               </ThemedText>
+              {item.status === 'InProgress' && (
+                <View
+                  testID={`reminder-in-progress-badge-${item.id}`}
+                  style={[
+                    styles.inProgressDuePill,
+                    {
+                      backgroundColor: colors.isDark
+                        ? 'rgba(74, 143, 232, 0.18)'
+                        : 'rgba(30, 109, 172, 0.12)',
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.inProgressDot,
+                      { backgroundColor: colors.accent },
+                    ]}
+                  />
+                  <ThemedText
+                    numberOfLines={1}
+                    style={[
+                      styles.inProgressDuePillText,
+                      { color: colors.accent, fontFamily: fonts.bodyBold },
+                    ]}
+                  >
+                    {t('reminders.statusInProgress')}
+                  </ThemedText>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -380,35 +414,75 @@ const ReminderCardRow = memo(function ReminderCardRow({
       <View style={styles.actionsRow}>
         {activeTab === 'received' && !isCompleted && (
           <View style={styles.incomingCompleteGroup}>
-            <TouchableOpacity
-              testID={`reminder-complete-${item.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={`Mark reminder ${item.id} completed`}
-              disabled={isCompletingPhoto}
-              onPress={() => onMarkCompleted(item.id)}
-              activeOpacity={0.85}
-              style={[
-                styles.markDonePill,
-                {
-                  backgroundColor: colors.isDark ? 'rgba(74, 222, 128, 0.14)' : '#ECFDF3',
-                  borderWidth: 1,
-                  borderColor: colors.success,
-                  borderRadius: radius.pill,
-                  opacity: isCompletingPhoto ? 0.6 : 1,
-                },
-              ]}
-            >
-              <IconSymbol name="checkmark.circle" size={18} color={colors.success} />
-              <ThemedText
-                numberOfLines={1}
+            <View style={styles.incomingLeftActions}>
+              <TouchableOpacity
+                testID={`reminder-complete-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Mark reminder ${item.id} completed`}
+                disabled={isCompletingPhoto}
+                onPress={() => onMarkCompleted(item.id)}
+                activeOpacity={0.85}
                 style={[
-                  styles.markDoneText,
-                  { color: colors.success, fontFamily: fonts.bodyBold },
+                  styles.markDonePill,
+                  {
+                    backgroundColor: colors.isDark ? 'rgba(74, 222, 128, 0.14)' : '#ECFDF3',
+                    borderWidth: 1,
+                    borderColor: colors.success,
+                    borderRadius: radius.pill,
+                    opacity: isCompletingPhoto ? 0.6 : 1,
+                  },
                 ]}
               >
-                {t('reminders.markAsDone')}
-              </ThemedText>
-            </TouchableOpacity>
+                <IconSymbol name="checkmark.circle" size={18} color={colors.success} />
+                <ThemedText
+                  numberOfLines={1}
+                  style={[
+                    styles.markDoneText,
+                    { color: colors.success, fontFamily: fonts.bodyBold },
+                  ]}
+                >
+                  {t('reminders.markAsDone')}
+                </ThemedText>
+              </TouchableOpacity>
+
+              {item.status === 'Created' && (
+                <TouchableOpacity
+                  testID={`reminder-start-${item.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reminders.markInProgress')}
+                  disabled={isStarting || isCompletingPhoto}
+                  onPress={() => onMarkInProgress(item.id)}
+                  activeOpacity={0.85}
+                  style={[
+                    styles.startPill,
+                    {
+                      backgroundColor: colors.isDark
+                        ? 'rgba(74, 143, 232, 0.14)'
+                        : 'rgba(30, 109, 172, 0.08)',
+                      borderWidth: 1,
+                      borderColor: colors.accent,
+                      borderRadius: radius.pill,
+                      opacity: isStarting || isCompletingPhoto ? 0.6 : 1,
+                    },
+                  ]}
+                >
+                  {isStarting ? (
+                    <ActivityIndicator size="small" color={colors.accent} />
+                  ) : (
+                    <IconSymbol name="play.fill" size={14} color={colors.accent} />
+                  )}
+                  <ThemedText
+                    numberOfLines={1}
+                    style={[
+                      styles.startPillText,
+                      { color: colors.accent, fontFamily: fonts.bodyBold },
+                    ]}
+                  >
+                    {t('reminders.markInProgress')}
+                  </ThemedText>
+                </TouchableOpacity>
+              )}
+            </View>
 
             <TouchableOpacity
               testID={`reminder-complete-with-photo-${item.id}`}
@@ -571,8 +645,10 @@ export default function RemindersScreen() {
   const [activeTab, setActiveTab] = useState<'received' | 'sent'>('received');
   const [doneExpanded, setDoneExpanded] = useState(false);
   const [remindingIds, setRemindingIds] = useState<Record<number, boolean>>({});
+  const [startingIds, setStartingIds] = useState<Record<number, boolean>>({});
   const [completingPhotoIds, setCompletingPhotoIds] = useState<Record<number, boolean>>({});
   const remindingIdsRef = useRef<Record<number, boolean>>({});
+  const startingIdsRef = useRef<Record<number, boolean>>({});
   const completingPhotoIdsRef = useRef<Record<number, boolean>>({});
   const [viewerPhoto, setViewerPhoto] = useState<{ uri: string; label: string } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -639,6 +715,30 @@ export default function RemindersScreen() {
       console.error(e);
     }
   }, [fetchReminders]);
+
+  const markInProgress = useCallback(async (id: number) => {
+    if (startingIdsRef.current[id]) return;
+
+    if (Platform.OS !== 'web') {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    startingIdsRef.current[id] = true;
+    setStartingIds((prev) => ({ ...prev, [id]: true }));
+    try {
+      const res = await api.put<Reminder>(`/reminders/${id}`, { status: 'InProgress' });
+      setReminders((prev) => prev.map((r) => (r.id === id ? res.data : r)));
+    } catch (e) {
+      console.error(e);
+    } finally {
+      delete startingIdsRef.current[id];
+      setStartingIds((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }
+  }, []);
 
   const runCompleteWithPhoto = useCallback(async (item: Reminder, source: ReminderPhotoSource) => {
     if (completingPhotoIdsRef.current[item.id]) return;
@@ -769,6 +869,10 @@ export default function RemindersScreen() {
   const handleMarkCompleted = useCallback((id: number) => {
     void markCompleted(id);
   }, [markCompleted]);
+
+  const handleMarkInProgress = useCallback((id: number) => {
+    void markInProgress(id);
+  }, [markInProgress]);
 
   const handleDeleteReminder = useCallback((id: number) => {
     void deleteReminder(id);
@@ -915,6 +1019,7 @@ export default function RemindersScreen() {
           isCompleted={row.isCompleted}
           activeTab={activeTab}
           isReminding={Boolean(remindingIds[row.item.id])}
+          isStarting={Boolean(startingIds[row.item.id])}
           isCompletingPhoto={Boolean(completingPhotoIds[row.item.id])}
           nowMs={nowMs}
           colors={colors}
@@ -923,6 +1028,7 @@ export default function RemindersScreen() {
           t={t}
           language={i18n.language}
           onMarkCompleted={handleMarkCompleted}
+          onMarkInProgress={handleMarkInProgress}
           onCompleteWithPhoto={completeWithPhoto}
           onRemindAgain={handleRemindAgain}
           onDelete={handleDeleteReminder}
@@ -938,12 +1044,14 @@ export default function RemindersScreen() {
       fonts,
       handleDeleteReminder,
       handleMarkCompleted,
+      handleMarkInProgress,
       handleOpenPhoto,
       handleRemindAgain,
       i18n.language,
       nowMs,
       radius,
       remindingIds,
+      startingIds,
       t,
       toggleDoneExpanded,
     ]
@@ -1001,7 +1109,7 @@ export default function RemindersScreen() {
               </ThemedText>
             </View>
           }
-          extraData={{ activeTab, doneExpanded, remindingIds, completingPhotoIds, nowMs }}
+          extraData={{ activeTab, doneExpanded, remindingIds, startingIds, completingPhotoIds, nowMs }}
         />
 
         <TouchableOpacity
@@ -1164,6 +1272,7 @@ const styles = StyleSheet.create({
   dueRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
     marginBottom: 6,
   },
@@ -1184,14 +1293,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 6,
     flex: 1,
+  },
+  incomingLeftActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
   },
   markDonePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 12,
+    gap: 6,
+    paddingHorizontal: 11,
     paddingVertical: 8,
     flexShrink: 1,
   },
@@ -1200,11 +1315,43 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '600',
   },
+  startPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    flexShrink: 0,
+  },
+  startPillText: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  inProgressDuePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    marginLeft: 4,
+  },
+  inProgressDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  inProgressDuePillText: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
   proofBtnPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 8,
     flexShrink: 0,
   },

@@ -36,7 +36,7 @@ export interface SchedulableReminder {
   description?: string;
   due_date: string;
   severity: ReminderSeverity;
-  status: 'Created' | 'Completed';
+  status: 'Created' | 'InProgress' | 'Completed';
   creator_id: number;
   recipient_id: number;
 }
@@ -192,4 +192,15 @@ export function computeReminderTriggerDates(
       offsetMs: slot.offsetMs,
       triggerDate: new Date(dueMs - slot.offsetMs),
     }));
+}
+
+/** Computes future notification slots for a reminder unless it has already been completed. */
+export function computeSchedulableReminderSlots(
+  reminder: Pick<SchedulableReminder, 'due_date' | 'severity' | 'status'>,
+  now?: Date,
+): ScheduledSlot[] {
+  if (reminder.status === 'Completed') {
+    return [];
+  }
+  return computeReminderTriggerDates(reminder.due_date, reminder.severity, now);
 }

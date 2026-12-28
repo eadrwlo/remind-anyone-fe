@@ -32,7 +32,13 @@ Perform Phase 1 directly as the coordinator before delegating code edits.
    - Specify **EN/PL i18n parity** (all user-facing keys in both locales).
    - Include **Privacy/GDPR & no-contacts check** (confirm no device contacts access or unintended PII collection/leakage).
 4. **Generate & present UI mockup before coding (mandatory for UI features):**
-   - Whenever a feature adds or modifies UI, use `image-generator` to create a clean visual mockup (or 2–3 options when layout trade-offs exist) grounded in `STYLE-RULES.md`, and get user approval before starting Phase 2 implementation.
+   - Whenever a feature adds or modifies UI:
+     - Before generating any mockup, inspect the exact current JSX/styles of the target screen/component and any recent baseline emulator screenshots.
+     - Pass a real baseline screenshot (when available) and exact baseline element specs to `image-generator`.
+     - **Every mockup option MUST preserve 100% of the existing baseline UI** (card geometry, left priority bars, avatars, header rows, collapse chevrons, existing action pills/icons/colors) and **only layer the new visual element additively on top of that baseline** — never redesigning, removing, or replacing unrelated baseline controls.
+     - Visually verify every generated mockup via `read_file` against the real baseline before presenting it to the user; regenerate if baseline elements drifted.
+     - If `image-generator` is unavailable (e.g., HTTP 503 model capacity error), render pixel-accurate HTML/CSS mockups using the target component's exact StyleSheet/theme tokens and local fonts, and capture 2x PNG screenshots via headless Chrome (`/usr/bin/google-chrome --headless --screenshot`).
+     - Get user approval before starting Phase 2 implementation.
 5. **Pre-verify real codebase targets and write `plans/NNN-<slug>.md`:**
    - Inspect actual files, exports, imports, types, and installed SDK/package versions in `remind-anyone-fe` (and sibling `../remind-anyone-be-fastapi` if backend changes apply). Never cite unverified paths or APIs.
    - Document architecture, exact files to touch, data/API contracts, and test strategy in `plans/NNN-<slug>.md`.

@@ -67,6 +67,8 @@
     "todoSection": "To-Do",
     "doneSection": "Done",
     "markAsDone": "Mark as done",
+    "markInProgress": "Start",
+    "statusInProgress": "In progress",
     "doneBadge": "Done",
     "allCaughtUp": "All caught up!",
     "today": "Today",

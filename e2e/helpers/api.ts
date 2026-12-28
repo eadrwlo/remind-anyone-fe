@@ -11,7 +11,7 @@ export interface E2eReminder {
   description?: string;
   due_date: string;
   severity: 'Low' | 'Medium' | 'High';
-  status: 'Created' | 'Completed';
+  status: 'Created' | 'InProgress' | 'Completed';
   creator_id: number;
   recipient_id: number;
   last_reminded_at?: string | null;
@@ -127,7 +127,7 @@ export function createE2eApiClient(baseUrl?: string): {
   updateReminderStatus(
     token: string,
     reminderId: number,
-    status: 'Created' | 'Completed',
+    status: 'Created' | 'InProgress' | 'Completed',
     completionPhoto?: string | null,
   ): Promise<E2eReminder>;
   deleteReminder(token: string, id: number): Promise<void>;
@@ -451,7 +451,7 @@ export function createE2eApiClient(baseUrl?: string): {
     async updateReminderStatus(
       token: string,
       reminderId: number,
-      status: 'Created' | 'Completed',
+      status: 'Created' | 'InProgress' | 'Completed',
       completionPhoto?: string | null,
     ): Promise<E2eReminder> {
       const response = await apiFetch(

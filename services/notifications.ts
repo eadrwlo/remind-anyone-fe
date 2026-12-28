@@ -8,6 +8,7 @@ import {
     ReminderSeverity,
     SchedulableReminder,
     computeReminderTriggerDates,
+    computeSchedulableReminderSlots,
     getReminderSlotNotificationId,
     isReminderNotificationForId,
     isReminderNotificationId,
@@ -225,10 +226,7 @@ export async function scheduleReminderNotificationAsync(
     if (Platform.OS !== 'android') return [];
 
     try {
-        const slots =
-            reminder.status === 'Completed'
-                ? []
-                : computeReminderTriggerDates(reminder.due_date, reminder.severity, now);
+        const slots = computeSchedulableReminderSlots(reminder, now);
         if (slots.length === 0) {
             await cancelReminderNotificationAsync(reminder.id);
             return [];
@@ -330,10 +328,10 @@ export async function syncReminderNotificationsFromListAsync(
         const activeIncoming: SchedulableReminder[] = [];
 
         for (const reminder of reminders) {
-            if (reminder.recipient_id !== currentUserId || reminder.status === 'Completed') {
+            if (reminder.recipient_id !== currentUserId) {
                 continue;
             }
-            const slots = computeReminderTriggerDates(reminder.due_date, reminder.severity, now);
+            const slots = computeSchedulableReminderSlots(reminder, now);
             if (slots.length === 0) {
                 continue;
             }
@@ -379,6 +377,14 @@ export async function handleIncomingPushNotificationAsync(
         }
 
         if (
+            data?.type === 'reminder_in_progress' ||
+            data?.type === 'reminder_completed' ||
+            (typeof data?.recipient_id === 'number' && data.recipient_id !== currentUserId)
+        ) {
+            return;
+        }
+
+        if (
             data?.type === 'reminder_deleted' &&
             typeof data?.reminderId === 'number' &&
             Number.isFinite(data.reminderId)
@@ -410,7 +416,7 @@ export async function handleIncomingPushNotificationAsync(
                 ...(typeof data.description === 'string' ? { description: data.description } : {}),
                 due_date: data.due_date,
                 severity,
-                status: 'Created',
+                status: data?.status === 'InProgress' ? 'InProgress' : 'Created',
                 creator_id: 0,
                 recipient_id: currentUserId,
             });

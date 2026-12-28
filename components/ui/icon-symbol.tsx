@@ -40,6 +40,7 @@ const MAPPING = {
   'pencil': 'edit',
   'xmark': 'close',
   'archivebox': 'archive',
+  'play.fill': 'play-arrow',
 } as IconMapping;
 
 /**
