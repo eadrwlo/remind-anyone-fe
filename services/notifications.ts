@@ -154,6 +154,58 @@ export async function openExactAlarmSettingsAsync(): Promise<void> {
     }
 }
 
+/** Opens Android's Battery Optimization settings list (falls back to App Settings). */
+export async function openBatteryOptimizationSettingsAsync(): Promise<void> {
+    if (Platform.OS !== 'android') return;
+
+    try {
+        await Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS');
+    } catch {
+        try {
+            await Linking.openSettings();
+        } catch (error) {
+            console.error('Failed to open Android battery optimization settings', error);
+        }
+    }
+}
+
+/** Schedules a +3s High-priority test notification on Android to verify sound and vibration. */
+export async function sendTestHighReminderNotificationAsync(): Promise<boolean> {
+    if (Platform.OS !== 'android') return false;
+
+    try {
+        if ((await Notifications.getPermissionsAsync()).status !== 'granted') {
+            return false;
+        }
+
+        await ensureReminderNotificationChannelsAsync();
+
+        await Notifications.scheduleNotificationAsync({
+            content: {
+                title: i18n.t('notifications.testAlertTitle'),
+                body: i18n.t('notifications.testAlertBody'),
+                sound: 'default',
+                color: HIGH_REMINDER_COLOR,
+                data: {
+                    source: LOCAL_REMINDER_SOURCE,
+                    severity: 'High',
+                    isTest: true,
+                },
+            },
+            trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: new Date(Date.now() + 3000),
+                channelId: REMINDER_LEVEL_3_CHANNEL_ID,
+            },
+        });
+
+        return true;
+    } catch (error) {
+        console.error('Failed to schedule test notification', error);
+        return false;
+    }
+}
+
 async function cancelMatchingScheduledNotificationsAsync(
     predicate: (identifier: string) => boolean,
 ): Promise<void> {
@@ -396,6 +448,23 @@ export async function canScheduleExactAlarmsAsync(): Promise<boolean> {
         return false;
     } catch {
         return false;
+    }
+}
+
+/** Reads Android's PowerManager.isIgnoringBatteryOptimizations() via ExactAlarmModule (null if unavailable). */
+export async function isIgnoringBatteryOptimizationsAsync(): Promise<boolean | null> {
+    if (Platform.OS !== 'android') return null;
+
+    try {
+        const mod = NativeModules.ExactAlarmModule as
+            | { isIgnoringBatteryOptimizations?: () => Promise<boolean> }
+            | undefined;
+        if (typeof mod?.isIgnoringBatteryOptimizations !== 'function') {
+            return null;
+        }
+        return Boolean(await mod.isIgnoringBatteryOptimizations());
+    } catch {
+        return null;
     }
 }
 

@@ -146,6 +146,17 @@
     "exactAlarmNotNow": "Not now",
     "exactAlarmEnabled": "Enabled",
     "exactAlarmDisabled": "Disabled",
+    "reliabilityTitle": "Notification Reliability",
+    "reliabilityDescription": "Keep these Android settings enabled so urgent reminders ring on time even when your phone is idle.",
+    "notificationsLabel": "Notifications",
+    "batteryOptimizationTitle": "Battery Usage",
+    "batteryOptimizationDescription": "Set battery usage to Unrestricted so Android and Samsung Device Care don't delay or freeze background alerts.",
+    "batteryOptimizationAction": "Open Battery Settings",
+    "batteryUnrestricted": "Unrestricted",
+    "batteryOptimized": "Optimized",
+    "testAlertAction": "Send Test Alert",
+    "testAlertScheduled": "Test alert scheduled — it will arrive in 3 seconds.",
+    "testAlertPermissionDenied": "Notification permission is disabled. Enable notifications in Android settings first.",
     "priorityGuideTitle": "Priority levels",
     "priorityGuideSubtitle": "How often each priority notifies you and your friends",
     "priorityLowTitle": "Gentle",
@@ -239,6 +250,8 @@
     "overdueTitle": "You didn't do: {{title}}",
     "overdueBody": "This reminder was due 5 minutes ago.",
     "nudgeTitle": "Reminder nudge from {{username}}",
-    "nudgeTitleFallback": "Reminder nudge"
+    "nudgeTitleFallback": "Reminder nudge",
+    "testAlertTitle": "Test High-Priority Alert",
+    "testAlertBody": "If you hear this with strong vibration, urgent reminders are working properly."
   }
 }

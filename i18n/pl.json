@@ -146,6 +146,17 @@
     "exactAlarmNotNow": "Nie teraz",
     "exactAlarmEnabled": "Włączone",
     "exactAlarmDisabled": "Wyłączone",
+    "reliabilityTitle": "Niezawodność powiadomień",
+    "reliabilityDescription": "Utrzymuj te ustawienia Androida włączone, aby pilne przypomnienia docierały na czas nawet w trybie uśpienia.",
+    "notificationsLabel": "Powiadomienia",
+    "batteryOptimizationTitle": "Użycie baterii",
+    "batteryOptimizationDescription": "Ustaw użycie baterii na Bez ograniczeń, aby Android i pielęgnacja urządzenia nie opóźniały alertów w tle.",
+    "batteryOptimizationAction": "Otwórz ustawienia baterii",
+    "batteryUnrestricted": "Bez ograniczeń",
+    "batteryOptimized": "Zoptymalizowane",
+    "testAlertAction": "Wyślij alert testowy",
+    "testAlertScheduled": "Alert testowy zaplanowany — pojawi się za 3 sekundy.",
+    "testAlertPermissionDenied": "Uprawnienie do powiadomień jest wyłączone. Najpierw włącz powiadomienia w ustawieniach Androida.",
     "priorityGuideTitle": "Poziomy priorytetu",
     "priorityGuideSubtitle": "Jak często dany priorytet powiadamia Ciebie i Twoich znajomych",
     "priorityLowTitle": "Łagodny",
@@ -239,6 +250,8 @@
     "overdueTitle": "Nie wykonano: {{title}}",
     "overdueBody": "Termin tego przypomnienia minął 5 minut temu.",
     "nudgeTitle": "Przypomnienie od {{username}}",
-    "nudgeTitleFallback": "Przypomnienie"
+    "nudgeTitleFallback": "Przypomnienie",
+    "testAlertTitle": "Testowy alert wysokiego priorytetu",
+    "testAlertBody": "Jeśli słyszysz ten dźwięk i czujesz mocną wibrację, pilne przypomnienia działają prawidłowo."
   }
 }

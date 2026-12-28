@@ -3,9 +3,9 @@
 ## Metadata
 
 - **Feature ID:** `FEAT-013`
-- **Status:** `Draft (Future Roadmap)`
+- **Status:** `Track 1 Implemented (Tracks 2–4 Draft Roadmap)`
 - **Owner:** `Frontend (Android) + Backend (FastAPI)`
-- **Last Updated:** `2026-12-24`
+- **Last Updated:** `2026-12-28`
 - **Builds On:** `FEAT-011` ([`011-android-exact-alarm-reliability.md`](./011-android-exact-alarm-reliability.md)), `FEAT-012` ([`012-high-priority-notification-escalation.md`](./012-high-priority-notification-escalation.md))
 - **Related Specs:** [`006-android-local-notification-scheduling.md`](./006-android-local-notification-scheduling.md), [`007-android-background-push-notification-scheduling.md`](./007-android-background-push-notification-scheduling.md), [`008-severity-based-notification-cadence.md`](./008-severity-based-notification-cadence.md), [`CONSTITUTION.md`](../CONSTITUTION.md)
 - **Technical Plan:** [`plans/013-notification-reliability-and-alarm-future.md`](../../plans/013-notification-reliability-and-alarm-future.md)
@@ -25,14 +25,14 @@ Capture the next-tier reliability and alarm-grade delivery enhancements beyond `
 
 ## Future Enhancement Tracks
 
-### Track 1 — Battery Optimization ("Unrestricted") Onboarding & Diagnostics (Pure Expo / Low Risk)
-- **Problem:** Even with `SCHEDULE_EXACT_ALARM` (`FEAT-011`), Android Deep Doze throttles `setExactAndAllowWhileIdle` to ~1 alarm per 9 minutes, and Samsung One UI Device Care can place infrequently opened apps into *Sleeping / Deep Sleeping apps*.
-- **Proposed Behavior:**
-  - Add a **Notification Reliability Health Check** section on `app/(tabs)/profile.tsx` (Android-only) showing status/shortcuts for:
+### Track 1 — Battery Optimization ("Unrestricted") Onboarding & Diagnostics (`Implemented`)
+- **Problem:** Even with `SCHEDULE_EXACT_ALARM` (`FEAT-011`) and backend `"priority": "high"` FCM data pushes (verified in `remind-anyone-be-fastapi/app/reminders/router.py` `_send_expo_data_push`), Android Deep Doze throttles `setExactAndAllowWhileIdle` to ~1 alarm per 9 minutes, and Samsung One UI Device Care / App Freezer (`isFrozen=true`, `standbyBucket=30/40`) can defer background push delivery and local alarm scheduling until the app is opened.
+- **Implemented Behavior:**
+  - Consolidated **Notification Reliability** card on `app/(tabs)/profile.tsx` (Android-only) showing live status badges and shortcuts for:
     1. Notifications (`POST_NOTIFICATIONS`)
     2. Exact Alarms (`SCHEDULE_EXACT_ALARM` — from `FEAT-011`)
-    3. Battery Usage → **Unrestricted** (1-tap intent to `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` / app details).
-  - Add an in-app **Test Notification / Test Alarm** button so users can verify sound + vibration immediately.
+    3. Battery Usage → **Unrestricted** (`PowerManager.isIgnoringBatteryOptimizations` live badge via `ExactAlarmModule` when available + 1-tap intent to `android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS`, falling back to `Linking.openSettings()`).
+  - In-app **Send Test Alert** button scheduling a `+3s` test notification on `REMINDER_LEVEL_3_CHANNEL_ID` (`reminders-level-3-v2`) so users can verify sound + vibration immediately.
 
 ### Track 2 — Native `AlarmManager.setAlarmClock()` for `High` Due-Time Slot (Zero Doze Throttling)
 - **Problem:** `setAlarmClock()` is the only Android local alarm API completely exempt from both Deep Doze and the 9-minute rate limit, without requiring Battery = Unrestricted.
@@ -51,11 +51,19 @@ Capture the next-tier reliability and alarm-grade delivery enhancements beyond `
 
 ---
 
-## Candidate EARS Requirements (Draft — To Be Finalized Per Track)
+## EARS Requirements
 
-- **`REQ-013-01` (Battery Settings Shortcut):** WHILE running on Android, WHEN the user taps the Battery Optimization shortcut in Profile, the app SHALL open Android's battery optimization settings for `com.wlodek14a.remindanyonefe` (falling back to `Linking.openSettings()`).
-- **`REQ-013-02` (AlarmClock Exemption — Track 2):** IF `High`-severity `0m` alarm is scheduled via Track 2 native module, WHEN the device is in Deep Doze, the system SHALL wake and fire within ±5 seconds of `due_date` without 9-minute Doze batching.
-- **`REQ-013-03` (Deduplicated Server Backup — Track 3):** IF a server-triggered due-time push arrives for a reminder slot already delivered locally, WHEN handled on Android, the app SHALL suppress duplicate notification posting.
+### Track 1 (Implemented)
+- **`REQ-013-01` (Reliability Diagnostics Card):** WHILE running on Android, WHEN the user opens the Profile tab, the app SHALL display a Notification Reliability card showing live status badges for Notifications (`POST_NOTIFICATIONS`), Exact Alarms (`SCHEDULE_EXACT_ALARM`), and Battery Usage (`PowerManager.isIgnoringBatteryOptimizations`: `Unrestricted` / `Optimized`), refreshing on screen focus.
+- **`REQ-013-02` (Battery Settings Shortcut):** WHILE running on Android, WHEN the user taps the Battery Usage settings button in Profile, the app SHALL open Android's battery optimization settings list (`android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS`), falling back to `Linking.openSettings()`.
+- **`REQ-013-03` (High-Priority Test Alert):** WHILE running on Android, WHEN the user taps **Send Test Alert** in Profile:
+  - IF notification permission is granted, the app SHALL schedule a `+3s` test notification on `REMINDER_LEVEL_3_CHANNEL_ID` and display localized confirmation feedback.
+  - IF notification permission is denied, the app SHALL NOT schedule a notification and SHALL display localized permission-denied feedback.
+- **`REQ-013-04` (EN/PL i18n Parity & No Contacts):** All user-facing strings for Track 1 SHALL have matching English (`i18n/en.json`) and Polish (`i18n/pl.json`) translations, and Track 1 SHALL NOT access device contacts or collect new PII.
+
+### Tracks 2–3 (Draft — To Be Finalized Per Track)
+- **`REQ-013-05` (AlarmClock Exemption — Track 2):** IF `High`-severity `0m` alarm is scheduled via Track 2 native module, WHEN the device is in Deep Doze, the system SHALL wake and fire within ±5 seconds of `due_date` without 9-minute Doze batching.
+- **`REQ-013-06` (Deduplicated Server Backup — Track 3):** IF a server-triggered due-time push arrives for a reminder slot already delivered locally, WHEN handled on Android, the app SHALL suppress duplicate notification posting.
 
 ---
 

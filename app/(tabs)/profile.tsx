@@ -1,3 +1,4 @@
+import * as Notifications from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,10 +36,50 @@ import {
 } from '@/services/profilePicture';
 import {
   canScheduleExactAlarmsAsync,
+  isIgnoringBatteryOptimizationsAsync,
+  openBatteryOptimizationSettingsAsync,
   openExactAlarmSettingsAsync,
+  sendTestHighReminderNotificationAsync,
 } from '@/services/notifications';
 import { getWebPageUrl } from '@/utils/legalLinks';
 import { parseReminderLimits, type ReminderLimits } from '@/utils/reminderLimits';
+
+function ReliabilityStatusBadge({
+  testID,
+  enabled,
+  label,
+}: {
+  testID: string;
+  enabled: boolean;
+  label: string;
+}) {
+  const { colors, radius, fonts } = useAppTheme();
+
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.statusBadge,
+        {
+          backgroundColor: enabled ? colors.success : colors.warning,
+          borderRadius: radius.tag,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          styles.statusBadgeText,
+          {
+            color: enabled ? colors.paper : colors.warningText,
+            fontFamily: fonts.bodyBold,
+          },
+        ]}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 export default function ProfileScreen() {
   const { user, signOut, updateUserPicture } = useAuth();
@@ -49,7 +90,11 @@ export default function ProfileScreen() {
   const [sheetVisible, setSheetVisible] = useState(false);
   const [busyMode, setBusyMode] = useState<'uploading' | 'removing' | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean | null>(null);
   const [exactAlarmEnabled, setExactAlarmEnabled] = useState<boolean | null>(null);
+  const [batteryUnrestricted, setBatteryUnrestricted] = useState<boolean | null>(null);
+  const [testAlertSending, setTestAlertSending] = useState(false);
+  const [testAlertStatus, setTestAlertStatus] = useState<'scheduled' | 'denied' | null>(null);
   const [limits, setLimits] = useState<ReminderLimits | null>(null);
   const [limitsLoading, setLimitsLoading] = useState(true);
 
@@ -88,12 +133,22 @@ export default function ProfileScreen() {
     let active = true;
     const refresh = async () => {
       try {
-        const enabled = await canScheduleExactAlarmsAsync();
+        const [permissionsGranted, exactAlarm, battery] = await Promise.all([
+          Notifications.getPermissionsAsync()
+            .then((result) => result.status === 'granted')
+            .catch(() => null),
+          canScheduleExactAlarmsAsync(),
+          isIgnoringBatteryOptimizationsAsync(),
+        ]);
         if (active) {
-          setExactAlarmEnabled(enabled);
+          if (permissionsGranted !== null) {
+            setNotificationsEnabled(permissionsGranted);
+          }
+          setExactAlarmEnabled(exactAlarm);
+          setBatteryUnrestricted(battery);
         }
       } catch {
-        // Keep the existing badge state if querying exact alarm permission fails.
+        // Keep existing badge states if querying reliability settings fails.
       }
     };
 
@@ -174,6 +229,21 @@ export default function ProfileScreen() {
       setErrorMessage(t('profile.removeError'));
     } finally {
       setBusyMode(null);
+    }
+  };
+
+  const handleSendTestAlert = async () => {
+    if (testAlertSending) {
+      return;
+    }
+
+    setTestAlertSending(true);
+    setTestAlertStatus(null);
+    try {
+      const scheduled = await sendTestHighReminderNotificationAsync();
+      setTestAlertStatus(scheduled ? 'scheduled' : 'denied');
+    } finally {
+      setTestAlertSending(false);
     }
   };
 
@@ -339,7 +409,7 @@ export default function ProfileScreen() {
           <View
             testID="profile-exact-alarm-card"
             style={[
-              styles.exactAlarmCard,
+              styles.reliabilityCard,
               {
                 backgroundColor: colors.panel,
                 borderRadius: radius.panel,
@@ -348,51 +418,159 @@ export default function ProfileScreen() {
               },
             ]}
           >
-            <View style={styles.exactAlarmHeader}>
-              <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
-                {t('profile.exactAlarmTitle')}
+            <View style={styles.reliabilityHeader}>
+              <ThemedText style={[styles.reliabilityTitle, { fontFamily: fonts.bodyBold }]}>
+                {t('profile.reliabilityTitle')}
               </ThemedText>
-              {exactAlarmEnabled !== null && (
-                <View
-                  testID="profile-exact-alarm-status"
+              <Text
+                style={[
+                  styles.reliabilityDescription,
+                  { color: colors.textMuted, fontFamily: fonts.body },
+                ]}
+              >
+                {t('profile.reliabilityDescription')}
+              </Text>
+            </View>
+
+            <View testID="profile-notifications-row" style={styles.reliabilityRow}>
+              <View style={styles.reliabilityRowHeader}>
+                <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
+                  {t('profile.notificationsLabel')}
+                </ThemedText>
+                {notificationsEnabled !== null && (
+                  <ReliabilityStatusBadge
+                    testID="profile-notifications-status"
+                    enabled={notificationsEnabled}
+                    label={t(
+                      notificationsEnabled
+                        ? 'profile.exactAlarmEnabled'
+                        : 'profile.exactAlarmDisabled',
+                    )}
+                  />
+                )}
+              </View>
+            </View>
+
+            <View
+              testID="profile-exact-alarm-row"
+              style={[
+                styles.reliabilityRow,
+                styles.reliabilityRowDivider,
+                { borderTopColor: colors.border },
+              ]}
+            >
+              <View style={styles.reliabilityRowHeader}>
+                <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
+                  {t('profile.exactAlarmTitle')}
+                </ThemedText>
+                {exactAlarmEnabled !== null && (
+                  <ReliabilityStatusBadge
+                    testID="profile-exact-alarm-status"
+                    enabled={exactAlarmEnabled}
+                    label={t(
+                      exactAlarmEnabled
+                        ? 'profile.exactAlarmEnabled'
+                        : 'profile.exactAlarmDisabled',
+                    )}
+                  />
+                )}
+              </View>
+              <Text
+                style={[
+                  styles.reliabilityRowDescription,
+                  { color: colors.textMuted, fontFamily: fonts.body },
+                ]}
+              >
+                {t('profile.exactAlarmDescription')}
+              </Text>
+              <AppButton
+                testID="profile-exact-alarm-settings"
+                title={t('profile.exactAlarmAction')}
+                onPress={() => {
+                  void openExactAlarmSettingsAsync();
+                }}
+                variant="secondary"
+              />
+            </View>
+
+            <View
+              testID="profile-battery-row"
+              style={[
+                styles.reliabilityRow,
+                styles.reliabilityRowDivider,
+                { borderTopColor: colors.border },
+              ]}
+            >
+              <View style={styles.reliabilityRowHeader}>
+                <ThemedText style={[styles.themeLabel, { fontFamily: fonts.bodyBold }]}>
+                  {t('profile.batteryOptimizationTitle')}
+                </ThemedText>
+                {batteryUnrestricted !== null && (
+                  <ReliabilityStatusBadge
+                    testID="profile-battery-status"
+                    enabled={batteryUnrestricted}
+                    label={t(
+                      batteryUnrestricted
+                        ? 'profile.batteryUnrestricted'
+                        : 'profile.batteryOptimized',
+                    )}
+                  />
+                )}
+              </View>
+              <Text
+                style={[
+                  styles.reliabilityRowDescription,
+                  { color: colors.textMuted, fontFamily: fonts.body },
+                ]}
+              >
+                {t('profile.batteryOptimizationDescription')}
+              </Text>
+              <AppButton
+                testID="profile-battery-settings"
+                title={t('profile.batteryOptimizationAction')}
+                onPress={() => {
+                  void openBatteryOptimizationSettingsAsync();
+                }}
+                variant="secondary"
+              />
+            </View>
+
+            <View
+              testID="profile-test-alert-row"
+              style={[
+                styles.reliabilityRow,
+                styles.reliabilityRowDivider,
+                { borderTopColor: colors.border },
+              ]}
+            >
+              <AppButton
+                testID="profile-test-notification"
+                title={t('profile.testAlertAction')}
+                disabled={testAlertSending}
+                onPress={() => {
+                  void handleSendTestAlert();
+                }}
+                variant="accent"
+              />
+              {testAlertStatus !== null && (
+                <Text
+                  testID="profile-test-notification-feedback"
                   style={[
-                    styles.exactAlarmBadge,
+                    styles.testAlertFeedback,
                     {
-                      backgroundColor: exactAlarmEnabled ? colors.success : colors.warning,
-                      borderRadius: radius.tag,
+                      color: testAlertStatus === 'scheduled' ? colors.success : colors.danger,
+                      fontFamily: fonts.body,
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.exactAlarmBadgeText,
-                      {
-                        color: exactAlarmEnabled ? colors.paper : colors.warningText,
-                        fontFamily: fonts.bodyBold,
-                      },
-                    ]}
-                  >
-                    {t(exactAlarmEnabled ? 'profile.exactAlarmEnabled' : 'profile.exactAlarmDisabled')}
-                  </Text>
-                </View>
+                  {t(
+                    testAlertStatus === 'scheduled'
+                      ? 'profile.testAlertScheduled'
+                      : 'profile.testAlertPermissionDenied',
+                  )}
+                </Text>
               )}
             </View>
-            <Text
-              style={[
-                styles.exactAlarmDescription,
-                { color: colors.textMuted, fontFamily: fonts.body },
-              ]}
-            >
-              {t('profile.exactAlarmDescription')}
-            </Text>
-            <AppButton
-              testID="profile-exact-alarm-settings"
-              title={t('profile.exactAlarmAction')}
-              onPress={() => {
-                void openExactAlarmSettingsAsync();
-              }}
-              variant="primary"
-            />
           </View>
         )}
 
@@ -539,28 +717,50 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     gap: 12,
   },
-  exactAlarmCard: {
+  reliabilityCard: {
     padding: 14,
     marginBottom: 10,
-    gap: 10,
+    gap: 12,
   },
-  exactAlarmHeader: {
+  reliabilityHeader: {
+    gap: 4,
+  },
+  reliabilityTitle: {
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  reliabilityDescription: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  reliabilityRow: {
+    gap: 8,
+  },
+  reliabilityRowDivider: {
+    borderTopWidth: 1,
+    paddingTop: 12,
+  },
+  reliabilityRowHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  exactAlarmBadge: {
+  reliabilityRowDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  exactAlarmBadgeText: {
+  statusBadgeText: {
     fontSize: 12,
     lineHeight: 16,
   },
-  exactAlarmDescription: {
-    fontSize: 14,
-    lineHeight: 20,
+  testAlertFeedback: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   themeLabel: {
     fontWeight: '600',

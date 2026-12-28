@@ -1,0 +1,37 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 15000
+- tapOn:
+    id: "tab-profile"
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      notVisible:
+        id: "profile-battery-settings"
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "(profile-test-notification|profile-test-notification-feedback|profile-sign-out)"
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: "profile-battery-settings"
+                direction: UP
+                speed: 30
+                visibilityPercentage: 100
+                timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "profile-battery-settings"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 30000
+- assertVisible:
+    id: "profile-battery-settings"
+- tapOn:
+    id: "profile-battery-settings"

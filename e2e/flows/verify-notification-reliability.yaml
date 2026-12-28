@@ -1,0 +1,76 @@
+appId: com.wlodek14a.remindanyonefe
+---
+- extendedWaitUntil:
+    visible:
+      id: "tab-profile"
+    timeout: 15000
+- tapOn:
+    id: "tab-profile"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "profile-notifications-row"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 30000
+- assertVisible:
+    id: "profile-exact-alarm-card"
+- assertVisible:
+    id: "profile-notifications-row"
+- extendedWaitUntil:
+    visible:
+      id: "profile-notifications-status"
+    timeout: 15000
+- assertVisible:
+    id: "profile-notifications-status"
+- scrollUntilVisible:
+    element:
+      id: "profile-exact-alarm-status"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 15000
+- assertVisible:
+    id: "profile-exact-alarm-row"
+- extendedWaitUntil:
+    visible:
+      id: "profile-exact-alarm-status"
+    timeout: 15000
+- assertVisible:
+    id: "profile-exact-alarm-status"
+- scrollUntilVisible:
+    element:
+      id: "profile-battery-settings"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 30000
+- assertVisible:
+    id: "profile-battery-row"
+- extendedWaitUntil:
+    visible:
+      id: "profile-battery-status"
+    timeout: 15000
+- assertVisible:
+    id: "profile-battery-status"
+- assertVisible:
+    id: "profile-battery-settings"
+- scrollUntilVisible:
+    element:
+      id: "profile-test-notification"
+    direction: DOWN
+    speed: 30
+    visibilityPercentage: 100
+    timeout: 30000
+- assertVisible:
+    id: "profile-test-notification"
+- tapOn:
+    id: "profile-test-notification"
+- extendedWaitUntil:
+    visible:
+      id: "profile-test-notification-feedback"
+    timeout: 15000
+- assertVisible:
+    id: "profile-test-notification-feedback"
+- assertVisible: "(Test alert scheduled — it will arrive in 3 seconds\\.|Alert testowy zaplanowany — pojawi się za 3 sekundy\\.)"

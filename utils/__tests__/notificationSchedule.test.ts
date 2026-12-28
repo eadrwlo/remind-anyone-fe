@@ -403,6 +403,8 @@ describe('EN and PL notifications i18n parity', () => {
       'overdueBody',
       'nudgeTitle',
       'nudgeTitleFallback',
+      'testAlertTitle',
+      'testAlertBody',
     ];
 
     assert.ok(enJson.notifications);
@@ -476,6 +478,60 @@ describe('FEAT-021 priority level guides & i18n parity', () => {
       assert.ok((enJson.profile[key] as string).trim().length > 0);
       assert.equal(typeof plJson.profile[key], 'string');
       assert.ok((plJson.profile[key] as string).trim().length > 0);
+    }
+  });
+});
+
+describe('FEAT-013 Track 1 notification reliability i18n parity', () => {
+  it('defines matching non-empty reliability, battery, exactAlarm, and testAlert keys in en.json and pl.json', () => {
+    const rootDir = path.resolve(import.meta.dirname, '..', '..');
+    const enJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'en.json'), 'utf8')) as {
+      profile?: Record<string, unknown>;
+      notifications?: Record<string, unknown>;
+    };
+    const plJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'i18n', 'pl.json'), 'utf8')) as {
+      profile?: Record<string, unknown>;
+      notifications?: Record<string, unknown>;
+    };
+
+    const expectedProfileKeys = [
+      'exactAlarmTitle',
+      'exactAlarmDescription',
+      'exactAlarmAction',
+      'exactAlarmNotNow',
+      'exactAlarmEnabled',
+      'exactAlarmDisabled',
+      'reliabilityTitle',
+      'reliabilityDescription',
+      'notificationsLabel',
+      'batteryOptimizationTitle',
+      'batteryOptimizationDescription',
+      'batteryOptimizationAction',
+      'batteryUnrestricted',
+      'batteryOptimized',
+      'testAlertAction',
+      'testAlertScheduled',
+      'testAlertPermissionDenied',
+    ];
+    const expectedNotificationKeys = ['testAlertTitle', 'testAlertBody'];
+
+    assert.ok(enJson.profile);
+    assert.ok(plJson.profile);
+    assert.ok(enJson.notifications);
+    assert.ok(plJson.notifications);
+
+    for (const key of expectedProfileKeys) {
+      assert.equal(typeof enJson.profile[key], 'string', `Missing en profile.${key}`);
+      assert.ok((enJson.profile[key] as string).trim().length > 0);
+      assert.equal(typeof plJson.profile[key], 'string', `Missing pl profile.${key}`);
+      assert.ok((plJson.profile[key] as string).trim().length > 0);
+    }
+
+    for (const key of expectedNotificationKeys) {
+      assert.equal(typeof enJson.notifications[key], 'string', `Missing en notifications.${key}`);
+      assert.ok((enJson.notifications[key] as string).trim().length > 0);
+      assert.equal(typeof plJson.notifications[key], 'string', `Missing pl notifications.${key}`);
+      assert.ok((plJson.notifications[key] as string).trim().length > 0);
     }
   });
 });

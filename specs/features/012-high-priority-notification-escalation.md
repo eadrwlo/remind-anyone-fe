@@ -118,6 +118,12 @@ Verified against `services/notifications.ts` and `expo-notifications` (`~0.32.16
 - **Localization (`i18n/en.json`, `i18n/pl.json`):**
   - Option A: No new keys required (reuses `notifications.channelNameHigh`).
   - Option B / C: Adds `notifications.actionComplete` (`"Mark Done"` / `"Oznacz jako zrobione"`), `notifications.actionSnooze5m` (`"Snooze 5 min"` / `"Drzemka 5 min"`), and (for Option C) `notifications.alarmDueNow` (`"Due now"` / `"Termin teraz"`).
+
+---
+
+## Future Enhancements
+
+- **Server-Scheduled High-Priority FCM Push Backup (`FEAT-013` Track 3 — Planned, Not Yet Implemented):** For `High`-severity reminders, enqueue a backend scheduled task (e.g., Google Cloud Tasks) to dispatch a `priority: "high"` FCM backup push at `due_date` if not yet `Completed`, with client-side deduplication by `reminderId` + `slotKey` so OEM background kills or reboots never miss a critical due-time alert. See [`013-notification-reliability-and-alarm-future.md`](./013-notification-reliability-and-alarm-future.md#track-3--backend-scheduled-high-priority-fcm-push-backup-online-redundancy).
 - **Privacy / GDPR:**
   - Zero new user data collected, zero device contacts access, no changes to `public/privacy/` or `public/delete-account/`.
   - Note: Option A & B set `lockscreenVisibility: PUBLIC` for `High` notifications so the reminder title is visible on the lock screen; users can override this per-channel in Android System Settings.
