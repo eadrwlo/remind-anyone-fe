@@ -111,7 +111,8 @@ Four visual design alternatives have been rendered against the unchanged High-pr
 
 - **Expo Push Message (`remind-anyone-be-fastapi/app/reminders/router.py`):**
   - Hybrid push (`FEAT-013` Track 3) is preserved so notifications deliver reliably when the app is backgrounded, killed, or frozen by Samsung One UI App Freezer.
-  - `_build_reminder_push_notification(...)` returns `channelId: "reminder-status-updates"` for `event_type in ("reminder_in_progress", "reminder_completed")`, keeps `channelId: "reminders-level-3-v2"` for High `reminder_created` / `reminder_nudged`, omits `"color"` and `"richContent"`, prefixes `title` with severity/status emoji + text (`🔴`, `🟡`, `🟢`, `🔵`, `✅`), and appends `\nTap on the notification to open` to `body`.
+  - `PUT /auth/me/device-token` accepts optional `language` (synced from `i18n.language` in `services/notifications.ts`), normalized to `"pl"` or `"en"` and stored on `User.preferred_language` (`VARCHAR(16)`).
+  - `_build_reminder_push_notification(..., language=...)` returns `channelId: "reminder-status-updates"` for `event_type in ("reminder_in_progress", "reminder_completed")`, keeps `channelId: "reminders-level-3-v2"` for High `reminder_created` / `reminder_nudged`, omits `"color"` and `"richContent"`, prefixes `title` with severity/status emoji + localized EN/PL text (`🔴`, `🟡`, `🟢`, `🔵`, `✅`), and appends `\nTap on the notification to open` (EN) or `\nDotknij powiadomienia, aby otworzyć` (PL) to `body`.
   - `_send_expo_data_push(...)` forwards only `"title"`, `"body"`, and `"channelId"` alongside `"sound"`, `"priority"`, and `"data"`.
   - Foreground remote pushes are suppressed by `shouldPresentForegroundNotification(data)` (`data?.source === 'local_reminder'`) while keeping local scheduled due-time alarms and Profile "Send Test Alert" visible.
 - **Android Channel (`services/notifications.ts`):**

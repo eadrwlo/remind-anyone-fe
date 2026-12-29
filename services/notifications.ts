@@ -447,7 +447,7 @@ export async function handleIncomingPushNotificationAsync(
 
 async function sendTokenToBackend(token: string) {
     try {
-        await api.put('/auth/me/device-token', { token });
+        await api.put('/auth/me/device-token', { token, language: i18n.language });
         console.log('Device token updated on backend');
     } catch (error) {
         console.error('Failed to update device token on backend', error);
