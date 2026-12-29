@@ -68,41 +68,81 @@ Perform Phase 1 directly as the coordinator before delegating code edits.
 
 ---
 
-## Phase 3 — Automated E2E + Dual-Emulator QA (`flash` subagent)
+## Phase 3 — Automated Authenticated E2E + Dual-Emulator QA (`flash` subagent)
 
-Delegate Android build, deployment, automated E2E execution, and visual verification to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`), targeting both AVDs side-by-side:
+Delegate local backend startup, Android E2E build, authenticated Maestro/Node E2E execution, and visual verification to a `flash` subagent (`TypeName: "self"`, `Model: "flash"`), covering both AVDs:
 - **`pixel_34`** (`emulator-5554`, `411x914 dp`)
 - **`galaxy_s25_34`** (`emulator-5556`, `360x780 dp` Samsung Galaxy S25 viewport)
 
-1. **Check running devices (`adb devices`); boot missing AVDs detached:**
+> **Device safety & resource rules:**
+> - **NEVER** use `adb -d` or unqualified `adb` commands (physical phones/TVs may be attached over USB or Wi-Fi). Always pass `-s emulator-5554` or `-s emulator-5556` explicitly.
+> - **Run emulators sequentially (one AVD at a time)** when host RAM/CPU is constrained — running both AVDs simultaneously under `swiftshader_indirect` can trigger `"System UI isn't responding"` ANRs.
+
+1. **Start local FastAPI backend with `ENABLE_DEV_AUTH=true` (from `../remind-anyone-be-fastapi`):**
+   - Backend `.env` uses Docker hostname `db` for `DATABASE_URL_DEV`. When running on the host, rewrite `@db:` to `@127.0.0.1:`, explicitly `unset DATABASE_URL_PROD`, and **never** echo `.env` values into logs or docs:
    ```bash
+   cd /home/user/repos/others/remind-anyone-be-fastapi
+   set -a && . .env && set +a
+   unset DATABASE_URL_PROD
+   DATABASE_URL_DEV="${DATABASE_URL_DEV/@db:/@127.0.0.1:}"
+   nohup env ENV=development ENABLE_DEV_AUTH=true DATABASE_URL_DEV="$DATABASE_URL_DEV" \
+     .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 \
+     </dev/null >/tmp/e2e-fastapi.log 2>&1 &
+   ```
+   Wait until `curl -sf http://127.0.0.1:8000/openapi.json >/dev/null` succeeds (ensure local PostgreSQL `remind_anyone` is running first).
+
+2. **Build the E2E QA release APK (from `remind-anyone-fe`):**
+   - Verify `android:usesCleartextTraffic="true"` is present in the generated `android/app/src/main/AndroidManifest.xml` so Android allows HTTP calls to the local backend.
+   ```bash
+   cd /home/user/repos/others/remind-anyone-fe
+   EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 EXPO_PUBLIC_E2E=true make build-release-local
+   ```
+   *(This QA APK is only for local E2E. Phase 4 `make publish-internal` rebuilds cleanly for production — never upload an `EXPO_PUBLIC_E2E=true` build to Google Play.)*
+
+3. **Boot each emulator (one at a time), forward port `8000`, and run authenticated E2E tests:**
+   ```bash
+   # Boot AVD if not already running (use -port 5554 for pixel_34, -port 5556 for galaxy_s25_34)
    nohup setsid env QT_QPA_PLATFORM=xcb $HOME/android-sdk/emulator/emulator \
-     -avd <name> -port <5554|5556> -gpu swiftshader_indirect \
-     -no-snapshot-load -no-boot-anim </dev/null >/tmp/emu-<name>.log 2>&1 &
+     -avd <avd> -port <5554|5556> -gpu swiftshader_indirect \
+     -no-snapshot-load -no-boot-anim </dev/null >/tmp/emu-<avd>.log 2>&1 &
+   # Wait until: adb -s <serial> shell getprop sys.boot_completed returns 1
+
+   # Forward backend port via adb reverse (use 127.0.0.1:8000, NOT 10.0.2.2:8000)
+   adb -s <serial> reverse tcp:8000 tcp:8000
+   adb -s <serial> shell cmd statusbar collapse 2>/dev/null || true
+   adb -s <serial> install -r android/app/build/outputs/apk/release/app-release.apk
+
+   # Run authenticated E2E suite against the local backend
+   API_URL=http://127.0.0.1:8000 \
+   E2E_DEV_AUTH=true \
+   E2E_RELEASE_APK=true \
+   E2E_SKIP_METRO=true \
+   E2E_AVD=<avd> \
+   ANDROID_SERIAL=<serial> \
+   node --test e2e/tests/NNN-<slug>.e2e.ts
    ```
-   Wait until `adb -s <serial> shell getprop sys.boot_completed` returns `1`.
-2. **Build and install release APK on both emulators:**
-   ```bash
-   make build-release-local
-   adb -s emulator-5554 install -r android/app/build/outputs/apk/release/app-release.apk
-   adb -s emulator-5556 install -r android/app/build/outputs/apk/release/app-release.apk
-   ```
-3. **Run automated Android E2E tests & verify runtime health on both devices:**
-   - Run the feature's E2E test suite (`node --test e2e/tests/NNN-<slug>.e2e.ts` and any updated baseline E2E tests) and confirm all assertions pass.
-   - Launch `com.wlodek14a.remindanyonefe` on each emulator (`adb -s <serial> shell monkey -p com.wlodek14a.remindanyonefe -c android.intent.category.LAUNCHER 1`).
-   - Exercise the new feature flows and inspect `adb -s <serial> logcat -d` for **zero** `FATAL EXCEPTION` and **zero** `ReactNativeJS.*Error`.
+   - Inspect `adb -s <serial> logcat -d | grep -E "FATAL EXCEPTION|ReactNativeJS.*Error"` and confirm **zero** unexpected errors.
+   - **Known Android E2E gotchas:**
+     - **Notification channels survive `pm clear`:** Uninstall and reinstall the APK between EN and PL channel checks so channel names/settings register fresh.
+     - **Collapse the notification shade** (`adb -s <serial> shell cmd statusbar collapse`) before running Maestro flows if a prior test expanded it.
+     - **Native dialogs (Date/Time picker, system prompts):** Match native labels (e.g., `text: "OK"`) rather than React Native `testID`s.
+     - **Physical-device push testing:** Real Expo/FCM pushes require a valid device token and are best verified on a real device (after ensuring the app is not Force Stopped / `stopped=true`) alongside backend `pytest` unit tests.
+
 4. **Capture and visually inspect screenshots of the ACTUAL changed feature surface on both devices and BOTH languages (EN & PL) (Mandatory):**
    - Never rely solely on metadata/log checks (e.g. `dumpsys` alone) or screenshots of unrelated screens (such as Login).
-   - Always capture PNGs of the **exact UI/system surface changed by the feature** via `adb -s <serial> exec-out screencap -p > /tmp/<avd>-<feature>.png`:
+   - Always capture PNGs of the **exact authenticated UI/system surface changed by the feature** via `adb -s <serial> exec-out screencap -p > /tmp/<avd>-<feature>.png`:
      - For **in-app UI changes**: navigate to the modified screen/modal in both Light and Dark mode, AND verify **both English (`en-US`) and Polish (`pl-PL`)** layouts (especially on the narrower `360x780 dp` `galaxy_s25_34` emulator using `adb -s emulator-5556 shell cmd locale set-app-locales com.wlodek14a.remindanyonefe --locales pl-PL`, restoring `en-US` afterward) to catch Polish string wrapping or truncation.
      - For **notification changes**: trigger a real posted notification, expand the Android notification shade (`adb -s <serial> shell cmd statusbar expand-notifications`), and capture the rendered notification card.
    - Visually inspect every screenshot using `read_file` to confirm colors, icons, typography, layout, light/dark themes, EN/PL copy fit, text truncation, and brand styling on both `411x914 dp` and `360x780 dp`. Copy key verification screenshots into the conversation's artifact directory and embed them in `walkthrough.md`.
-5. **Stop/kill emulators after QA finishes (Mandatory):**
-   - Always shut down all emulators booted/used for QA once screenshots and logs are captured (whether QA passes or fails) to free RAM/CPU:
-     ```bash
-     adb -s emulator-5554 emu kill 2>/dev/null || true
-     adb -s emulator-5556 emu kill 2>/dev/null || true
-     ```
+
+5. **Stop/kill emulators AND local backend after QA finishes (Mandatory):**
+   - Always shut down all emulators booted/used for QA and stop the temporary local `uvicorn` process (whether QA passes or fails) to free RAM/CPU:
+   ```bash
+   adb -s emulator-5554 emu kill 2>/dev/null || true
+   adb -s emulator-5556 emu kill 2>/dev/null || true
+   pkill -f 'uvicorn app.main:app --host 0.0.0.0 --port 8000' 2>/dev/null || true
+   ```
+
 6. **Failure gate:**
    - **Never publish if E2E or emulator QA fails.** Fix issues with `flash`, re-run the Phase 2 verification gate, and re-verify on both emulators first.
 
