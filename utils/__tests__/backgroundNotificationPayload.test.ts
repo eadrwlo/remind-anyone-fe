@@ -5,9 +5,11 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { PUSH_ANNOUNCEMENT_SOURCE, parseBackgroundNotificationPayload } = require(
-  '../backgroundNotificationPayload.ts',
-) as typeof import('../backgroundNotificationPayload');
+const {
+  PUSH_ANNOUNCEMENT_SOURCE,
+  parseBackgroundNotificationPayload,
+  shouldPresentForegroundNotification,
+} = require('../backgroundNotificationPayload.ts') as typeof import('../backgroundNotificationPayload');
 
 describe('parseBackgroundNotificationPayload', () => {
   it('parses reminder_created payload delivered via Android dataString JSON', () => {
@@ -490,5 +492,18 @@ describe('EN and PL background announcement i18n parity', () => {
     assert.equal(enJson.notifications.newReminderTitleFallback, 'New Reminder');
     assert.equal(plJson.notifications.newReminderTitle, 'Nowe przypomnienie od {{username}}');
     assert.equal(plJson.notifications.newReminderTitleFallback, 'Nowe przypomnienie');
+  });
+});
+
+describe('shouldPresentForegroundNotification', () => {
+  it('presents only local_reminder payloads and suppresses remote/announcement/empty payloads', () => {
+    assert.equal(shouldPresentForegroundNotification({ source: 'local_reminder' }), true);
+
+    assert.equal(shouldPresentForegroundNotification(undefined), false);
+    assert.equal(shouldPresentForegroundNotification({}), false);
+    assert.equal(shouldPresentForegroundNotification({ source: 'push_announcement' }), false);
+    assert.equal(shouldPresentForegroundNotification({ type: 'reminder_created' }), false);
+    assert.equal(shouldPresentForegroundNotification({ type: 'reminder_in_progress' }), false);
+    assert.equal(shouldPresentForegroundNotification({ type: 'reminder_completed' }), false);
   });
 });

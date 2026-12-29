@@ -4,6 +4,13 @@ export const PUSH_ANNOUNCEMENT_SOURCE = 'push_announcement';
 
 const LOCAL_REMINDER_SOURCE = 'local_reminder';
 
+/** Returns true when a foreground notification should be presented as a banner/alert. */
+export function shouldPresentForegroundNotification(
+  data: Record<string, unknown> | undefined,
+): boolean {
+  return data?.source === LOCAL_REMINDER_SOURCE;
+}
+
 export type ParsedBackgroundNotification =
   | { kind: 'ignore'; reason: 'empty_payload' | 'notification_response' | 'loop_guard' }
   | { kind: 'delete'; reminderId: number }

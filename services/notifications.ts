@@ -13,7 +13,12 @@ import {
     isReminderNotificationForId,
     isReminderNotificationId,
 } from '../utils/notificationSchedule';
-import { PUSH_ANNOUNCEMENT_SOURCE } from '../utils/backgroundNotificationPayload';
+import {
+    PUSH_ANNOUNCEMENT_SOURCE,
+    shouldPresentForegroundNotification,
+} from '../utils/backgroundNotificationPayload';
+
+export { shouldPresentForegroundNotification };
 
 export const REMINDER_LEVEL_1_CHANNEL_ID = 'reminders-level-1';
 export const REMINDER_LEVEL_2_CHANNEL_ID = 'reminders-level-2';
@@ -36,13 +41,16 @@ export function getReminderChannelId(severity: ReminderSeverity): string {
 }
 
 Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-        shouldShowBanner: true,
-        shouldShowList: true,
-    }),
+    handleNotification: async (notification) => {
+        const shouldPresent = shouldPresentForegroundNotification(notification.request.content.data);
+        return {
+            shouldShowAlert: shouldPresent,
+            shouldPlaySound: shouldPresent,
+            shouldSetBadge: false,
+            shouldShowBanner: shouldPresent,
+            shouldShowList: shouldPresent,
+        };
+    },
 });
 
 export async function registerForPushNotificationsAsync() {
